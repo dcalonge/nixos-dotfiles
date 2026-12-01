@@ -167,8 +167,9 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
 Colours follow the wallpaper, as on Arch:
 
 1. `change-wallpaper` (`SUPER+SHIFT+w`) picks an image from
-   `~/Pictures/walls` (Bing image of the day, a random one, or one chosen in
-   yazi).
+   `~/Pictures/walls`, a writable link to `modules/desktop/theming/walls` in
+   this repo, so walls added on either side show up in both (Bing image of the
+   day, a random one, or one chosen in yazi).
 2. It points `~/Pictures/wallpaper` at it, restarts the `swaybg` service and
    runs matugen.
 3. matugen's config is generated in `modules/desktop/theming/theming.nix` from

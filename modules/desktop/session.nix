@@ -19,6 +19,7 @@ in
   flake.modules.homeManager.desktop =
     {
       config,
+      flakeDir,
       lib,
       pkgs,
       ...
@@ -27,9 +28,11 @@ in
       wallpaper = "${config.home.homeDirectory}/Pictures/wallpaper";
     in
     {
+      home.file."Pictures/walls".source = config.lib.file.mkOutOfStoreSymlink "${flakeDir}/modules/desktop/theming/walls";
+
       home.activation.seedWallpaper = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         if [ ! -e ${wallpaper} ]; then
-          run ln -sfn ${./theming/wallpaper.jpg} ${wallpaper}
+          run ln -sfn ${./theming/walls/wallhaven-j5wozy.jpg} ${wallpaper}
           run systemctl --user restart swaybg || true
         fi
       '';
@@ -87,7 +90,7 @@ in
           ConditionPathExists = wallpaper;
         };
         Service = {
-          ExecStart = "${pkgs.swaybg}/bin/swaybg -i ${wallpaper}";
+          ExecStart = "${pkgs.swaybg}/bin/swaybg -m fill -i ${wallpaper}";
           Restart = "on-failure";
         };
         Install.WantedBy = [ config.wayland.systemd.target ];

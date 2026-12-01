@@ -1,6 +1,6 @@
 { config, inputs, ... }:
 let
-  inherit (config) username;
+  inherit (config) username flakeDir;
   homeModules = config.flake.modules.homeManager;
 in
 {
@@ -12,6 +12,7 @@ in
       useGlobalPkgs = true;
       useUserPackages = true;
       backupFileExtension = "hm-backup";
+      extraSpecialArgs = { inherit flakeDir; };
       users.${username}.imports = [ homeModules.base ];
     };
   };
