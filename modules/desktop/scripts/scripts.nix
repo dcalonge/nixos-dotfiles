@@ -44,11 +44,11 @@ let
           matugen
           curl
           jq
-          file
           findutils
           coreutils
           foot
-          yazi
+          fzf
+          chafa
           systemd
         ];
         clipboard-history = script "clipboard-history" [
