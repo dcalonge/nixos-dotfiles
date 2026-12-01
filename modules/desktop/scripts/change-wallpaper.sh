@@ -15,7 +15,7 @@ set_wallpaper() {
 }
 
 random() {
-  IMAGE=$(find "$WALLPAPER_DIR" -type f \
+  IMAGE=$(find -L "$WALLPAPER_DIR" -type f \
     \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" \) |
     shuf -n 1)
 
@@ -23,20 +23,21 @@ random() {
 }
 
 gallery() {
-  tmp_file=$(mktemp)
-  trap 'rm -f "$tmp_file"' EXIT
+  tmp_dir=$(mktemp -d)
+  trap 'rm -rf "$tmp_dir"' EXIT
+
+  find -L "$WALLPAPER_DIR" -type f \
+    \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" \) |
+    sort > "$tmp_dir/walls"
+
   foot -a foot-floating -e sh -c "
-    cd '$WALLPAPER_DIR' &&
-    yazi . --chooser-file='$tmp_file'
+    fzf --reverse --prompt 'Wallpaper: ' --delimiter / --with-nth -1 \
+      --preview 'chafa -f sixel -s \${FZF_PREVIEW_COLUMNS}x\$((FZF_PREVIEW_LINES - 1)) {}' \
+      --preview-window right,60% \
+      < '$tmp_dir/walls' > '$tmp_dir/picked'
   "
-  image=$(cat "$tmp_file")
-  if [ -n "$image" ] && [ -f "$image" ]; then
-    if file --mime-type -b "$image" | grep -q '^image/'; then
-      set_wallpaper "$image"
-    else
-      echo "Selection rejected: '$image' is not an image file."
-    fi
-  fi
+
+  set_wallpaper "$(cat "$tmp_dir/picked")"
 }
 
 daily() {
