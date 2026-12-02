@@ -1,45 +1,95 @@
 
 location="${1:-}"
 
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+cache_file="$cache_dir/waybar-weather.json"
+location_file="$cache_dir/waybar-weather-location"
+
+# The API or the network can fail; keep the last good reading on screen
+# instead of rendering an empty module.
+fallback() {
+  [ -s "$cache_file" ] && cat "$cache_file" && exit 0
+  printf '{"text":"󰖐 --°C","tooltip":"Weather unavailable"}\n'
+  exit 0
+}
+
+# -----------------------------
+# LOCATION (IP by default, or a place name passed as the first argument)
+# -----------------------------
+geo=""
 if [ -n "$location" ]; then
-  url="https://wttr.in/${location}?format=j1"
-else
-  url="https://wttr.in?format=j1"
+  geo=$(
+    curl -fsS --max-time 5 --get \
+      --data-urlencode "name=$location" \
+      --data "count=1&language=en&format=json" \
+      https://geocoding-api.open-meteo.com/v1/search 2>/dev/null |
+      jq -er '.results[0] | [.latitude, .longitude, .name] | @tsv'
+  ) || geo=""
+elif [ ! -s "$location_file" ] || [ -n "$(find "$location_file" -mmin +1440 2>/dev/null)" ]; then
+  geo=$(
+    curl -fsS --max-time 5 https://ipwho.is/ 2>/dev/null |
+      jq -er 'select(.success) | [.latitude, .longitude, .city] | @tsv'
+  ) || geo=""
 fi
 
-weather_json=$(
-  curl -fsS --max-time 5 --retry 5 --retry-delay 3 --retry-all-errors "$url" 2>/dev/null
-) || exit 1
+if [ -n "$geo" ] && [ -z "$location" ]; then
+  mkdir -p "$cache_dir"
+  printf '%s\n' "$geo" >"$location_file.tmp" && mv "$location_file.tmp" "$location_file"
+fi
 
-# -----------------------------
-# DAY / NIGHT DETECTION
-# -----------------------------
-sun_data=$(
-  printf '%s\n' "$weather_json" |
-    jq -er '
-      [
-        .weather[0].astronomy[0].sunrise,
-        .weather[0].astronomy[0].sunset
-      ] | @tsv
-    '
-) || exit 1
+[ -n "$geo" ] || geo=$(cat "$location_file" 2>/dev/null) || fallback
 
 OLDIFS=$IFS
 IFS=$(printf '\t')
-set -- $sun_data
+set -- $geo
 IFS=$OLDIFS
 
-sunrise=$1
-sunset=$2
+lat=$1
+lon=$2
+city=$3
 
-now_epoch=$(date +%s)
-sunrise_epoch=$(date -d "today $sunrise" +%s 2>/dev/null || echo 0)
-sunset_epoch=$(date -d "today $sunset" +%s 2>/dev/null || echo 0)
+url="https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=3"
 
-if [ "$sunrise_epoch" -gt 0 ] &&
-  [ "$sunset_epoch" -gt 0 ] &&
-  { [ "$now_epoch" -lt "$sunrise_epoch" ] ||
-    [ "$now_epoch" -ge "$sunset_epoch" ]; }; then
+weather_json=$(
+  curl -fsS --max-time 5 --retry 5 --retry-delay 3 --retry-all-errors "$url" 2>/dev/null
+) || fallback
+
+# -----------------------------
+# CURRENT CONDITIONS + DAY / NIGHT
+# -----------------------------
+weather_data=$(
+  printf '%s\n' "$weather_json" |
+    jq -er '
+      [
+        .current.time,
+        .current.weather_code,
+        .current.temperature_2m,
+        .current.apparent_temperature,
+        .current.relative_humidity_2m,
+        .current.wind_speed_10m,
+        .daily.sunrise[0],
+        .daily.sunset[0]
+      ]
+      | @tsv
+    '
+) || fallback
+
+OLDIFS=$IFS
+IFS=$(printf '\t')
+set -- $weather_data
+IFS=$OLDIFS
+
+current_time=$1
+weather_code=$2
+temp_c=$(printf '%.0f' "$3")
+feels_like=$(printf '%.0f' "$4")
+humidity=$5
+wind_kmph=$(printf '%.0f' "$6")
+sunrise=$7
+sunset=$8
+
+# ISO local timestamps from the same timezone compare correctly as strings.
+if [[ "$current_time" < "$sunrise" ]] || [[ ! "$current_time" < "$sunset" ]]; then
   night=true
 else
   night=false
@@ -52,104 +102,81 @@ get_icon() {
   code=$1
 
   case "$code" in
-  113)
+  0 | 1)
     [ "$night" = true ] && echo "" || echo ""
     ;;
-  116)
+  2)
     [ "$night" = true ] && echo "" || echo ""
     ;;
-  119 | 122)
+  3)
     echo ""
     ;;
-  143 | 248 | 260)
+  45 | 48)
     echo ""
     ;;
-  176 | 263 | 353)
+  51 | 53 | 55 | 61 | 80)
     [ "$night" = true ] && echo "" || echo ""
     ;;
-  179 | 227 | 230 | 323 | 326 | 368)
+  71 | 73 | 75 | 77 | 85 | 86)
     [ "$night" = true ] && echo "" || echo ""
     ;;
-  182 | 185 | 281 | 284 | 311 | 314 | 317 | 320 | 350 | 362 | 365 | 374 | 377)
+  56 | 57 | 66 | 67)
     echo ""
     ;;
-  200 | 386 | 389 | 392 | 395)
+  95 | 96 | 99)
     echo ""
     ;;
-  266 | 293 | 296 | 299 | 302 | 305 | 308 | 356 | 359)
+  63 | 65 | 81 | 82)
     echo ""
-    ;;
-  329 | 332 | 335 | 338 | 371)
-    echo ""
     ;;
   *)
     echo ""
     ;;
   esac
 }
+# WMO codes carry no text, so map them to a short label for the tooltip.
+get_desc() {
+  case "$1" in
+  0) echo "Clear sky" ;;
+  1) echo "Mainly clear" ;;
+  2) echo "Partly cloudy" ;;
+  3) echo "Overcast" ;;
+  45 | 48) echo "Fog" ;;
+  51 | 53 | 55) echo "Drizzle" ;;
+  56 | 57) echo "Freezing drizzle" ;;
+  61 | 63 | 65) echo "Rain" ;;
+  66 | 67) echo "Freezing rain" ;;
+  71 | 73 | 75) echo "Snow" ;;
+  77) echo "Snow grains" ;;
+  80 | 81 | 82) echo "Rain showers" ;;
+  85 | 86) echo "Snow showers" ;;
+  95) echo "Thunderstorm" ;;
+  96 | 99) echo "Thunderstorm with hail" ;;
+  *) echo "Unknown" ;;
+  esac
+}
 
-# -----------------------------
-# CURRENT CONDITIONS
-# -----------------------------
-weather_data=$(
-  printf '%s\n' "$weather_json" |
-    jq -er '
-      [
-        .current_condition[0].weatherCode,
-        .current_condition[0].temp_C,
-        .current_condition[0].FeelsLikeC,
-        .current_condition[0].weatherDesc[0].value,
-        .current_condition[0].humidity,
-        .current_condition[0].windspeedKmph
-      ]
-      | @tsv
-    '
-) || exit 1
 
-OLDIFS=$IFS
-IFS=$(printf '\t')
-set -- $weather_data
-IFS=$OLDIFS
-
-weather_code=$1
-temp_c=$2
-feels_like=$3
-description=$4
-humidity=$5
-wind_kmph=$6
-
+description=$(get_desc "$weather_code")
 if [ "$night" = true ]; then
-  description="$description (Night)"
+  description="$description at night"
 fi
-
 icon=$(get_icon "$weather_code")
-
-# -----------------------------
-# TIME (for hourly filtering)
-# -----------------------------
-now=$(date +%H)
-now=${now#0}
 
 # -----------------------------
 # HOURLY FORECAST
 # -----------------------------
 hourly_forecast=$(
   printf '%s\n' "$weather_json" |
-    jq -r '
-      .weather[0].hourly[]
-      | "\(.time)\t\(.tempC)\t\(.chanceofrain)\t\(.weatherCode)"
+    jq -r --arg now "$current_time" '
+      [.hourly.time, .hourly.temperature_2m, .hourly.precipitation_probability, .hourly.weather_code]
+      | transpose[] | select(.[0] >= $now) | @tsv
     ' |
-    while IFS="$(printf '\t')" read -r time temp rain code; do
+    while IFS="$(printf '\t')" read -r t temp rain code; do
+      hicon=$(get_icon "$code")
 
-      hour=$((time / 100))
-
-      if [ "$hour" -ge "$now" ]; then
-        hicon=$(get_icon "$code")
-
-        printf ' - %02d:00  %s %s°C   %s%%\n' \
-          "$hour" "$hicon" "$temp" "$rain"
-      fi
-
+      printf ' - %s:00  %s %s°C   %s%%\n' \
+        "${t:11:2}" "$hicon" "$(printf '%.0f' "$temp")" "$rain"
     done | head -n 6
 )
 
@@ -159,32 +186,15 @@ hourly_forecast=$(
 daily_forecast=$(
   printf '%s\n' "$weather_json" |
     jq -r '
-      .weather[0:3][] |
-      [
-        .date,
-        .maxtempC,
-        .mintempC,
-        .weatherCode
-      ] | @tsv
+      [.daily.time, .daily.weather_code, .daily.temperature_2m_max, .daily.temperature_2m_min]
+      | transpose[] | @tsv
     ' |
-    while IFS="$(printf '\t')" read -r date max min code; do
-
-      dow=$(
-        date -d "$date" '+%a' 2>/dev/null ||
-          gdate -d "$date" '+%a' 2>/dev/null ||
-          echo ""
-      )
-
-      pretty_date=$(
-        date -d "$date" '+%d %b' 2>/dev/null ||
-          gdate -d "$date" '+%d %b' 2>/dev/null ||
-          echo "$date"
-      )
-
+    while IFS="$(printf '\t')" read -r date code max min; do
+      dow=$(date -d "$date" '+%a' 2>/dev/null || echo "")
+      pretty_date=$(date -d "$date" '+%d %b' 2>/dev/null || echo "$date")
       dicon=$(get_icon "$code")
-
       printf ' - %s %s  %s %s°/%s°\n' \
-        "$dow" "$pretty_date" "$dicon" "$max" "$min"
+        "$dow" "$pretty_date" "$dicon" "$(printf '%.0f' "$max")" "$(printf '%.0f' "$min")"
     done
 )
 
@@ -192,7 +202,7 @@ daily_forecast=$(
 # TOOLTIP
 # -----------------------------
 tooltip=$(printf '%s\n  Temperature: %s\n  Feels like: %s°C\n  Humidity: %s%%\n  Wind: %s km/h\n\nNext Hours:\n%s\n\nForecast:\n%s' \
-  "$description" \
+  "$description ($city)" \
   "$temp_c°C" \
   "$feels_like" \
   "$humidity" \
@@ -205,5 +215,10 @@ tooltip_json=$(printf '%s' "$tooltip" | jq -Rs .)
 # -----------------------------
 # WAYBAR OUTPUT
 # -----------------------------
-printf '{"text":"%s %s°C","tooltip":%s}\n' \
-  "$icon" "$temp_c" "$tooltip_json"
+output=$(printf '{"text":"%s %s°C","tooltip":%s}' \
+  "$icon" "$temp_c" "$tooltip_json")
+
+mkdir -p "$(dirname "$cache_file")"
+printf '%s\n' "$output" >"$cache_file.tmp" && mv "$cache_file.tmp" "$cache_file"
+
+printf '%s\n' "$output"

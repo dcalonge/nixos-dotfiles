@@ -107,6 +107,7 @@ let
           curl
           jq
           coreutils
+          findutils
         ];
       };
     };

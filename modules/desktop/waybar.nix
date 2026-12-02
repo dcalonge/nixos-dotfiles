@@ -203,7 +203,7 @@
             return-type = "json";
             tooltip = true;
             interval = 900;
-            exec = "${scripts.waybar-weather}/bin/waybar-weather Soria";
+            exec = "${scripts.waybar-weather}/bin/waybar-weather";
             signal = 8;
             on-click = "${pkill} -SIGRTMIN+8 waybar";
           };
