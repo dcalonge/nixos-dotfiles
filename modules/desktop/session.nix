@@ -28,7 +28,8 @@ in
       wallpaper = "${config.home.homeDirectory}/Pictures/wallpaper";
     in
     {
-      home.file."Pictures/walls".source = config.lib.file.mkOutOfStoreSymlink "${flakeDir}/modules/desktop/theming/walls";
+      home.file."Pictures/walls".source =
+        config.lib.file.mkOutOfStoreSymlink "${flakeDir}/modules/desktop/theming/walls";
 
       home.activation.seedWallpaper = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         if [ ! -e ${wallpaper} ]; then
