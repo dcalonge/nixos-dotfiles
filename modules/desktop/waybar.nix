@@ -205,7 +205,7 @@
             interval = 900;
             exec = "${scripts.waybar-weather}/bin/waybar-weather";
             signal = 8;
-            on-click = "${pkill} -SIGRTMIN+8 waybar";
+            on-click = "${scripts.waybar-weather}/bin/waybar-weather --popup";
           };
 
           "group/tray-expander" = {
