@@ -103,11 +103,14 @@ let
           jq
           coreutils
         ];
-        waybar-weather = scriptExcluding [ "SC2086" ] "waybar-weather" [
+        waybar-weather = scriptExcluding [ "SC2086" "SC2016" ] "waybar-weather" [
           curl
           jq
           coreutils
           findutils
+          gawk
+          procps
+          foot
         ];
       };
     };
