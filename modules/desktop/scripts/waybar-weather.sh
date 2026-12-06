@@ -7,9 +7,7 @@ config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 cache_subdir="$cache_dir/waybar-weather"
 cache_file="$cache_subdir/waybar-weather.json"
 raw_file="$cache_subdir/waybar-weather-raw.json"
-raw_key_file="$cache_subdir/waybar-weather-raw-key"
 air_file="$cache_subdir/waybar-weather-air.json"
-air_key_file="$cache_subdir/waybar-weather-air-key"
 auto_file="$cache_subdir/waybar-weather-auto"
 location_file="$config_dir/waybar/weather-location"
 
@@ -126,7 +124,7 @@ resolve_location() {
   auto_location
 }
 
-clear_cache() { rm -f "$raw_file" "$raw_key_file" "$air_file" "$air_key_file"; }
+clear_cache() { rm -f "$raw_file" "$air_file"; }
 refresh_bar() { pkill -SIGRTMIN+8 '^(waybar|\.waybar-wrapped)$' 2>/dev/null; }
 
 save_location() {
@@ -143,32 +141,32 @@ save_location() {
 
 # Reuse the last response for the same place for 10 minutes; fall back to it
 # when the network is down.
-cached() { # url lat lon data-file key-file
-  local key="$2,$3" json cache_ok tmp
-  [ -s "$4" ] && [ "$(cat "$5" 2>/dev/null)" = "$key" ] && cache_ok=1
-  if [ -n "$cache_ok" ] && [ -z "$(find "$4" -mmin +10 2>/dev/null)" ]; then
-    cat "$4"
-    return 0
+cached() { # url lat lon data-file
+  local key="$2,$3" json cached_key tmp
+  if [ -s "$4" ]; then
+    cached_key=$(jq -r '.k // empty' "$4" 2>/dev/null)
+    if [ "$cached_key" = "$key" ] && [ -z "$(find "$4" -mmin +10 2>/dev/null)" ]; then
+      jq -r '.v' "$4"
+      return 0
+    fi
   fi
   if json=$(curl -fsS --max-time 6 "$1" 2>/dev/null); then
     mkdir -p "$cache_subdir"
     tmp="$4.$$"
-    printf '%s\n' "$json" >"$tmp" && mv "$tmp" "$4"
-    tmp="$5.$$"
-    printf '%s\n' "$key" >"$tmp" && mv "$tmp" "$5"
+    printf '{"k":"%s","v":%s}\n' "$key" "$json" >"$tmp" && mv "$tmp" "$4"
     printf '%s\n' "$json"
     return 0
   fi
-  [ -n "$cache_ok" ] && cat "$4" && return 0
+  [ -s "$4" ] && jq -r '.v' "$4" && return 0
   return 1
 }
 
 get_weather() {
-  cached "https://api.open-meteo.com/v1/forecast?latitude=$1&longitude=$2&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=7" "$1" "$2" "$raw_file" "$raw_key_file"
+  cached "https://api.open-meteo.com/v1/forecast?latitude=$1&longitude=$2&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=7" "$1" "$2" "$raw_file"
 }
 
 get_air() {
-  cached "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$1&longitude=$2&hourly=european_aqi&timezone=auto&forecast_days=7" "$1" "$2" "$air_file" "$air_key_file"
+  cached "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$1&longitude=$2&hourly=european_aqi&timezone=auto&forecast_days=7" "$1" "$2" "$air_file"
 }
 
 # Current conditions plus the current hour's rain chance, UV and AQI, as TSV.
