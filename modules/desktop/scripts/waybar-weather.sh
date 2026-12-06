@@ -253,7 +253,7 @@ render_waybar() {
 render_tui() {
   local json=$1 air=$2 city=$3
   local code temp feels humidity wind wind_dir day now rain uv aqi
-  local icon desc sun_rise sun_set alerts col="" idx=0 label
+  local icon desc sun_rise sun_set alerts idx=0 label
 
   IFS=$'\t' read -r code temp feels humidity wind wind_dir day now rain uv aqi < <(current_data "$json" "$air")
 
@@ -280,25 +280,28 @@ render_tui() {
   printf '%s\n\n' "${alerts:-  None in the next 7 days}"
 
   printf '%sNext 24 hours%s\n' "$dim" "$reset"
-  local i=0
-  while IFS=$'\t' read -r t h_temp h_rain h_code h_day; do
-    temp_fmt=$(printf '%3s°' "$(round "$h_temp")")
-    rain_fmt=$(printf '%3s%%' "$h_rain")
-    entry=$(printf '%s   %s%s   %s%s' "${t:11:5}" "$(icon_for "$h_code" "$h_day")" "$temp_fmt" "󰖗" "$rain_fmt")
-    if [ $((i % 2)) -eq 0 ]; then
-      col="$entry"
-    else
-      printf '  %s        %s\n' "$col" "$entry"
-      col=""
+  mapfile -t hourly_entries < <(
+    while IFS=$'\t' read -r t h_temp h_rain h_code h_day; do
+      temp_fmt=$(printf '%3s°' "$(round "$h_temp")")
+      rain_fmt=$(printf '%3s%%' "$h_rain")
+      printf '%s   %s%s   %s%s\n' "${t:11:5}" "$(icon_for "$h_code" "$h_day")" "$temp_fmt" "󰖗" "$rain_fmt"
+    done < <(jq -r --arg t "${now:0:13}" '
+      .hourly as $h
+      | ($h.time | map(. >= $t) | index(true)) as $i
+      | range(($i // 0); ([($i // 0) + 24, ($h.time | length)] | min)) as $j
+      | [$h.time[$j], $h.temperature_2m[$j], $h.precipitation_probability[$j], $h.weather_code[$j], $h.is_day[$j]]
+      | @tsv' <<<"$json")
+  )
+  local n=${#hourly_entries[@]}
+  local first_count=$(( (n + 1) / 2 ))
+  local i
+  for ((i = 0; i < first_count; i++)); do
+    printf '  %s' "${hourly_entries[i]}"
+    if ((i + first_count < n)); then
+      printf '        %s' "${hourly_entries[i + first_count]}"
     fi
-    i=$((i + 1))
-  done < <(jq -r --arg t "${now:0:13}" '
-    .hourly as $h
-    | ($h.time | map(. >= $t) | index(true)) as $i
-    | range(($i // 0); ([($i // 0) + 24, ($h.time | length)] | min)) as $j
-    | [$h.time[$j], $h.temperature_2m[$j], $h.precipitation_probability[$j], $h.weather_code[$j], $h.is_day[$j]]
-    | @tsv' <<<"$json")
-  [ -n "$col" ] && printf '  %s\n' "$col"
+    printf '\n'
+  done
 
   printf '\n%s7-day forecast%s\n' "$dim" "$reset"
   while IFS=$'\t' read -r date d_code d_max d_min d_rain; do
