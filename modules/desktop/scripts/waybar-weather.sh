@@ -4,12 +4,13 @@
 
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
-cache_file="$cache_dir/waybar-weather.json"
-raw_file="$cache_dir/waybar-weather-raw.json"
-raw_key_file="$cache_dir/waybar-weather-raw-key"
-air_file="$cache_dir/waybar-weather-air.json"
-air_key_file="$cache_dir/waybar-weather-air-key"
-auto_file="$cache_dir/waybar-weather-auto"
+cache_subdir="$cache_dir/waybar-weather"
+cache_file="$cache_subdir/waybar-weather.json"
+raw_file="$cache_subdir/waybar-weather-raw.json"
+raw_key_file="$cache_subdir/waybar-weather-raw-key"
+air_file="$cache_subdir/waybar-weather-air.json"
+air_key_file="$cache_subdir/waybar-weather-air-key"
+auto_file="$cache_subdir/waybar-weather-auto"
 location_file="$config_dir/waybar/weather-location"
 
 esc=$'\033'
@@ -105,7 +106,7 @@ auto_location() {
   ) || detected=""
 
   if [ -n "$detected" ]; then
-    mkdir -p "$cache_dir"
+    mkdir -p "$cache_subdir"
     printf '%s\n' "$detected" >"$auto_file.$$" && mv "$auto_file.$$" "$auto_file"
     printf '%s\n' "$detected"
   elif [ -s "$auto_file" ]; then
@@ -150,7 +151,7 @@ cached() { # url lat lon data-file key-file
     return 0
   fi
   if json=$(curl -fsS --max-time 6 "$1" 2>/dev/null); then
-    mkdir -p "$cache_dir"
+    mkdir -p "$cache_subdir"
     tmp="$4.$$"
     printf '%s\n' "$json" >"$tmp" && mv "$tmp" "$4"
     tmp="$5.$$"
@@ -403,6 +404,6 @@ json=$(get_weather "$lat" "$lon") || fallback
 air=$(get_air "$lat" "$lon") || air='{}'
 output=$(render_waybar "$json" "$air") || fallback
 
-mkdir -p "$cache_dir"
+mkdir -p "$cache_subdir"
 printf '%s\n' "$output" >"$cache_file.$$" && mv "$cache_file.$$" "$cache_file"
 printf '%s\n' "$output"
