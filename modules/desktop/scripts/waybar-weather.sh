@@ -8,7 +8,6 @@ cache_subdir="$cache_dir/waybar-weather"
 cache_file="$cache_subdir/waybar-weather.json"
 raw_file="$cache_subdir/waybar-weather-raw.json"
 air_file="$cache_subdir/waybar-weather-air.json"
-auto_file="$cache_subdir/waybar-weather-auto"
 location_file="$config_dir/waybar/weather-location"
 
 esc=$'\033'
@@ -91,25 +90,9 @@ geocode() {
 }
 
 auto_location() {
-  if [ -s "$auto_file" ] && [ -z "$(find "$auto_file" -mmin +1440 2>/dev/null)" ]; then
-    cat "$auto_file"
-    return 0
-  fi
-
-  local detected
-  detected=$(
-    curl -fsS --max-time 5 https://ipwho.is/ 2>/dev/null |
-      jq -er 'select(.success != false and .latitude != null and .longitude != null)
-        | [.latitude, .longitude, ([.city, .country] | map(select(. != null and . != "")) | join(", "))] | @tsv'
-  ) || detected=""
-
-  if [ -n "$detected" ]; then
-    mkdir -p "$cache_subdir"
-    printf '%s\n' "$detected" >"$auto_file.$$" && mv "$auto_file.$$" "$auto_file"
-    printf '%s\n' "$detected"
-  elif [ -s "$auto_file" ]; then
-    cat "$auto_file"
-  fi
+  curl -fsS --max-time 5 https://ipwho.is/ 2>/dev/null |
+    jq -er 'select(.success != false and .latitude != null and .longitude != null)
+      | [.latitude, .longitude, ([.city, .country] | map(select(. != null and . != "")) | join(", "))] | @tsv'
 }
 
 resolve_location() {
@@ -380,7 +363,6 @@ if [ "${1:-}" = "--tui" ]; then
       fi
       ;;
     a | A)
-      rm -f "$auto_file"
       if geo2=$(auto_location) && [ -n "$geo2" ]; then
         save_location auto
         refresh_bar
@@ -389,7 +371,7 @@ if [ "${1:-}" = "--tui" ]; then
         read -rsn1 -p 'Press any key' || exit 0
       fi
       ;;
-    r | R) clear_cache; rm -f "$auto_file" ;;
+    r | R) clear_cache ;;
     q | Q) exit 0 ;;
     esac
   done
