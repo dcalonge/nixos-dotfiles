@@ -16,15 +16,6 @@ let
     in
     {
       dotfiles-scripts = with final; {
-        bemoji = script "bemoji" [
-          curl
-          jq
-          wl-clipboard
-          libnotify
-          fuzzel
-          gnused
-          coreutils
-        ];
         caps-lock = script "caps-lock" [
           libnotify
           gnugrep
@@ -38,35 +29,6 @@ let
           wireplumber
           libnotify
           gawk
-        ];
-        change-wallpaper = scriptExcluding [ "SC2059" ] "change-wallpaper" [
-          fuzzel
-          matugen
-          curl
-          jq
-          findutils
-          coreutils
-          foot
-          fzf
-          chafa
-          systemd
-        ];
-        clipboard-history = script "clipboard-history" [
-          cliphist
-          fuzzel
-          wl-clipboard
-        ];
-        dmenu-bluetooth = script "dmenu-bluetooth" [
-          bluez
-          util-linux
-          procps
-          fuzzel
-          gnugrep
-          coreutils
-        ];
-        dmenu-logout = script "dmenu-logout" [
-          fuzzel
-          systemd
         ];
         keyboard-backlight = script "keyboard-backlight" [
           brightnessctl
@@ -92,25 +54,16 @@ let
           coreutils
         ];
         toggle-wlsunset = script "toggle-wlsunset" [ systemd ];
-        updater = scriptExcluding [ "SC2059" "SC2016" ] "updater" [
-          fuzzel
+        updater = scriptExcluding [ "SC2016" ] "updater" [
           foot
           git
           nh
         ];
-        waybar-updates = script "waybar-updates" [
+        updates = script "updates" [
           git
           jq
           coreutils
-        ];
-        waybar-weather = scriptExcluding [ "SC2086" "SC2016" ] "waybar-weather" [
-          curl
-          jq
-          coreutils
-          findutils
-          gawk
-          procps
-          foot
+          gnused
         ];
       };
     };

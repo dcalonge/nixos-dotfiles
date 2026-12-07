@@ -16,14 +16,10 @@
       defaults = ./matugen/defaults;
 
       matugenTargets = {
-        waybar = {
-          input = "waybar-colors.css";
-          output = "${cfgHome}/waybar/colors.css";
-          hook = "pkill -SIGUSR2 waybar || true";
-        };
-        fuzzel = {
-          input = "fuzzel-colors.ini";
-          output = "${cfgHome}/fuzzel/colors.ini";
+        # Quickshell watches this file and recolours itself
+        quickshell = {
+          input = "quickshell-colors.json";
+          output = "${cfgHome}/quickshell/colors.json";
         };
         foot = {
           input = "foot-colors.ini";
@@ -38,11 +34,6 @@
         gtk4 = {
           input = "gtk4.css";
           output = "${cfgHome}/gtk-4.0/matugen-colors.css";
-        };
-        mako = {
-          input = "mako.conf";
-          output = "${cfgHome}/mako/colors";
-          hook = "makoctl reload || true";
         };
         nvim = {
           input = "nvim.yaml";

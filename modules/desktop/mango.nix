@@ -34,7 +34,7 @@
 
       script = name: lib.getExe' pkgs.dotfiles-scripts.${name} name;
       foot = lib.getExe' config.programs.foot.package "foot";
-      fuzzel = lib.getExe' config.programs.fuzzel.package "fuzzel";
+      ui = "${lib.getExe' config.programs.quickshell.package "qs"} ipc call ui toggle";
       pkill = lib.getExe' pkgs.procps "pkill";
       systemctl = lib.getExe' pkgs.systemd "systemctl";
       playerctl = lib.getExe' pkgs.playerctl "playerctl";
@@ -154,23 +154,23 @@
 
             "SUPER,Return,spawn,${foot}"
             "SUPER,b,spawn,${lib.getExe' config.programs.firefox.finalPackage "firefox"}"
-            "SUPER,Space,spawn_shell,${pkill} fuzzel || ${fuzzel}"
+            "SUPER,Space,spawn,${ui} apps"
             "SUPER,r,spawn_shell,${pkill} wlr-monitor || ${foot} -a foot-floating -e wlr-monitor"
             "SUPER,e,spawn,${foot} -e ${lib.getExe' config.programs.yazi.package "yazi"}"
             "SUPER,n,spawn,${foot} -T neovim -e nvim"
-            "SUPER,p,spawn_shell,${pkill} pulsemixer || ${foot} -a foot-floating -e pulsemixer"
+            "SUPER,p,spawn,${ui} audio"
             "SUPER,c,spawn,${qalculate}"
             "SUPER,h,spawn,${foot} -T btop -e ${lib.getExe' config.programs.btop.package "btop"}"
-            "SUPER,a,spawn_shell,${pkill} bluetui || ${foot} -a foot-floating -e ${lib.getExe' pkgs.bluetui "bluetui"}"
-            "SUPER,w,spawn_shell,${pkill} impala || ${foot} -a foot-floating -e ${lib.getExe' pkgs.impala "impala"}"
-            "SUPER,v,spawn_shell,${pkill} fuzzel || ${script "clipboard-history"}"
-            "SUPER,l,spawn_shell,${pkill} fuzzel || ${script "dmenu-logout"}"
-            "SUPER,u,spawn_shell,${pkill} fuzzel || ${script "updater"}"
-            "SUPER+SHIFT,w,spawn_shell,${pkill} fuzzel || ${script "change-wallpaper"}"
-            "SUPER+SHIFT,e,spawn_shell,${pkill} fuzzel || ${script "bemoji"}"
+            "SUPER,a,spawn,${ui} bluetooth"
+            "SUPER,w,spawn,${ui} wifi"
+            "SUPER,v,spawn,${ui} clipboard"
+            "SUPER,l,spawn,${ui} power"
+            "SUPER,u,spawn,${ui} updates"
+            "SUPER+SHIFT,w,spawn,${ui} wallpaper"
+            "SUPER+SHIFT,e,spawn,${ui} emoji"
             "SUPER+SHIFT,s,spawn,${script "screenshot"}"
             "SUPER,s,spawn,${script "toggle-wlsunset"}"
-            "SUPER+SHIFT,b,spawn,${systemctl} --user restart waybar.service"
+            "SUPER+SHIFT,b,spawn,${systemctl} --user restart quickshell.service"
 
             "NONE,XF86Calculator,spawn,${qalculate}"
             "NONE,caps_lock,spawn,${script "caps-lock"}"
