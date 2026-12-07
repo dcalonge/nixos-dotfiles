@@ -49,7 +49,9 @@
           wrapProgram $out/bin/quickshell \
             --prefix PATH : ${lib.makeBinPath runtimeInputs} \
             --set QS_SYMBOLS ${symbols} \
-            --set QS_FLAKE_DIR ${flakeDir}
+            --set QS_FLAKE_DIR ${flakeDir} \
+            --set QS_ICON_THEME ${config.gtk.iconTheme.name} \
+            --unset QT_QPA_PLATFORMTHEME
           ln -sf quickshell $out/bin/qs
         '';
         meta.mainProgram = "quickshell";

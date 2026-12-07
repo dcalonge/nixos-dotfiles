@@ -14,6 +14,7 @@ Panel {
     property var disk: ({ used: 0, total: 1 }) // bytes
     property var processes: [] // [{ name, cpu, mem }], mem in MiB
     property bool byMemory: false
+    property bool showProcesses: false
     readonly property var profiles: [
         { profile: PowerProfile.PowerSaver, icon: "󰾆", text: "Saver" },
         { profile: PowerProfile.Balanced, icon: "󰾅", text: "Balanced" },
@@ -49,13 +50,15 @@ Panel {
     icon: "󰍛"
     title: "System"
     width: 420
-    keys: [["←→ / h l", "power profile"], ["s", "sort processes by CPU / RAM"]]
+    keys: [["←→ / h l", "power profile"], ["p", "show / hide processes"], ["s", "sort processes by CPU / RAM"]]
     Keys.onPressed: event => event.accepted = handleKey(event)
 
     function handleKey(event) {
         const [dx] = Theme.direction(event);
         if (dx)
             cycleProfile(dx);
+        else if (event.key === Qt.Key_P)
+            showProcesses = !showProcesses;
         else if (event.key === Qt.Key_S)
             byMemory = !byMemory;
         else
@@ -195,11 +198,18 @@ Panel {
 
         Label {
             height: parent.height
-            text: "Processes"
+            text: (root.showProcesses ? "\uf107  " : "\uf105  ") + "Processes"
             color: Theme.dim
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.showProcesses = !root.showProcesses
+            }
         }
 
         Row {
+            visible: root.showProcesses
             anchors {
                 right: parent.right
                 verticalCenter: parent.verticalCenter
@@ -221,7 +231,7 @@ Panel {
     }
 
     Repeater {
-        model: root.processes.slice().sort((a, b) => root.byMemory ? b.mem - a.mem : b.cpu - a.cpu).slice(0, 8)
+        model: !root.showProcesses ? [] : root.processes.slice().sort((a, b) => root.byMemory ? b.mem - a.mem : b.cpu - a.cpu).slice(0, 8)
 
         Row {
             required property var modelData
