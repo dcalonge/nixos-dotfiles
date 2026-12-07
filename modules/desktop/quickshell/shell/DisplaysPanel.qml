@@ -119,9 +119,9 @@ Panel {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 2
-                    color: screen.isSelected ? Theme.sel : Theme.bg
+                    color: screen.isSelected ? Theme.accent : Theme.bg
                     border.color: screen.isSelected ? Theme.accent : Theme.dim
-                    border.width: screen.isSelected ? Theme.border : 1
+                    border.width: 1
                 }
 
                 Column {
@@ -131,12 +131,13 @@ Panel {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: screen.modelData.name
                         font.bold: true
+                        color: screen.isSelected ? Theme.bg : Theme.fg
                     }
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: screen.modelData.mode.width + "x" + screen.modelData.mode.height
-                        color: Theme.dim
+                        color: screen.isSelected ? Theme.bg : Theme.dim
                         font.pixelSize: Theme.smallSize
                     }
                 }
@@ -162,6 +163,7 @@ Panel {
     }
 
     Row {
+        anchors.horizontalCenter: parent.horizontalCenter
         spacing: Theme.pad / 2
 
         Repeater {
@@ -227,7 +229,7 @@ Panel {
                     width: parent.width
                     height: 26
                     text: root.modeText(modelData)
-                    detail: root.sameMode(modelData, root.selected.mode) ? "current" : ""
+                    detail: root.sameMode(modelData, root.selected.mode) ? "󰄬" : ""
                     selected: index === root.modeIndex
                     onHoveredChanged: if (hovered)
                         root.modeIndex = index

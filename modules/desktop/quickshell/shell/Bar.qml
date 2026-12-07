@@ -52,8 +52,16 @@ PanelWindow {
         objects: [bar.sink, bar.source].concat(bar.recorders, bar.untyped)
     }
 
+    HoverHandler {
+        id: hover
+        onHoveredChanged: if (!hovered && !trayMenu.visible)
+            bar.trayOpen = false
+    }
+
     TrayMenu {
         id: trayMenu
+        onVisibleChanged: if (!visible && !hover.hovered)
+            bar.trayOpen = false
     }
 
     SystemClock {

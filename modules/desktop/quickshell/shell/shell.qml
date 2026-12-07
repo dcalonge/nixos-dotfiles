@@ -15,7 +15,7 @@ ShellRoot {
             weather: ["WeatherPanel.qml", "top"],
             updates: ["UpdatesPanel.qml", "top"],
             wallpaper: ["WallpaperPanel.qml", "top"],
-            displays: ["DisplaysPanel.qml", "top"],
+            displays: ["DisplaysPanel.qml", "right"],
             apps: ["AppsMenu.qml", "middle"],
             clipboard: ["ClipboardMenu.qml", "middle"],
             emoji: ["EmojiMenu.qml", "middle"],
