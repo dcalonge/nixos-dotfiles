@@ -154,9 +154,9 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   (`policies.ExtensionSettings`). Brave Origin gets its extensions from Home
   Manager (`programs.brave-origin.extensions`) and its settings from Chromium
   policies (`programs.chromium.extraOpts`, also read by Brave); its theme
-  colour comes from a matugen-written policy file linked into
-  `/etc/brave/policies/managed`, and Brave reloads it with
-  `--refresh-platform-policy`. Mango is `pkgs.mango`; the `mango` flake
+  is an unpacked theme extension that matugen writes to
+  `~/.config/BraveSoftware/matugen-theme` and Brave loads with
+  `--load-extension` on every start. Mango is `pkgs.mango`; the `mango` flake
   input is only used for its Home Manager module, which writes
   `~/.config/mango/config.conf` and checks it with `mango -p` at build time,
   so an invalid key fails the build.

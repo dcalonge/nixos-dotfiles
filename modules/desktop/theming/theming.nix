@@ -62,9 +62,8 @@
           hook = "pywalfox update || true";
         };
         brave = {
-          input = "brave-policy.json";
-          output = "${cfgHome}/BraveSoftware/matugen-policy.json";
-          hook = "pgrep -u \"$USER\" -f 'brave.com/brave-origi[n]/' >/dev/null && ${lib.getExe config.programs.brave-origin.finalPackage} --refresh-platform-policy --no-startup-window || true";
+          input = "brave-theme.json";
+          output = "${cfgHome}/BraveSoftware/matugen-theme/manifest.json";
         };
         mango = {
           input = "mango.conf";

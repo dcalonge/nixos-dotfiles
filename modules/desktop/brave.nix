@@ -1,4 +1,3 @@
-{ config, ... }:
 {
   flake.modules.nixos.desktop = {
     programs.chromium = {
@@ -17,18 +16,20 @@
         BraveWebDiscoveryEnabled = false;
       };
     };
-
-    environment.etc."brave/policies/managed/matugen.json".source =
-      "/home/${config.username}/.config/BraveSoftware/matugen-policy.json";
   };
 
-  flake.modules.homeManager.desktop = {
-    programs.brave-origin = {
-      enable = true;
-      extensions = [
-        "nngceckbapebfimnlniiiahkandclblb" # Bitwarden
-        "mnjggcdmjocbbbhaepdhchncahnbgone" # SponsorBlock
-      ];
+  flake.modules.homeManager.desktop =
+    { config, ... }:
+    {
+      programs.brave-origin = {
+        enable = true;
+        commandLineArgs = [
+          "--load-extension=${config.xdg.configHome}/BraveSoftware/matugen-theme"
+        ];
+        extensions = [
+          "nngceckbapebfimnlniiiahkandclblb" # Bitwarden
+          "mnjggcdmjocbbbhaepdhchncahnbgone" # SponsorBlock
+        ];
+      };
     };
-  };
 }
