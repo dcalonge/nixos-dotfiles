@@ -52,6 +52,10 @@ PanelWindow {
         objects: [bar.sink, bar.source].concat(bar.recorders, bar.untyped)
     }
 
+    TrayMenu {
+        id: trayMenu
+    }
+
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
@@ -188,8 +192,7 @@ PanelWindow {
                         if (mouse.button === Qt.LeftButton && !modelData.onlyMenu) {
                             modelData.activate();
                         } else if (modelData.hasMenu) {
-                            const pos = mapToItem(null, 0, height);
-                            modelData.display(bar, pos.x, pos.y);
+                            trayMenu.show(trayItem, modelData.menu);
                         }
                     }
 
@@ -202,7 +205,7 @@ PanelWindow {
                     Tooltip {
                         target: trayItem
                         text: trayItem.modelData.tooltipTitle || trayItem.modelData.title
-                        shown: trayItem.containsMouse
+                        shown: trayItem.containsMouse && !trayMenu.visible
                     }
                 }
             }
