@@ -14,10 +14,6 @@ Panel {
     // The selection follows the network, not its row, as the list re-sorts
     readonly property var current: networks.includes(chosen) ? chosen : networks[0] ?? null
 
-    function isOpen(n) {
-        return n.security === WifiSecurityType.Open || n.security === WifiSecurityType.Owe;
-    }
-
     // ponytail: open and PSK networks only; enterprise (EAP) and WEP need nmtui
     function needsPassword(n) {
         return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(n.security);
@@ -36,7 +32,7 @@ Panel {
             return failure.reason === ConnectionFailReason.NoSecrets ? "Wrong password" : "Failed: " + ConnectionFailReason.toString(failure.reason);
         if (n.known)
             return "Saved";
-        if (isOpen(n))
+        if (Theme.wifiOpen(n))
             return "Open";
         return needsPassword(n) ? "Secured" : "Unsupported, use nmtui";
     }
@@ -49,7 +45,7 @@ Panel {
             n.disconnect();
         else if (wantsPassword(n))
             expanded = n;
-        else if (n.known || isOpen(n))
+        else if (n.known || Theme.wifiOpen(n))
             n.connect();
     }
 
@@ -143,7 +139,7 @@ Panel {
 
                 Tile {
                     width: parent.width
-                    icon: Theme.level(Theme.wifiIcons, entry.n.signalStrength)
+                    icon: Theme.wifiIcon(entry.n)
                     text: entry.n.name
                     detail: root.status(entry.n)
                     active: entry.n.connected
@@ -151,12 +147,6 @@ Panel {
                     onClicked: {
                         root.chosen = entry.n;
                         root.expanded = entry.open ? null : entry.n;
-                    }
-
-                    Label {
-                        visible: !root.isOpen(entry.n)
-                        text: "󰌾"
-                        color: Theme.dim
                     }
                 }
 
@@ -183,7 +173,7 @@ Panel {
 
                     Action {
                         id: connect
-                        visible: entry.n.connected || entry.n.known || root.isOpen(entry.n) || entry.askPassword
+                        visible: entry.n.connected || entry.n.known || Theme.wifiOpen(entry.n) || entry.askPassword
                         anchors.verticalCenter: parent.verticalCenter
                         primary: !entry.n.connected
                         text: entry.n.connected ? "Disconnect" : "Connect"

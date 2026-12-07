@@ -260,7 +260,7 @@ PanelWindow {
         }
 
         Button {
-            text: bar.wired ? "󰈀" : !Networking.wifiEnabled ? "󰤮" : bar.network ? Theme.level(Theme.wifiIcons, bar.network.signalStrength) : "󰤫"
+            text: bar.wired ? "󰈀" : !Networking.wifiEnabled ? "󰤮" : bar.network ? Theme.wifiIcon(bar.network) : "󰤫"
             tip: bar.wired ? "Ethernet" : !Networking.wifiEnabled ? "Disabled" : bar.network ? bar.network.name + "  " + Math.round(bar.network.signalStrength * 100) + "%" : "Disconnected"
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
