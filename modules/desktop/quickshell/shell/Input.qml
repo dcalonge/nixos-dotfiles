@@ -11,6 +11,7 @@ TextInput {
     leftPadding: Theme.pad + promptLabel.implicitWidth
     rightPadding: Theme.pad
     verticalAlignment: TextInput.AlignVCenter
+    renderType: TextInput.NativeRendering
     clip: true
     color: Theme.fg
     selectionColor: Theme.sel
