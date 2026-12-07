@@ -192,7 +192,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   `Wallpaper`, `Brightness`, `Ui`). The displays panel edits the layout
   (drag monitors, mode, scale, rotation), applies it with `wlr-randr` and
   writes it as Mango monitor rules to `~/.config/mango/monitors.conf`, so it
-  survives restarts; it also saves, applies and deletes layout profiles (`o`),
+  survives restarts; it also saves, applies and deletes layout profiles (`p`),
   kept in Quickshell's state directory. It also sets the
   built-in screen's brightness, and clicking the brightness icon opens it.
   Bar tooltips hide while a panel is open. Quickshell's package is

@@ -14,7 +14,7 @@ Panel {
     Keys.onPressed: event => event.accepted = handleKey(event)
 
     function handleKey(event) {
-        if (Theme.activates(event) || event.key === Qt.Key_U)
+        if ((Theme.activates(event) || event.key === Qt.Key_U) && Updates.entries.length)
             update();
         else if (event.key === Qt.Key_R)
             Updates.refresh();
@@ -63,6 +63,7 @@ Panel {
     }
 
     Action {
+        visible: Updates.entries.length > 0
         width: parent.width
         primary: true
         text: "Update"

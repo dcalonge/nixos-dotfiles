@@ -49,7 +49,7 @@ Panel {
             deleteProfile();
         else if (choosing === "profile" && event.key === Qt.Key_S)
             profileName.forceActiveFocus();
-        else if (event.key === Qt.Key_F || event.key === Qt.Key_O || event.key === Qt.Key_Escape) {
+        else if (event.key === Qt.Key_M || event.key === Qt.Key_P || event.key === Qt.Key_Escape) {
             choosing = "";
             root.forceActiveFocus();
         } else
@@ -78,28 +78,28 @@ Panel {
         const grid = event.modifiers & Qt.ShiftModifier ? 320 : 32;
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
             selectedName = Theme.pick(Displays.outputs, selected, event.key === Qt.Key_Tab ? 1 : -1)?.name ?? "";
-        else if (event.key === Qt.Key_O)
+        else if (event.key === Qt.Key_R && event.modifiers & Qt.ControlModifier)
+            Displays.reload();
+        else if (event.key === Qt.Key_P)
             choose("profile");
         else if (!name)
             return false;
         else if ((dx || dy) && selected.enabled)
             Displays.move(name, selected.x + dx * grid, selected.y + dy * grid, false);
-        else if (event.key === Qt.Key_F)
+        else if (event.key === Qt.Key_M)
             choose("mode");
         else if (event.key === Qt.Key_BracketLeft || event.key === Qt.Key_BracketRight)
             Displays.setScale(name, selected.scale + (event.key === Qt.Key_BracketLeft ? -1 : 1) * Displays.scaleStep);
-        else if (event.key === Qt.Key_T)
+        else if (event.key === Qt.Key_R)
             Displays.rotate(name);
         else if (hasBacklight && (event.key === Qt.Key_Minus || event.key === Qt.Key_Equal || event.key === Qt.Key_Plus))
             Brightness.change(event.key === Qt.Key_Minus ? -1 : 1);
-        else if (Theme.activates(event))
+        else if (Theme.activates(event) || event.key === Qt.Key_O)
             Displays.toggle(name);
         else if (event.key === Qt.Key_A)
             Displays.apply();
-        else if (event.key === Qt.Key_Z)
+        else if (event.key === Qt.Key_U)
             Displays.revert();
-        else if (event.key === Qt.Key_R && event.modifiers & Qt.ControlModifier)
-            Displays.reload();
         else
             return false;
         return true;
@@ -108,7 +108,7 @@ Panel {
     icon: "󰍹"
     title: "Displays"
     width: 460
-    keys: [["Tab / Shift+Tab", "next / previous output"], ["←↓↑→ / h j k l", "move it (Shift: 10×)"], ["f", "modes (↑↓, Enter)"], ["o", "profiles (↑↓, Enter; d delete, s save as)"], ["[ ]", "scale"], ["t", "rotate"], ["- +", "brightness (built-in screen)"], ["Space / Enter", "on/off"], ["a", "apply"], ["z", "revert"], ["Ctrl+R", "reload"]]
+    keys: [["Tab / Shift+Tab", "next / previous output"], ["←↓↑→ / h j k l", "move it (Shift: 10×)"], ["m", "modes (↑↓, Enter)"], ["p", "profiles (↑↓, Enter; s save, d delete)"], ["[ ]", "scale"], ["r", "rotate"], ["- +", "brightness (built-in screen)"], ["o / Space / Enter", "on/off"], ["a", "apply"], ["u", "undo changes"], ["Ctrl+R", "reload"]]
     Keys.onPressed: event => event.accepted = choosing ? choiceKey(event) : layoutKey(event)
     Component.onCompleted: Displays.reload()
 
