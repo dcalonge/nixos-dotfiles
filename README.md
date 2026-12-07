@@ -41,7 +41,8 @@ modules/
                              colorscheme and its reload hook)
   desktop/                   mango, session (tty login, user services), lock
                              (gtklock + swayidle), foot,
-                             firefox, media (zathura, mpv, imv), audio, fonts,
+                             firefox, brave (Brave Origin), media (zathura, mpv,
+                             imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
                              theming/ (GTK, Qt, cursor, matugen templates/ and
                              defaults/), scripts/ (pkgs.dotfiles-scripts overlay),
@@ -150,7 +151,12 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   moves every input to its latest. Firefox gets
   [Betterfox](https://github.com/yokoffing/Betterfox)'s `user.js` from a
   non-flake input and its extensions through the policy
-  (`policies.ExtensionSettings`). Mango is `pkgs.mango`; the `mango` flake
+  (`policies.ExtensionSettings`). Brave Origin gets its extensions from Home
+  Manager (`programs.brave-origin.extensions`) and its settings from Chromium
+  policies (`programs.chromium.extraOpts`, also read by Brave); its theme
+  colour comes from a matugen-written policy file linked into
+  `/etc/brave/policies/managed`, and Brave reloads it with
+  `--refresh-platform-policy`. Mango is `pkgs.mango`; the `mango` flake
   input is only used for its Home Manager module, which writes
   `~/.config/mango/config.conf` and checks it with `mango -p` at build time,
   so an invalid key fails the build.
