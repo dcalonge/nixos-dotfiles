@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 
-// "osd" and "osd-text" notifications (from the volume, brightness, mic, caps
-// lock and layout scripts) share one OSD card.
+// "osd" notifications from the volume, brightness, mic, caps lock and layout
+// scripts: an icon as summary, then a level (value hint) or a short text.
 Scope {
     id: root
 
@@ -16,7 +16,7 @@ Scope {
         imageSupported: true
         actionsSupported: true
         onNotification: n => {
-            if (String(n.hints.category).startsWith("osd")) {
+            if (n.hints.category === "osd") {
                 root.osd = {
                     summary: n.summary,
                     body: n.body,
@@ -36,7 +36,74 @@ Scope {
     }
 
     PanelWindow {
-        visible: root.osd !== null || server.trackedNotifications.values.length > 0
+        visible: root.osd !== null
+        anchors.bottom: true
+        margins.bottom: 80
+        exclusiveZone: 0
+        implicitWidth: 300
+        implicitHeight: 48
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "qs-osd"
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.bg
+            border.color: Theme.accent
+            border.width: Theme.border
+
+            Row {
+                readonly property real value: root.osd?.value ?? -1
+
+                anchors {
+                    fill: parent
+                    leftMargin: Theme.pad
+                    rightMargin: Theme.pad
+                }
+                spacing: Theme.pad
+
+                Label {
+                    width: 28
+                    height: parent.height
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.osd?.summary ?? ""
+                    font.pixelSize: 22
+                    color: Theme.accent
+                }
+
+                Rectangle {
+                    visible: parent.value >= 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 28 - 44 - 2 * parent.spacing
+                    height: 4
+                    color: Theme.sel
+
+                    Rectangle {
+                        width: parent.width * Math.min(parent.parent.value / 100, 1)
+                        height: parent.height
+                        color: Theme.accent
+                    }
+                }
+
+                Label {
+                    visible: parent.value >= 0
+                    width: 44
+                    height: parent.height
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(parent.value) + "%"
+                }
+
+                Label {
+                    visible: parent.value < 0
+                    height: parent.height
+                    text: root.osd?.body ?? ""
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        visible: server.trackedNotifications.values.length > 0
         anchors.top: true
         margins.top: Theme.pad
         exclusiveZone: 0
@@ -50,14 +117,6 @@ Scope {
             id: column
             width: parent.width
             spacing: Theme.pad / 2
-
-            Card {
-                visible: root.osd !== null
-                width: parent.width
-                summary: root.osd?.summary ?? ""
-                body: root.osd?.body ?? ""
-                value: (root.osd?.value ?? -1) / 100
-            }
 
             Repeater {
                 model: server.trackedNotifications
@@ -100,7 +159,6 @@ Scope {
         property string summary
         property string body
         property string icon
-        property real value: -1
 
         implicitHeight: content.implicitHeight + 2 * Theme.pad
         color: Theme.bg
@@ -141,19 +199,6 @@ Scope {
                     textFormat: Text.StyledText
                     wrapMode: Text.Wrap
                     color: Theme.dim
-                }
-
-                Rectangle {
-                    visible: card.value >= 0
-                    width: parent.width
-                    height: 4
-                    color: Theme.sel
-
-                    Rectangle {
-                        width: parent.width * Math.min(card.value, 1)
-                        height: parent.height
-                        color: Theme.accent
-                    }
                 }
             }
         }

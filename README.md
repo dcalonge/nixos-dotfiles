@@ -164,12 +164,14 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   shellcheck at build time. `@flakeDir@` is replaced with the repo path.
   Keybindings call them by store path; Quickshell finds them on its `PATH`.
 - **Quickshell is the whole desktop.** `modules/desktop/quickshell/` draws the
-  bar (with hover tooltips), the wallpaper, notifications and OSD, and the
+  bar (with hover tooltips; workspaces come from the ext-workspace protocol, so
+  any compositor that implements it works, not only Mango), the wallpaper, notifications and OSD, and the
   polkit password prompt. Panels drop down under the bar: Wi-Fi (`SUPER+w`),
   Bluetooth (`SUPER+a`), audio with per-app volumes (`SUPER+p`), power
   (`SUPER+l`), updates (`SUPER+u`), wallpaper thumbnails (`SUPER+SHIFT+w`),
-  displays (`SUPER+r`) and weather (click it in the bar); clicking their bar
-  icon opens them too. They work from the keyboard with the keys of the tools
+  displays (`SUPER+r`), weather (click it in the bar) and system (click the
+  battery: battery state, tuned power profiles, CPU/RAM/disk usage and top
+  processes); clicking their bar icon opens them too. They work from the keyboard with the keys of the tools
   they replace (impala, bluetui, wlr-monitor: j/k or arrows, Space, `o` power,
   `s` scan, …); `?` in a panel lists them. Pickers share one fuzzel-like list
   (`Menu.qml`: type to filter, Enter to pick): launcher (`SUPER+Space`),

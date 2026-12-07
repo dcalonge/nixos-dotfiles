@@ -11,4 +11,4 @@ fi
 
 brightness=$(cat /sys/class/leds/$DEVICE/brightness)
 percent=$((brightness * 100 / 2))
-notify-send " 󰌌 " -t 1000 -u low -h int:value:$percent -c "osd" --hint=string:x-dunst-stack-tag:osd
+notify-send "󰥻" -t 1000 -u low -h int:value:$percent -c "osd" --hint=string:x-dunst-stack-tag:osd

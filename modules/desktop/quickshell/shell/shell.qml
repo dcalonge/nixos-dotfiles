@@ -12,6 +12,7 @@ ShellRoot {
             bluetooth: ["BluetoothPanel.qml", "right"],
             audio: ["AudioPanel.qml", "right"],
             power: ["PowerPanel.qml", "right"],
+            system: ["SystemPanel.qml", "right"],
             weather: ["WeatherPanel.qml", "top"],
             updates: ["UpdatesPanel.qml", "top"],
             wallpaper: ["WallpaperPanel.qml", "top"],

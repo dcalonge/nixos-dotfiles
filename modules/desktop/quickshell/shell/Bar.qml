@@ -26,6 +26,15 @@ PanelWindow {
     readonly property var battery: UPower.displayDevice
     readonly property var sharing: untyped.filter(n => n.properties["media.class"] === "Stream/Input/Video")
 
+    // ext-workspace order: by the coordinates the compositor gives, then by name (numbers numerically)
+    function workspaceOrder(a, b) {
+        const ca = a.coordinates[0] ?? 0, cb = b.coordinates[0] ?? 0;
+        if (ca !== cb)
+            return ca - cb;
+        const na = Number(a.name), nb = Number(b.name);
+        return isNaN(na) || isNaN(nb) ? a.name.localeCompare(b.name) : na - nb;
+    }
+
     function users(label, nodes) {
         return label + ": " + nodes.map(n => n.properties["application.name"] || n.name).join(", ");
     }
@@ -89,8 +98,7 @@ PanelWindow {
         }
 
         Repeater {
-            // Mango hides tags that are empty and not shown
-            model: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort((a, b) => parseInt(a.name) - parseInt(b.name))
+            model: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
 
             Button {
                 required property var modelData
@@ -109,7 +117,7 @@ PanelWindow {
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: Theme.pad
+        spacing: Theme.barSpacing
 
         Label {
             height: parent.height
@@ -156,12 +164,12 @@ PanelWindow {
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: Theme.pad
+        spacing: Theme.barSpacing
 
         Row {
             visible: bar.trayOpen
             height: parent.height
-            spacing: Theme.pad
+            spacing: Theme.barSpacing
 
             Repeater {
                 model: SystemTray.items
@@ -201,6 +209,7 @@ PanelWindow {
         }
 
         Button {
+            visible: SystemTray.items.values.some(i => i.status !== Status.Passive)
             text: "\uf47d"
             onClicked: bar.trayOpen = !bar.trayOpen
         }
@@ -257,10 +266,10 @@ PanelWindow {
             readonly property bool critical: charge <= 0.1 && !charging
 
             visible: bar.battery.isLaptopBattery
-            clickable: false
             color: critical ? Theme.error : Theme.fg
             tip: (charging ? "Charging: " : "Charge: ") + Math.round(charge * 100) + "%"
-            text: !UPower.onBattery && !charging ? "󰚥" : (critical ? "󰂃" : Theme.level(charging ? ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"] : ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"], charge)) + " " + Math.round(charge * 100) + "%"
+            text: Theme.batteryIcon(charge, charging, !UPower.onBattery) + " " + Math.round(charge * 100) + "%"
+            onClicked: Ui.toggle("system")
         }
     }
 }

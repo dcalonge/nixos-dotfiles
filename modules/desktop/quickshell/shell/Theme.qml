@@ -20,6 +20,7 @@ Singleton {
     readonly property int menuWidth: 500
     readonly property int panelWidth: 380
     readonly property int barHeight: 24
+    readonly property int barSpacing: 18
     readonly property int smallSize: 11
 
     readonly property var wifiIcons: ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
@@ -28,6 +29,14 @@ Singleton {
 
     function level(icons, fraction) {
         return icons[Math.max(0, Math.min(icons.length - 1, Math.floor(fraction * icons.length)))];
+    }
+
+    function batteryIcon(charge, charging, pluggedIn) {
+        if (pluggedIn && !charging)
+            return "󰚥";
+        if (charge <= 0.1 && !charging)
+            return "󰂃";
+        return level(charging ? ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"] : ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"], charge);
     }
 
     function wheelStep(wheel) {
