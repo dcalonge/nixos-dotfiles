@@ -154,6 +154,7 @@ Panel {
     }
 
     Row {
+        anchors.horizontalCenter: parent.horizontalCenter
         spacing: Theme.pad / 2
 
         Repeater {

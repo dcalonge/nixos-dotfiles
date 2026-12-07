@@ -11,15 +11,15 @@ Rectangle {
 
     implicitWidth: Math.max(height, label.implicitWidth + Theme.pad * 1.5)
     implicitHeight: 26
-    color: primary ? Theme.accent : area.containsMouse ? Theme.sel : "transparent"
+    color: primary || active ? Theme.accent : area.containsMouse ? Theme.sel : "transparent"
     border.color: primary || active ? Theme.accent : Theme.sel
     border.width: 1
-    opacity: primary && area.containsMouse ? 0.85 : 1
+    opacity: (primary || active) && area.containsMouse ? 0.85 : 1
 
     Label {
         id: label
         anchors.centerIn: parent
-        color: root.primary ? Theme.bg : Theme.fg
+        color: root.primary || root.active ? Theme.bg : Theme.fg
     }
 
     MouseArea {
