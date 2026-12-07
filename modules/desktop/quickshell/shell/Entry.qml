@@ -6,6 +6,7 @@ Rectangle {
     property alias text: label.text
     property string detail
     property bool selected
+    property bool active
     readonly property alias hovered: area.containsMouse
 
     signal clicked
@@ -24,6 +25,7 @@ Rectangle {
             bottom: parent.bottom
         }
         elide: Text.ElideRight
+        color: root.active ? Theme.accent : Theme.fg
     }
 
     Row {
@@ -36,7 +38,7 @@ Rectangle {
 
         Label {
             text: root.detail
-            color: Theme.dim
+            color: root.active ? Theme.accent : Theme.dim
         }
     }
 

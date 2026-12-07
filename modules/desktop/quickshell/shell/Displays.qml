@@ -10,17 +10,70 @@ Singleton {
     // { name, title, enabled, modes, mode, x, y, scale, transform } per output
     property var outputs: []
     property string applied
+    // [{ name, outputs: { [output name]: settings(output) } }]
     property var profiles: []
     property string error
     readonly property bool dirty: JSON.stringify(outputs) !== applied
     readonly property var enabled: outputs.filter(o => o.enabled)
+    readonly property string activeProfile: profiles.find(p => matches(p, JSON.parse(applied || "[]")))?.name ?? ""
+    readonly property var transforms: ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
     readonly property real minScale: 0.5
     readonly property real maxScale: 3
     readonly property real scaleStep: 0.05
 
     function reload() {
         read.running = true;
-        list.running = true;
+    }
+
+    function settings(o) {
+        return o.enabled ? {
+            enabled: true,
+            mode: o.mode,
+            x: o.x,
+            y: o.y,
+            scale: o.scale,
+            transform: o.transform
+        } : {
+            enabled: false
+        };
+    }
+
+    function matches(profile, live) {
+        const known = live.filter(o => profile.outputs[o.name]);
+        const key = value => JSON.stringify(value, (k, v) => typeof v === "number" ? Math.round(v * 100) / 100 : v);
+        return known.length > 0 && known.every(o => key(profile.outputs[o.name]) === key(settings(o)));
+    }
+
+    function saveProfile(name) {
+        const profile = {
+            name,
+            outputs: outputs.reduce((all, o) => Object.assign(all, {
+                    [o.name]: settings(o)
+                }), {})
+        };
+        const exists = profiles.some(p => p.name === name);
+        storeProfiles(exists ? profiles.map(p => p.name === name ? profile : p) : profiles.concat([profile]));
+    }
+
+    function deleteProfile(name) {
+        storeProfiles(profiles.filter(p => p.name !== name));
+    }
+
+    function storeProfiles(list) {
+        profiles = list;
+        store.setText(JSON.stringify(list, null, 2));
+    }
+
+    function rule(o) {
+        const match = `monitor_rule=name:^${o.name}$`;
+        if (!o.enabled)
+            return match + ",disable:1";
+        return `${match},width:${o.mode.width},height:${o.mode.height},refresh:${format(o.mode.refresh)},x:${o.x},y:${o.y},scale:${format(o.scale)},rr:${Math.max(0, transforms.indexOf(o.transform))}`;
+    }
+
+    function saveRules() {
+        const kept = rules.text().split("\n").filter(line => line && !outputs.some(o => line.startsWith(`monitor_rule=name:^${o.name}$,`)));
+        rules.setText(kept.concat(outputs.map(rule)).join("\n") + "\n");
     }
 
     function revert() {
@@ -105,17 +158,15 @@ Singleton {
 
     function apply() {
         const args = [].concat(...outputs.map(o => !o.enabled ? ["--output", o.name, "--off"] : ["--output", o.name, "--on", "--mode", `${o.mode.width}x${o.mode.height}` + (o.mode.refresh ? `@${format(o.mode.refresh)}Hz` : ""), "--pos", `${o.x},${o.y}`, "--scale", format(o.scale), "--transform", o.transform]));
-        run(["bash", "-c", 'wlr-randr "$@" || exit 1; wlr-monitor --init-include >/dev/null || exit 2', "bash", ...args]);
+        error = "";
+        change.command = ["wlr-randr", ...args];
+        change.running = true;
     }
 
     function applyProfile(name) {
-        run(["wlr-monitor", "--profile", name]);
-    }
-
-    function run(command) {
-        error = "";
-        change.command = command;
-        change.running = true;
+        const profile = profiles.find(p => p.name === name);
+        outputs = outputs.map(o => profile.outputs[o.name] ? Object.assign({}, o, profile.outputs[o.name]) : o);
+        apply();
     }
 
     Process {
@@ -156,26 +207,66 @@ Singleton {
         }
     }
 
-    Process {
-        id: list
-        command: ["wlr-monitor", "--list-profiles", "--json"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.profiles = JSON.parse(text);
-                } catch (e) {
-                    root.profiles = [];
-                }
+    FileView {
+        id: store
+        path: Quickshell.statePath("display-profiles.json")
+        printErrors: false
+        onLoaded: {
+            try {
+                root.profiles = JSON.parse(text());
+            } catch (e) {
+                root.profiles = [];
             }
         }
+        onLoadFailed: legacy.path = Quickshell.env("HOME") + "/.config/wlr-monitor/profiles.json"
+    }
+
+    FileView {
+        id: legacy
+        printErrors: false
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                root.storeProfiles((data.order ?? Object.keys(data.profiles)).map(name => {
+                    const outputs = data.profiles[name].outputs;
+                    return {
+                        name,
+                        outputs: Object.keys(outputs).reduce((all, key) => {
+                            const o = outputs[key];
+                            return Object.assign(all, {
+                                [key]: root.settings({
+                                    enabled: o.enabled,
+                                    mode: o.mode && {
+                                        width: o.mode.width,
+                                        height: o.mode.height,
+                                        refresh: o.mode.refresh
+                                    },
+                                    x: o.position?.x ?? 0,
+                                    y: o.position?.y ?? 0,
+                                    scale: o.scale ?? 1,
+                                    transform: o.transform ?? "normal"
+                                })
+                            });
+                        }, {})
+                    };
+                }));
+            } catch (e) {}
+        }
+    }
+
+    FileView {
+        id: rules
+        path: Quickshell.env("HOME") + "/.config/mango/monitors.conf"
+        printErrors: false
+        onSaveFailed: root.error = "Applied, but could not save it for the next start"
     }
 
     Process {
         id: change
         onExited: code => {
-            if (code === 2)
-                root.error = "Applied, but wlr-monitor couldn't save it";
-            else if (code !== 0)
+            if (code === 0)
+                root.saveRules();
+            else
                 root.error = "Could not apply the layout";
             root.reload();
         }

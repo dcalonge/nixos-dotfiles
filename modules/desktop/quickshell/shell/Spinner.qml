@@ -9,6 +9,9 @@ Label {
     signal stop
 
     visible: running
+    width: Math.max(height, implicitWidth + Theme.pad * 1.5)
+    height: 26
+    horizontalAlignment: Text.AlignHCenter
     text: "\uf110"
     color: stoppable && area.containsMouse ? Theme.accent : Theme.dim
 
