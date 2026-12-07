@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 
 Singleton {
     readonly property color bg: colors.bg
@@ -23,12 +24,19 @@ Singleton {
     readonly property int barSpacing: 18
     readonly property int smallSize: 11
 
-    readonly property var wifiIcons: ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
     // Same limit as the volume keys (change-volume.sh: wpctl -l 1.5)
     readonly property real maxVolume: 1.5
 
     function level(icons, fraction) {
         return icons[Math.max(0, Math.min(icons.length - 1, Math.floor(fraction * icons.length)))];
+    }
+
+    function wifiOpen(n) {
+        return n.security === WifiSecurityType.Open || n.security === WifiSecurityType.Owe;
+    }
+
+    function wifiIcon(n) {
+        return level(wifiOpen(n) ? ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"] : ["󰤬", "󰤡", "󰤤", "󰤧", "󰤪"], n.signalStrength);
     }
 
     function batteryIcon(charge, charging, pluggedIn) {
