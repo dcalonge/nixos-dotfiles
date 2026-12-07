@@ -11,7 +11,7 @@ Rectangle {
 
     implicitWidth: Math.max(height, label.implicitWidth + Theme.pad * 1.5)
     implicitHeight: 26
-    color: primary ? Theme.accent : area.containsMouse || active ? Theme.sel : "transparent"
+    color: primary ? Theme.accent : area.containsMouse ? Theme.sel : "transparent"
     border.color: primary || active ? Theme.accent : Theme.sel
     border.width: 1
     opacity: primary && area.containsMouse ? 0.85 : 1

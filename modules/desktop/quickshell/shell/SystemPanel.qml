@@ -9,6 +9,7 @@ Panel {
 
     readonly property var battery: UPower.displayDevice
     readonly property bool charging: battery.state === UPowerDeviceState.Charging
+    readonly property bool discharging: battery.state === UPowerDeviceState.Discharging
     property real cpu: 0
     property var memory: ({ used: 0, total: 1 }) // MiB
     property var disk: ({ used: 0, total: 1 }) // bytes
@@ -37,7 +38,7 @@ Panel {
             return "Fully charged";
         if (charging)
             return `Charging · ${rate}` + (battery.timeToFull ? ` · ${duration(battery.timeToFull)} to full` : "");
-        if (UPower.onBattery)
+        if (discharging)
             return `Discharging · ${rate}` + (battery.timeToEmpty ? ` · ${duration(battery.timeToEmpty)} left` : "");
         return "Plugged in, not charging";
     }
@@ -125,7 +126,7 @@ Panel {
         spacing: Theme.pad
 
         Label {
-            text: Theme.batteryIcon(root.battery.percentage, root.charging, !UPower.onBattery)
+            text: Theme.batteryIcon(root.battery.percentage, root.charging, !root.discharging)
             font.pixelSize: 44
             height: 60
             color: root.battery.percentage <= 0.1 && !root.charging ? Theme.error : Theme.fg

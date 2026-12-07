@@ -266,12 +266,12 @@ PanelWindow {
             readonly property real charge: bar.battery.percentage
             readonly property bool charging: bar.battery.state === UPowerDeviceState.Charging
             readonly property bool critical: charge <= 0.1 && !charging
-            readonly property bool plugged: !UPower.onBattery && !charging
+            readonly property bool plugged: bar.battery.state !== UPowerDeviceState.Discharging && !charging
 
             visible: bar.battery.isLaptopBattery
             color: critical ? Theme.error : Theme.fg
             tip: (charging ? "Charging: " : "Charge: ") + Math.round(charge * 100) + "%"
-            text: Theme.batteryIcon(charge, charging, !UPower.onBattery) + (plugged ? "" : " " + Math.round(charge * 100) + "%")
+            text: Theme.batteryIcon(charge, charging, plugged) + (plugged ? "" : " " + Math.round(charge * 100) + "%")
             onClicked: Ui.toggle("system")
         }
     }
