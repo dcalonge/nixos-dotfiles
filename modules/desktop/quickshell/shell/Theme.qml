@@ -14,7 +14,7 @@ Singleton {
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property int fontSize: 13
-    readonly property int border: 2
+    readonly property int border: 1
     readonly property int pad: 12
     readonly property int row: 32
     readonly property int menuWidth: 500

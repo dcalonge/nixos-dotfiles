@@ -51,7 +51,7 @@ ShellRoot {
                 Image {
                     anchors.fill: parent
                     source: Wallpaper.path ? "file://" + Wallpaper.path : ""
-                    sourceSize: Qt.size(width, height)
+                    sourceSize: Qt.size(width * output.modelData.devicePixelRatio, height * output.modelData.devicePixelRatio)
                     fillMode: Image.PreserveAspectCrop
                     cache: false
                     asynchronous: true
