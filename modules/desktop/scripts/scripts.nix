@@ -16,6 +16,11 @@ let
     in
     {
       dotfiles-scripts = with final; {
+        brave-theme = script "brave-theme" [
+          imagemagick
+          jq
+          coreutils
+        ];
         caps-lock = script "caps-lock" [
           libnotify
           gnugrep

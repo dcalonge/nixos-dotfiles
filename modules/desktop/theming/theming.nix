@@ -64,6 +64,7 @@
         brave = {
           input = "brave-theme.json";
           output = "${cfgHome}/BraveSoftware/matugen-theme/manifest.json";
+          hook = "brave-theme ${cfgHome}/BraveSoftware/matugen-theme";
         };
         mango = {
           input = "mango.conf";

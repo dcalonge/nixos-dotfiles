@@ -156,7 +156,8 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   policies (`programs.chromium.extraOpts`, also read by Brave); its theme
   is an unpacked theme extension that matugen writes to
   `~/.config/BraveSoftware/matugen-theme` and Brave loads with
-  `--load-extension` on every start. Mango is `pkgs.mango`; the `mango` flake
+  `--load-extension` on every start; matugen's hook (`brave-theme`) adds solid
+  frame, toolbar and new tab images and drops Brave's cached theme. Mango is `pkgs.mango`; the `mango` flake
   input is only used for its Home Manager module, which writes
   `~/.config/mango/config.conf` and checks it with `mango -p` at build time,
   so an invalid key fails the build.
