@@ -2,10 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 
-// pulsemixer replacement: output and input volumes, the default devices, and
-// a volume for every app playing sound. Keys: j/k or arrows select a row,
-// h/l or Left/Right change its volume, m or Space mutes it, Enter on a device
-// makes it the default.
 Panel {
     id: root
 
@@ -16,8 +12,6 @@ Panel {
     readonly property var shownSinks: sinks.length > 1 ? sinks : []
     readonly property var shownSources: sources.length > 1 ? sources : []
 
-    // Every selectable row, top to bottom: "output", the output devices,
-    // "input", the input devices, then the apps
     readonly property var rows: ["output"].concat(shownSinks, ["input"], shownSources, apps)
     property var chosen: "output"
     readonly property var current: rows.includes(chosen) ? chosen : "output"

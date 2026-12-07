@@ -1,7 +1,5 @@
 import QtQuick
 
-// polkit-gnome replacement: asks for the password of a privileged action.
-// Closing it (Escape or a click outside) cancels the request.
 Panel {
     id: root
 

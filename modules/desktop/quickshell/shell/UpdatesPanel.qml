@@ -1,7 +1,5 @@
 import QtQuick
 
-// Pending updates and the button that pulls and switches. Keys: Enter or u
-// updates, r checks again.
 Panel {
     id: root
 

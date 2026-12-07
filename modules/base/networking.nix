@@ -1,12 +1,15 @@
 { config, ... }:
 {
   flake.modules.nixos.base = {
-    # NetworkManager with its default wpa_supplicant backend (the iwd one is
-    # experimental), so Quickshell's Wi-Fi panel can drive it. It gets DNS from
-    # DHCP and hands it to systemd-resolved, which /etc/resolv.conf points at.
+    # Default wpa_supplicant backend: NixOS marks the iwd one experimental
     networking.networkmanager = {
       enable = true;
       dns = "systemd-resolved";
+      # The home router ignores wired DHCP requests that carry a client ID
+      settings.connection-ethernet = {
+        match-device = "type:ethernet";
+        "ipv4.dhcp-client-id" = "none";
+      };
     };
     users.users.${config.username}.extraGroups = [ "networkmanager" ];
 

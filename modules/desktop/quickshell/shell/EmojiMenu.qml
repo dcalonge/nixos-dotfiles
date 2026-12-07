@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Emoji and Nerd Font symbols; picking one copies it.
 Menu {
     id: root
 

@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell.Io
 
-// cliphist's history; picking an entry copies it again.
 Menu {
     id: root
 

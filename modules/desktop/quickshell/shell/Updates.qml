@@ -5,15 +5,13 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 
-// Pending flake input and Flatpak updates, from the `updates` script. The remote
-// side can't be watched, so it's checked hourly, and also at start, whenever we
-// come online (boot, resume, another network), when the local flake.lock
-// changes (after a pull) and when the updates menu opens.
+// The remote side can't be watched, so besides the hourly timer it checks at
+// start, when online, when flake.lock changes and when the panel opens.
 Singleton {
     id: root
 
     property var entries: []
-    property bool stale: false // asked again while a check was running
+    property bool stale: false
     readonly property bool busy: proc.running
     readonly property bool online: Networking.devices.values.some(d => d.connected)
 

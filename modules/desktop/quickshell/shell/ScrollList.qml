@@ -1,6 +1,5 @@
 import QtQuick
 
-// A column that scrolls once it's taller than `maxHeight`.
 Flickable {
     id: root
 
@@ -13,7 +12,6 @@ Flickable {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
 
-    // Scrolls just enough to show `item` (a row inside this list)
     function ensureVisible(item) {
         const y = item.mapToItem(column, 0, 0).y;
         if (y < contentY)

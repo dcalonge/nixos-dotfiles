@@ -2,9 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
 
-// bluetui replacement. Click a device for its actions, or use bluetui's keys:
-// j/k or arrows select, Space/Enter connects or disconnects (pairing first if
-// needed), p pairs, u unpairs, t toggles trust, s scans, o turns it on or off.
 Panel {
     id: root
 
@@ -83,9 +80,13 @@ Panel {
         return true;
     }
     actions: [
+        Spinner {
+            anchors.verticalCenter: parent.verticalCenter
+            running: (root.adapter?.enabled ?? false) && root.adapter.discovering
+        },
         Action {
             visible: root.adapter?.enabled ?? false
-            text: root.adapter?.discovering ? "Scanning…" : "Scan"
+            text: "Scan"
             active: root.adapter?.discovering ?? false
             onClicked: root.adapter.discovering = !root.adapter.discovering
         },
@@ -97,6 +98,8 @@ Panel {
         }
     ]
 
+    Component.onCompleted: if (adapter?.enabled)
+        adapter.discovering = true
     Component.onDestruction: if (adapter?.discovering)
         adapter.discovering = false
 

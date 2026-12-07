@@ -1,7 +1,5 @@
 import QtQuick
 
-// A fuzzel-style input line: accent prompt, dim placeholder. `framed` boxes
-// it, for fields inside panels.
 TextInput {
     id: root
 

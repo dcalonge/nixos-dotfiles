@@ -1,7 +1,5 @@
 import QtQuick
 
-// A row in a panel list: icon, title and detail, with any controls on the
-// right. `active` (connected, default device…) shows it in the accent colour.
 Rectangle {
     id: root
 
@@ -10,7 +8,7 @@ Rectangle {
     property string detail
     property bool active
     property bool clickable: true
-    property bool selected // keyboard selection
+    property bool selected
     default property alias trailing: side.data
 
     signal clicked(var mouse)
@@ -18,7 +16,6 @@ Rectangle {
     implicitHeight: 40
     color: selected || clickable && area.containsMouse ? Theme.sel : "transparent"
 
-    // Keeps the keyboard selection in view inside a ScrollList
     onSelectedChanged: {
         for (let p = parent; selected && p; p = p.parent) {
             if (p.ensureVisible) {

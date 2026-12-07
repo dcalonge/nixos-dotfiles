@@ -1,9 +1,5 @@
 import QtQuick
 
-// The wlr-monitor TUI as a panel over the Displays layout: drag monitors in
-// the preview (they snap to each other's edges), pick mode, scale and
-// rotation, then Apply. The profile buttons apply wlr-monitor's profiles.
-// Keys follow wlr-monitor.
 Panel {
     id: root
 
@@ -11,6 +7,8 @@ Panel {
     readonly property var selected: Displays.get(selectedName) ?? Displays.enabled[0] ?? null
     property bool choosingMode: false
     property int modeIndex: 0
+    // ponytail: only the built-in screen's backlight; external monitors would need DDC/CI (ddcutil)
+    readonly property bool hasBacklight: Brightness.available && /^(eDP|LVDS|DSI)-/.test(selected?.name ?? "")
 
     function modeText(m) {
         return `${m.width}x${m.height} @ ${Number(m.refresh.toFixed(2))} Hz`;
@@ -33,7 +31,6 @@ Panel {
         chooseMode(false);
     }
 
-    // Keys inside the mode list: ↑↓ select, Enter picks, f or Escape close
     function modeKey(event) {
         const [, dy] = Theme.direction(event);
         if (dy)
@@ -59,12 +56,12 @@ Panel {
             Displays.move(name, selected.x + dx * grid, selected.y + dy * grid, false);
         else if (event.key === Qt.Key_F)
             chooseMode(true);
-        else if (event.key === Qt.Key_BracketLeft)
-            Displays.scaleBy(name, -0.05);
-        else if (event.key === Qt.Key_BracketRight)
-            Displays.scaleBy(name, 0.05);
+        else if (event.key === Qt.Key_BracketLeft || event.key === Qt.Key_BracketRight)
+            Displays.setScale(name, selected.scale + (event.key === Qt.Key_BracketLeft ? -1 : 1) * Displays.scaleStep);
         else if (event.key === Qt.Key_T)
             Displays.rotate(name);
+        else if (hasBacklight && (event.key === Qt.Key_Minus || event.key === Qt.Key_Equal || event.key === Qt.Key_Plus))
+            Brightness.change(event.key === Qt.Key_Minus ? -1 : 1);
         else if (Theme.activates(event))
             Displays.toggle(name);
         else if (event.key === Qt.Key_A)
@@ -81,11 +78,10 @@ Panel {
     icon: "󰍹"
     title: "Displays"
     width: 460
-    keys: [["Tab / Shift+Tab", "next / previous output"], ["←↓↑→ / h j k l", "move it (Shift: 10×)"], ["f", "modes (↑↓, Enter)"], ["[ ]", "scale"], ["t", "rotate"], ["Space / Enter", "on/off"], ["a", "apply"], ["z", "revert"], ["Ctrl+R", "reload"]]
+    keys: [["Tab / Shift+Tab", "next / previous output"], ["←↓↑→ / h j k l", "move it (Shift: 10×)"], ["f", "modes (↑↓, Enter)"], ["[ ]", "scale"], ["t", "rotate"], ["- +", "brightness (built-in screen)"], ["Space / Enter", "on/off"], ["a", "apply"], ["z", "revert"], ["Ctrl+R", "reload"]]
     Keys.onPressed: event => event.accepted = choosingMode ? modeKey(event) : layoutKey(event)
     Component.onCompleted: Displays.reload()
 
-    // Layout preview, scaled to fit
     Rectangle {
         id: canvas
 
@@ -107,8 +103,7 @@ Panel {
         Repeater {
             model: canvas.shown
 
-            // The monitor's exact area, dragged around; drawn inset so monitors
-            // that touch keep a gap between them instead of overlapping borders
+            // Drawn inset so touching monitors don't overlap borders
             Item {
                 id: screen
 
@@ -150,6 +145,10 @@ Panel {
                     anchors.fill: parent
                     cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                     drag.target: screen
+                    drag.minimumX: 0
+                    drag.minimumY: 0
+                    drag.maximumX: canvas.width - screen.width
+                    drag.maximumY: canvas.height - screen.height
                     onPressed: root.selectedName = screen.modelData.name
                     onReleased: {
                         const x = (screen.x - canvas.offX) / canvas.k + canvas.minX;
@@ -162,7 +161,6 @@ Panel {
         }
     }
 
-    // One tab per output, including the disabled ones
     Row {
         spacing: Theme.pad / 2
 
@@ -179,7 +177,6 @@ Panel {
         }
     }
 
-    // Settings of the selected output
     Column {
         visible: !!root.selected
         width: parent.width
@@ -244,21 +241,37 @@ Panel {
         Setting {
             label: "Scale"
 
-            Action {
-                text: "−"
-                onClicked: Displays.scaleBy(root.selected.name, -0.05)
+            Slider {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 200
+                value: root.selected?.scale ?? 1
+                from: Displays.minScale
+                to: Displays.maxScale
+                stepSize: Displays.scaleStep
+                onMoved: value => Displays.setScale(root.selected.name, value)
             }
 
             Label {
-                width: 48
                 height: 26
-                horizontalAlignment: Text.AlignHCenter
-                text: root.selected ? Displays.format(root.selected.scale) : ""
+                text: root.selected ? Displays.format(root.selected.scale) + "×" : ""
+            }
+        }
+
+        Setting {
+            visible: root.hasBacklight && root.selected.enabled
+            label: "Brightness"
+
+            Slider {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 200
+                value: Brightness.percent
+                to: 100
+                onMoved: value => Brightness.set(value)
             }
 
-            Action {
-                text: "+"
-                onClicked: Displays.scaleBy(root.selected.name, 0.05)
+            Label {
+                height: 26
+                text: Brightness.percent + "%"
             }
         }
 
@@ -293,7 +306,6 @@ Panel {
         color: Theme.sel
     }
 
-    // wlr-monitor profiles on the left, Revert and Apply on the right
     Item {
         width: parent.width
         height: 26
@@ -332,7 +344,6 @@ Panel {
         }
     }
 
-    // A labelled row of controls; only for enabled outputs
     component Setting: Row {
         property string label
 
@@ -340,7 +351,7 @@ Panel {
         spacing: Theme.pad / 2
 
         Label {
-            width: 70
+            width: 90
             height: 26
             text: parent.label
             color: Theme.dim

@@ -3,9 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 
-// Notification popups, top centre. Notifications in the "osd" and "osd-text"
-// categories (sent by the volume, brightness, mic, caps lock and layout
-// scripts) share a single OSD card instead.
+// "osd" and "osd-text" notifications (from the volume, brightness, mic, caps
+// lock and layout scripts) share one OSD card.
 Scope {
     id: root
 
@@ -71,7 +70,6 @@ Scope {
                     width: parent.width
                     summary: modelData.summary
                     body: modelData.body
-                    // An image, a path or URL, or an icon name from the theme
                     icon: modelData.image || (modelData.appIcon.startsWith("/") ? "file://" + modelData.appIcon : modelData.appIcon.includes("://") ? modelData.appIcon : modelData.appIcon ? Quickshell.iconPath(modelData.appIcon, true) : "")
 
                     Timer {
@@ -80,7 +78,6 @@ Scope {
                         onTriggered: popup.modelData.expire()
                     }
 
-                    // Left click runs the default action, if any; anything else dismisses
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton | Qt.RightButton

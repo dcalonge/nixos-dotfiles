@@ -1,8 +1,5 @@
 import QtQuick
 
-// The picker list behind the launcher, clipboard and emoji menus, modelled on
-// fuzzel: type to filter, Up/Down or Ctrl+n/p move (wrapping), Enter or click
-// runs the item's `act` and closes. Items: { text, search?, act }.
 Column {
     id: root
 

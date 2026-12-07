@@ -7,9 +7,6 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
-    // Every popup, by the name `Ui.toggle` takes: its file and where it opens.
-    // Panels drop down under the bar (device panels on the right); pickers and
-    // the polkit prompt sit in the middle.
     readonly property var popups: ({
             wifi: ["WifiPanel.qml", "right"],
             bluetooth: ["BluetoothPanel.qml", "right"],
@@ -72,8 +69,7 @@ ShellRoot {
         }
     }
 
-    // The open popup, on the focused screen. It leaves the bar uncovered, so
-    // its buttons keep switching popups. Escape or a click outside closes it.
+    // Leaves the bar uncovered, so its buttons keep switching popups
     PanelWindow {
         id: popup
 
@@ -108,7 +104,7 @@ ShellRoot {
             border.color: Theme.accent
             border.width: Theme.border
 
-            // Keeps clicks inside from closing it
+            // Clicks inside mustn't close it
             MouseArea {
                 anchors.fill: parent
             }
@@ -119,7 +115,6 @@ ShellRoot {
                 y: Theme.border
                 focus: true
                 source: popup.current?.[0] ?? ""
-                // Keys the popup didn't take: ? for a panel's key list, Escape to close
                 Keys.onPressed: event => {
                     if (event.text === "?" && item?.keys?.length)
                         item.toggleHelp();

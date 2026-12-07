@@ -1,8 +1,6 @@
 import QtQuick
 import Qt.labs.folderlistmodel
 
-// Thumbnails of ~/Pictures/walls. Click one, or move with arrows or hjkl and
-// press Enter; d fetches the daily image, r picks a random one.
 Panel {
     id: root
 
@@ -57,7 +55,7 @@ Panel {
     GridView {
         id: grid
         width: parent.width
-        height: Math.min(3, Math.ceil(count / root.columns)) * cellHeight // 3 rows at most
+        height: Math.min(3, Math.ceil(count / root.columns)) * cellHeight
         cellWidth: width / root.columns
         cellHeight: Math.round(cellWidth * 0.625)
         clip: true

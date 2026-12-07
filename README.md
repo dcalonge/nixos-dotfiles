@@ -183,7 +183,9 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   `Wallpaper`, `Brightness`, `Ui`). The displays panel edits the layout like
   wlr-monitor (drag monitors, mode, scale, rotation), applies it with
   `wlr-randr` and saves it with `wlr-monitor --init-include`, so it survives
-  restarts; its buttons apply wlr-monitor's profiles. Quickshell's package is
+  restarts; its buttons apply wlr-monitor's profiles. It also sets the
+  built-in screen's brightness, and clicking the brightness icon opens it.
+  Bar tooltips hide while a panel is open. Quickshell's package is
   wrapped with every command the QML runs, and the symbol list is built from
   nixpkgs' Unicode data and a pinned Nerd Fonts `glyphnames.json`. Wi-Fi goes
   through NetworkManager, which passes DHCP's DNS servers to systemd-resolved

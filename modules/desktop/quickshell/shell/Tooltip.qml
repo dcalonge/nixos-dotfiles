@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 
-// Hover tooltip under a bar item, framed like every other popup.
 PopupWindow {
     id: root
 
@@ -12,7 +11,7 @@ PopupWindow {
     anchor.item: target
     anchor.edges: Edges.Bottom
     anchor.gravity: Edges.Bottom
-    visible: shown && text !== ""
+    visible: shown && text !== "" && Ui.open === ""
     implicitWidth: label.implicitWidth + 2 * Theme.pad
     implicitHeight: label.implicitHeight + Theme.pad
     color: "transparent"
