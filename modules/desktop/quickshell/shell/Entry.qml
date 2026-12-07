@@ -1,7 +1,5 @@
 import QtQuick
 
-// One row of a Menu or the displays panel's mode list: text, and a detail on
-// the right.
 Rectangle {
     id: root
 

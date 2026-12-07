@@ -4,20 +4,19 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The monitor layout, read with wlr-randr, edited in memory and applied in one
-// wlr-randr call. Applying also runs `wlr-monitor --init-include`, which saves
-// the layout so it survives restarts; wlr-monitor's saved profiles can be
-// applied as they are. DisplaysPanel is its UI.
 Singleton {
     id: root
 
     // { name, title, enabled, modes, mode, x, y, scale, transform } per output
     property var outputs: []
-    property string applied // `outputs` as last read, to tell pending edits apart
-    property var profiles: [] // [{ name, is_active }]
+    property string applied
+    property var profiles: []
     property string error
     readonly property bool dirty: JSON.stringify(outputs) !== applied
     readonly property var enabled: outputs.filter(o => o.enabled)
+    readonly property real minScale: 0.5
+    readonly property real maxScale: 3
+    readonly property real scaleStep: 0.05
 
     function reload() {
         read.running = true;
@@ -36,12 +35,10 @@ Singleton {
         outputs = outputs.map(o => o.name === name ? Object.assign({}, o, change) : o);
     }
 
-    // A number as wlr-randr takes it: no trailing zeros
     function format(value) {
         return String(Number(value.toFixed(6)));
     }
 
-    // Logical size: the mode divided by the scale, swapped when rotated
     function size(o) {
         const w = o.mode.width / o.scale;
         const h = o.mode.height / o.scale;
@@ -54,10 +51,10 @@ Singleton {
         };
     }
 
-    function scaleBy(name, delta) {
-        const scale = Math.round((get(name).scale + delta) * 100) / 100;
+    function setScale(name, scale) {
+        const snapped = Math.round(scale / scaleStep) * scaleStep;
         edit(name, {
-            scale: Math.max(0.5, Math.min(4, scale))
+            scale: Math.max(minScale, Math.min(maxScale, Number(snapped.toFixed(2))))
         });
     }
 
@@ -68,8 +65,6 @@ Singleton {
         });
     }
 
-    // Turns an output on (to the right of the others, not on top of them) or
-    // off; the last enabled output can't be turned off.
     function toggle(name) {
         const o = get(name);
         if (!o.enabled)
@@ -84,9 +79,6 @@ Singleton {
             });
     }
 
-    // Moves an output to (x, y). With `snapping` (dragging) it snaps onto the
-    // nearest edges of the others when within 64 px. The layout is then shifted
-    // so its top-left corner stays at 0,0.
     function move(name, x, y, snapping) {
         if (snapping) {
             const s = size(get(name));

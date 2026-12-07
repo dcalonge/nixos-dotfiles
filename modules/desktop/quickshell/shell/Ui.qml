@@ -3,8 +3,6 @@ pragma Singleton
 import Quickshell
 import Quickshell.Services.Polkit
 
-// Which popup is open ("" for none; the table is in shell.qml), how to start
-// programs, and the polkit agent, whose requests open the "polkit" popup.
 Singleton {
     id: root
 
@@ -19,9 +17,7 @@ Singleton {
         open = "";
     }
 
-    // Runs `command` in its own systemd scope, so restarting Quickshell (a
-    // switch, SUPER+SHIFT+b) doesn't take apps, the lock screen or the
-    // clipboard with it.
+    // Own systemd scope, so restarting Quickshell doesn't kill what it started
     function launch(command) {
         Quickshell.execDetached(["systemd-run", "--user", "--scope", "--collect", "--quiet"].concat(Array.from(command)));
     }

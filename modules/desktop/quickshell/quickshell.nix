@@ -1,8 +1,4 @@
 {
-  # The whole desktop shell: bar, wallpaper, notifications/OSD, polkit agent,
-  # the launcher, clipboard and emoji pickers, and the Wi-Fi, Bluetooth, audio,
-  # displays, weather, updates, wallpaper and power panels. The QML lives in
-  # ./shell; `qs ipc call ui toggle <name>` opens one.
   flake.modules.homeManager.desktop =
     {
       config,
@@ -25,7 +21,7 @@
           ${glyphnames} >> $out
       '';
 
-      # Everything the QML runs, so it doesn't depend on what else is installed
+      # Everything the QML runs
       runtimeInputs = [
         pkgs.bash
         pkgs.coreutils
@@ -41,7 +37,6 @@
         pkgs.dotfiles-scripts.updates
         pkgs.dotfiles-scripts.updater
         config.programs.foot.package
-        # The displays panel persists layouts and applies profiles through it
         config.programs.wlr-monitor.package
       ];
 
@@ -67,9 +62,7 @@
         systemd.enable = true;
       };
 
-      # Stopping it kills its whole cgroup, helpers included; what must outlive
-      # it (apps, the lock screen, the updater) is started in its own scope
-      # (Ui.launch)
+      # Apps it starts get their own scope (Ui.launch), so restarts don't kill them
       systemd.user.services.quickshell.Unit = {
         PartOf = [ config.wayland.systemd.target ];
         # The config is a store path, so restart when it changes

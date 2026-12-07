@@ -1,6 +1,5 @@
 import QtQuick
 
-// A button: text or icon, outlined; `primary` fills it with the accent.
 Rectangle {
     id: root
 

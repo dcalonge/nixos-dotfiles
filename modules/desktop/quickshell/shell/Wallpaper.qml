@@ -4,8 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// ~/Pictures/wallpaper links to the current image (gtklock uses it too);
-// setting one also recolours everything with matugen.
+// ~/Pictures/wallpaper is also what gtklock shows.
 Singleton {
     id: root
 
@@ -13,7 +12,7 @@ Singleton {
     readonly property string link: Quickshell.env("HOME") + "/Pictures/wallpaper"
     readonly property string daily: dir + "/bing_daily.jpg"
     property string path: link
-    property string current // the image the link points to
+    property string current
 
     function set(file) {
         path = ""; // reload even when the file name is the same (bing_daily.jpg)

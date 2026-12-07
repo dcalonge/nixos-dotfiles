@@ -1,7 +1,5 @@
 import QtQuick
 
-// Lock, log out, suspend, reboot, power off. Click one, or move with
-// Left/Right or h/l and press Space or Enter.
 Panel {
     id: root
 

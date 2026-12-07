@@ -2,16 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Networking
 
-// impala replacement. Click a network for its actions, or use impala's keys:
-// j/k or arrows select, Space/Enter connects or disconnects (asking for the
-// password inline when needed), d forgets, o turns Wi-Fi on or off.
 Panel {
     id: root
 
     readonly property var device: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     property var expanded: null
     property var chosen: null
-    // { network, reason } of the last failed connection, until it connects
     property var failure: null
     // Hidden networks have no name and can't be joined from here
     readonly property var networks: Array.from(device?.networks.values ?? []).filter(n => n.name).sort((a, b) => b.connected - a.connected || b.known - a.known || b.signalStrength - a.signalStrength)
@@ -27,7 +23,6 @@ Panel {
         return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(n.security);
     }
 
-    // Ask for the password when there's none, or the saved one was rejected
     function wantsPassword(n) {
         return needsPassword(n) && !n.connected && (!n.known || failure?.network === n && failure.reason === ConnectionFailReason.NoSecrets);
     }
@@ -53,14 +48,14 @@ Panel {
         if (n.connected)
             n.disconnect();
         else if (wantsPassword(n))
-            expanded = n; // shows the password field, which takes the focus
+            expanded = n;
         else if (n.known || isOpen(n))
             n.connect();
     }
 
     icon: "󰤨"
     title: "Wi-Fi"
-    keys: [["↑↓ / j k", "select"], ["Space / Enter", "connect or disconnect"], ["d", "forget"], ["o", "Wi-Fi on/off"]]
+    keys: [["↑↓ / j k", "select"], ["Space / Enter", "connect or disconnect"], ["d", "forget"], ["s", "scan"], ["o", "Wi-Fi on/off"]]
     Keys.onPressed: event => event.accepted = handleKey(event)
 
     function handleKey(event) {
@@ -71,16 +66,31 @@ Panel {
             activate(current);
         else if (event.key === Qt.Key_D && current?.known)
             current.forget();
+        else if (event.key === Qt.Key_S && device)
+            device.scannerEnabled = !device.scannerEnabled;
         else if (event.key === Qt.Key_O)
             Networking.wifiEnabled = !Networking.wifiEnabled;
         else
             return false;
         return true;
     }
-    actions: Toggle {
-        checked: Networking.wifiEnabled
-        onToggled: Networking.wifiEnabled = !checked
-    }
+    actions: [
+        Spinner {
+            anchors.verticalCenter: parent.verticalCenter
+            running: Networking.wifiEnabled && (root.device?.scannerEnabled ?? false)
+        },
+        Action {
+            visible: Networking.wifiEnabled && !!root.device
+            text: "Scan"
+            active: root.device?.scannerEnabled ?? false
+            onClicked: root.device.scannerEnabled = !root.device.scannerEnabled
+        },
+        Toggle {
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Networking.wifiEnabled
+            onToggled: Networking.wifiEnabled = !checked
+        }
+    ]
 
     onDeviceChanged: if (device)
         device.scannerEnabled = true

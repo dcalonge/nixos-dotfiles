@@ -26,7 +26,6 @@ PanelWindow {
     readonly property var battery: UPower.displayDevice
     readonly property var sharing: untyped.filter(n => n.properties["media.class"] === "Stream/Input/Video")
 
-    // "Microphone: firefox, obs" for the privacy indicators
     function users(label, nodes) {
         return label + ": " + nodes.map(n => n.properties["application.name"] || n.name).join(", ");
     }
@@ -90,7 +89,8 @@ PanelWindow {
         }
 
         Repeater {
-            model: Array.from(WindowManager.screenProjection(bar.screen).windowsets).sort((a, b) => parseInt(a.name) - parseInt(b.name))
+            // Mango hides tags that are empty and not shown
+            model: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort((a, b) => parseInt(a.name) - parseInt(b.name))
 
             Button {
                 required property var modelData
@@ -98,7 +98,6 @@ PanelWindow {
                 width: Math.max(24, implicitWidth + Theme.pad)
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData.active ? "󱓻" : modelData.name
-                color: modelData.shouldDisplay ? Theme.fg : Theme.dim
                 onClicked: modelData.activate()
             }
         }
@@ -221,9 +220,10 @@ PanelWindow {
         }
 
         Button {
-            clickable: false
+            visible: Brightness.available
             text: Theme.level(["󰃞", "󰃝", "󰃟", "󰃠"], Brightness.percent / 100)
             tip: "Brightness: " + Brightness.percent + "%"
+            onClicked: Ui.toggle("displays")
             onScrolled: step => Brightness.change(step)
         }
 

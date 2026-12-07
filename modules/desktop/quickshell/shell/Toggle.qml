@@ -1,6 +1,5 @@
 import QtQuick
 
-// On/off switch.
 Rectangle {
     id: root
 

@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Current conditions, alerts, the next 24 hours and 7 days. Type a city and
-// press Enter to pin it; Enter on an empty field goes back to the IP's location.
 Panel {
     id: root
 
@@ -11,7 +9,6 @@ Panel {
     readonly property int hour: w ? Weather.hourIndex(w.hourly.time) : 0
     readonly property real aqi: Weather.air ? Weather.air.hourly.european_aqi[Weather.hourIndex(Weather.air.hourly.time)] ?? 0 : 0
 
-    // Highest and lowest temperature of the week, for the range bars
     readonly property real weekMin: w ? Math.min(...w.daily.temperature_2m_min) : 0
     readonly property real weekMax: w ? Math.max(...w.daily.temperature_2m_max) : 1
 
@@ -163,7 +160,6 @@ Panel {
     Repeater {
         model: root.w ? root.w.daily.time.length : 0
 
-        // Day, icon, rain chance, then the low-high range on the week's scale
         RowLayout {
             id: day
 
@@ -221,7 +217,6 @@ Panel {
         }
     }
 
-    // Errors after a forecast loaded (a city not found, a failed refresh)
     Label {
         visible: !!root.now && !!Weather.error
         width: parent.width

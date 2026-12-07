@@ -5,9 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 
-// Open-Meteo forecast and air quality for a chosen city, or for the IP's location.
-// Refreshed on events, not a timer: at start, when we come online, on each new
-// hour (the forecast's resolution) and when the weather menu opens.
+// Refreshed when online, on each new hour and when the panel opens; no polling.
 Singleton {
     id: root
 
@@ -82,7 +80,6 @@ Singleton {
         return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(degrees / 45) % 8];
     }
 
-    // Index of the current hour in an hourly time series.
     function hourIndex(times) {
         const hour = now.time.slice(0, 13);
         return Math.max(0, (times ?? []).findIndex(t => t >= hour));

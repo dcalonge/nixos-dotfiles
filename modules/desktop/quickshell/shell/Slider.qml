@@ -1,12 +1,13 @@
 import QtQuick
 
-// A 0..`to` level: drag, click or scroll to change it.
 Item {
     id: root
 
     property real value
+    property real from: 0
     property real to: 1
-    readonly property real fraction: Math.min(value / to, 1)
+    property real stepSize: 0
+    readonly property real fraction: Math.max(0, Math.min(1, (value - from) / (to - from)))
     property color track: Theme.sel
 
     signal moved(real value)
@@ -14,7 +15,12 @@ Item {
     implicitHeight: 20
 
     function set(value) {
-        moved(Math.max(0, Math.min(to, value)));
+        const snapped = stepSize ? Math.round(value / stepSize) * stepSize : value;
+        moved(Math.max(from, Math.min(to, Number(snapped.toFixed(6)))));
+    }
+
+    function setAt(x) {
+        set(from + x / width * (to - from));
     }
 
     Rectangle {
@@ -41,8 +47,8 @@ Item {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onPressed: mouse => root.set(mouse.x / width * root.to)
-        onPositionChanged: mouse => root.set(mouse.x / width * root.to)
-        onWheel: wheel => root.set(root.value + Theme.wheelStep(wheel) * 0.05)
+        onPressed: mouse => root.setAt(mouse.x)
+        onPositionChanged: mouse => root.setAt(mouse.x)
+        onWheel: wheel => root.set(root.value + Theme.wheelStep(wheel) * (root.stepSize || 0.05))
     }
 }

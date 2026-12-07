@@ -1,8 +1,6 @@
 import QtQuick
 
-// Frame content for the dropdown panels: a header (icon, title, and any
-// controls in `actions`) over a padded body. Panels take the keyboard focus;
-// `?` swaps the body for the list in `keys`, and any key brings it back.
+// `?` swaps the body for the `keys` list; any key brings it back.
 Column {
     id: root
 
