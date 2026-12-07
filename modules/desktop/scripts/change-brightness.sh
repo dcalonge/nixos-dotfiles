@@ -13,4 +13,6 @@ else
   brightness_percent=0
 fi
 
-notify-send "󰃟" -t 1000 -u low -h int:value:$brightness_percent -c "osd" --hint=string:x-dunst-stack-tag:osd
+icons=(󰃞 󰃝 󰃟 󰃠)
+level=$((brightness_percent * 4 / 100 > 3 ? 3 : brightness_percent * 4 / 100))
+notify-send "${icons[level]}" -t 1000 -u low -h int:value:$brightness_percent -c "osd" --hint=string:x-dunst-stack-tag:osd
