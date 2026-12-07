@@ -189,10 +189,11 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   in `shell.qml`'s `popups` table and built from the shared pieces (`Panel`,
   `Tile`, `Action`, `Toggle`, `Slider`, `Input`; looks in `Theme.qml`); the
   data behind them lives in singletons (`Weather`, `Updates`, `Displays`,
-  `Wallpaper`, `Brightness`, `Ui`). The displays panel edits the layout like
-  wlr-monitor (drag monitors, mode, scale, rotation), applies it with
-  `wlr-randr` and saves it with `wlr-monitor --init-include`, so it survives
-  restarts; its buttons apply wlr-monitor's profiles. It also sets the
+  `Wallpaper`, `Brightness`, `Ui`). The displays panel edits the layout
+  (drag monitors, mode, scale, rotation), applies it with `wlr-randr` and
+  writes it as Mango monitor rules to `~/.config/mango/monitors.conf`, so it
+  survives restarts; it also saves, applies and deletes layout profiles (`o`),
+  kept in Quickshell's state directory. It also sets the
   built-in screen's brightness, and clicking the brightness icon opens it.
   Bar tooltips hide while a panel is open. Quickshell's package is
   wrapped with every command the QML runs, and the symbol list is built from

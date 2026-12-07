@@ -194,8 +194,11 @@
             "SUPER+CTRL,btn_left,moveresize,curresize"
           ];
 
-          # Written by matugen at runtime
-          source_optional = [ "~/.config/mango/colors.conf" ];
+          # Written at runtime by matugen and Quickshell's displays panel
+          source_optional = [
+            "~/.config/mango/colors.conf"
+            "~/.config/mango/monitors.conf"
+          ];
         };
 
         bottomPrefixes = [ "source" ];

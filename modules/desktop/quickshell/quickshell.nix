@@ -38,7 +38,6 @@
         pkgs.dotfiles-scripts.updates
         pkgs.dotfiles-scripts.updater
         config.programs.foot.package
-        config.programs.wlr-monitor.package
       ];
 
       quickshell = pkgs.symlinkJoin {

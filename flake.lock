@@ -246,8 +246,7 @@
         "mango": "mango",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
-        "nixvim": "nixvim",
-        "wlr-monitor": "wlr-monitor"
+        "nixvim": "nixvim"
       }
     },
     "scenefx": {
@@ -302,26 +301,6 @@
         "owner": "nix-systems",
         "ref": "future-26.11",
         "repo": "default",
-        "type": "github"
-      }
-    },
-    "wlr-monitor": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794613943,
-        "narHash": "sha256-anFmREAByNPUtMOflkqY8rMdug3tSiaeYmy54fpLAg8=",
-        "owner": "dcalonge",
-        "repo": "wlr-monitor",
-        "rev": "b84d4d319c991209b5d9e9db92ae0c0a7181aa5d",
-        "type": "github"
-      },
-      "original": {
-        "owner": "dcalonge",
-        "repo": "wlr-monitor",
         "type": "github"
       }
     }
