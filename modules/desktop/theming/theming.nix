@@ -61,6 +61,11 @@
           output = "${config.xdg.cacheHome}/wal/colors.json";
           hook = "pywalfox update || true";
         };
+        brave = {
+          input = "brave-policy.json";
+          output = "${cfgHome}/BraveSoftware/matugen-policy.json";
+          hook = "pgrep -u \"$USER\" -f 'brave.com/brave-origi[n]/' >/dev/null && ${lib.getExe config.programs.brave-origin.finalPackage} --refresh-platform-policy --no-startup-window || true";
+        };
         mango = {
           input = "mango.conf";
           output = "${cfgHome}/mango/colors.conf";
