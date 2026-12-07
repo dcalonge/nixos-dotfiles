@@ -51,6 +51,7 @@ ShellRoot {
                 Image {
                     anchors.fill: parent
                     source: Wallpaper.path ? "file://" + Wallpaper.path : ""
+                    sourceSize: Qt.size(width, height)
                     fillMode: Image.PreserveAspectCrop
                     cache: false
                     asynchronous: true
@@ -60,6 +61,12 @@ ShellRoot {
     }
 
     Notifications {}
+
+    Timer {
+        id: collect
+        interval: 1000
+        onTriggered: gc()
+    }
 
     // `qs ipc call ui toggle <name>`, bound to keys in mango.nix
     IpcHandler {
@@ -77,6 +84,8 @@ ShellRoot {
         readonly property var current: root.popups[Ui.open] ?? null
 
         visible: current !== null
+        onVisibleChanged: if (!visible)
+            collect.restart()
         anchors {
             top: true
             bottom: true
