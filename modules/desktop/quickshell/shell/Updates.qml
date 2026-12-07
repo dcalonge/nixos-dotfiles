@@ -13,11 +13,15 @@ Singleton {
     id: root
 
     property var entries: []
+    property bool stale: false // asked again while a check was running
     readonly property bool busy: proc.running
     readonly property bool online: Networking.devices.values.some(d => d.connected)
 
     function refresh() {
-        proc.running = true;
+        if (proc.running)
+            stale = true;
+        else
+            proc.running = true;
     }
 
     onOnlineChanged: if (online)
@@ -29,6 +33,10 @@ Singleton {
         running: true
         stdout: StdioCollector {
             onStreamFinished: root.entries = text.split("\n").filter(line => line)
+        }
+        onExited: if (root.stale) {
+            root.stale = false;
+            running = true;
         }
     }
 

@@ -35,7 +35,6 @@
       script = name: lib.getExe' pkgs.dotfiles-scripts.${name} name;
       foot = lib.getExe' config.programs.foot.package "foot";
       ui = "${lib.getExe' config.programs.quickshell.package "qs"} ipc call ui toggle";
-      pkill = lib.getExe' pkgs.procps "pkill";
       systemctl = lib.getExe' pkgs.systemd "systemctl";
       playerctl = lib.getExe' pkgs.playerctl "playerctl";
       qalculate = lib.getExe' pkgs.qalculate-gtk "qalculate-gtk";
@@ -155,7 +154,7 @@
             "SUPER,Return,spawn,${foot}"
             "SUPER,b,spawn,${lib.getExe' config.programs.firefox.finalPackage "firefox"}"
             "SUPER,Space,spawn,${ui} apps"
-            "SUPER,r,spawn_shell,${pkill} wlr-monitor || ${foot} -a foot-floating -e wlr-monitor"
+            "SUPER,r,spawn,${ui} displays"
             "SUPER,e,spawn,${foot} -e ${lib.getExe' config.programs.yazi.package "yazi"}"
             "SUPER,n,spawn,${foot} -T neovim -e nvim"
             "SUPER,p,spawn,${ui} audio"

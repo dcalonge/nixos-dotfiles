@@ -1,10 +1,12 @@
 { config, ... }:
 {
   flake.modules.nixos.base = {
-    # NetworkManager (with iwd for Wi-Fi), so Quickshell's Wi-Fi menu can drive it
+    # NetworkManager with its default wpa_supplicant backend (the iwd one is
+    # experimental), so Quickshell's Wi-Fi panel can drive it. It gets DNS from
+    # DHCP and hands it to systemd-resolved, which /etc/resolv.conf points at.
     networking.networkmanager = {
       enable = true;
-      wifi.backend = "iwd";
+      dns = "systemd-resolved";
     };
     users.users.${config.username}.extraGroups = [ "networkmanager" ];
 

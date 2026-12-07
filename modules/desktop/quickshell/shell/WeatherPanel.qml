@@ -1,100 +1,241 @@
 import QtQuick
+import QtQuick.Layouts
 
-// The old weather popup: now, alerts, next 24 hours and 7 days. Type a city and
-// press Enter to pin it; Enter on an empty line goes back to the IP's location.
-Column {
+// Current conditions, alerts, the next 24 hours and 7 days. Type a city and
+// press Enter to pin it; Enter on an empty field goes back to the IP's location.
+Panel {
     id: root
 
     readonly property var w: Weather.forecast
     readonly property var now: Weather.now
+    readonly property int hour: w ? Weather.hourIndex(w.hourly.time) : 0
+    readonly property real aqi: Weather.air ? Weather.air.hourly.european_aqi[Weather.hourIndex(Weather.air.hourly.time)] ?? 0 : 0
 
-    function pad(value, width) {
-        return String(Math.round(value)).padStart(width);
-    }
-
-    readonly property string current: {
-        if (!now)
-            return Weather.error || "Loading…";
-        const i = Weather.hourIndex(w.hourly.time);
-        const aqi = Weather.air ? Weather.air.hourly.european_aqi[Weather.hourIndex(Weather.air.hourly.time)] : 0;
-        return [Weather.describe(now.weather_code) + (now.is_day === 0 ? " at night" : ""), `󰔏 ${Math.round(now.temperature_2m)}°C   󰔄 feels ${Math.round(now.apparent_temperature)}°   󰖎 ${now.relative_humidity_2m}%   󰖝 ${Math.round(now.wind_speed_10m)} km/h ${Weather.compass(now.wind_direction_10m)}`, `󰖗 rain ${w.hourly.precipitation_probability[i]}%   AQI ${Math.round(aqi ?? 0)}   UV ${Number(w.hourly.uv_index[i].toFixed(1))}`, `Sunrise ${w.daily.sunrise[0].slice(11, 16)}   Sunset ${w.daily.sunset[0].slice(11, 16)}`].join("\n");
-    }
+    // Highest and lowest temperature of the week, for the range bars
+    readonly property real weekMin: w ? Math.min(...w.daily.temperature_2m_min) : 0
+    readonly property real weekMax: w ? Math.max(...w.daily.temperature_2m_max) : 1
 
     // ponytail: thresholds, not official alerts; Open-Meteo has no alert feed
-    readonly property string alerts: {
-        if (!w)
-            return "";
+    readonly property var alerts: !w ? [] : w.daily.time.map((day, i) => {
         const d = w.daily;
-        const lines = d.time.map((day, i) => {
-            const found = [d.weather_code[i] >= 95 && "Thunderstorm", d.precipitation_sum[i] >= 20 && "Heavy rain", d.wind_speed_10m_max[i] >= 50 && "Strong wind", d.temperature_2m_max[i] >= 35 && "Heat", d.temperature_2m_min[i] <= -10 && "Cold", d.uv_index_max[i] >= 8 && "High UV"].filter(a => a);
-            return found.length ? day.slice(5, 10) + "  " + found.join(", ") : "";
-        }).filter(line => line);
-        return lines.join("\n") || "None in the next 7 days";
+        const found = [d.weather_code[i] >= 95 && "Thunderstorm", d.precipitation_sum[i] >= 20 && "Heavy rain", d.wind_speed_10m_max[i] >= 50 && "Strong wind", d.temperature_2m_max[i] >= 35 && "Heat", d.temperature_2m_min[i] <= -10 && "Cold", d.uv_index_max[i] >= 8 && "High UV"].filter(a => a);
+        return found.length ? root.dayName(day, i) + ": " + found.join(", ") : "";
+    }).filter(a => a)
+
+    function dayName(day, i) {
+        return i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(day + "T12:00").toLocaleDateString(Qt.locale(), "ddd d");
     }
 
-    readonly property string hours: {
-        if (!w)
-            return "";
-        const h = w.hourly;
-        const start = Weather.hourIndex(h.time);
-        const cells = [];
-        for (let j = start; j < Math.min(start + 24, h.time.length); j++)
-            cells.push(`${h.time[j].slice(11, 16)}   ${Weather.icon(h.weather_code[j], h.is_day[j])}${pad(h.temperature_2m[j], 3)}°   󰖗${pad(h.precipitation_probability[j], 3)}%`);
-        const half = Math.ceil(cells.length / 2);
-        return cells.slice(0, half).map((cell, k) => cells[k + half] ? cell + "        " + cells[k + half] : cell).join("\n");
+    icon: now ? Weather.icon(now.weather_code, now.is_day) : "󰖐"
+    title: Weather.city || "Weather"
+    width: 420
+    actions: Label {
+        text: root.now ? "at " + root.now.time.slice(11, 16) : ""
+        color: Theme.dim
+        font.pixelSize: Theme.smallSize
     }
 
-    readonly property string days: {
-        if (!w)
-            return "";
-        const d = w.daily;
-        return d.time.map((day, i) => {
-            const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(day + "T12:00").toLocaleDateString(Qt.locale(), "ddd dd MMM");
-            return `${label.padEnd(12)} ${Weather.icon(d.weather_code[i])} ${pad(d.temperature_2m_max[i], 3)}° / ${pad(d.temperature_2m_min[i], 3)}°   󰖗 ${pad(d.precipitation_probability_max[i], 3)}%`;
-        }).join("\n");
+    Component.onCompleted: {
+        Weather.refresh();
+        city.forceActiveFocus();
     }
 
-    width: Math.max(Theme.menuWidth, sections.implicitWidth + 2 * Theme.pad)
-    Component.onCompleted: Weather.refresh()
+    Label {
+        visible: !root.now
+        text: Weather.error || "Loading…"
+        color: Theme.dim
+    }
 
-    Column {
-        id: sections
-        x: Theme.pad
-        topPadding: Theme.pad
-        bottomPadding: Theme.pad
-        spacing: 4
+    Row {
+        visible: !!root.now
+        spacing: Theme.pad
 
         Label {
-            text: (root.now ? Weather.icon(root.now.weather_code, root.now.is_day) + " " : "") + Weather.city + (root.now ? "  " + root.now.time.slice(11, 16) : "")
-            font.bold: true
+            text: root.now ? Weather.icon(root.now.weather_code, root.now.is_day) : ""
+            font.pixelSize: 44
+            height: 60
         }
 
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+
+            Label {
+                text: root.now ? Math.round(root.now.temperature_2m) + "°" : ""
+                font.pixelSize: 30
+                font.bold: true
+            }
+
+            Label {
+                text: root.now ? Weather.describe(root.now.weather_code) + "  ·  " + Math.round(root.w.daily.temperature_2m_max[0]) + "° / " + Math.round(root.w.daily.temperature_2m_min[0]) + "°" : ""
+                color: Theme.dim
+            }
+        }
+    }
+
+    Grid {
+        visible: !!root.now
+        width: parent.width
+        columns: 2
+        rowSpacing: 4
+
         Repeater {
-            model: root.w ? [["", root.current], ["Alerts", root.alerts], ["Next 24 hours", root.hours], ["7-day forecast", root.days]] : [["", root.current]]
+            model: !root.now ? [] : [`󰔄  Feels ${Math.round(root.now.apparent_temperature)}°`, `󰖎  Humidity ${root.now.relative_humidity_2m}%`, `󰖝  Wind ${Math.round(root.now.wind_speed_10m)} km/h ${Weather.compass(root.now.wind_direction_10m)}`, `󰖗  Rain ${root.w.hourly.precipitation_probability[root.hour]}%`, `󰖨  UV ${Number(root.w.hourly.uv_index[root.hour].toFixed(1))}`, `󰌪  AQI ${Math.round(root.aqi)}`, `󰖜  Sunrise ${root.w.daily.sunrise[0].slice(11, 16)}`, `󰖛  Sunset ${root.w.daily.sunset[0].slice(11, 16)}`]
+
+            Label {
+                required property string modelData
+
+                width: parent.width / 2
+                text: modelData
+            }
+        }
+    }
+
+    Repeater {
+        model: root.alerts
+
+        Label {
+            required property string modelData
+
+            text: "󰀪  " + modelData
+            color: Theme.error
+        }
+    }
+
+    Label {
+        visible: !!root.w
+        topPadding: Theme.pad / 2
+        text: "Next 24 hours"
+        color: Theme.dim
+    }
+
+    // Every third hour, so the day fits without scrolling
+    Row {
+        visible: !!root.w
+
+        Repeater {
+            model: !root.w ? [] : [0, 3, 6, 9, 12, 15, 18, 21].map(k => root.hour + k).filter(j => j < root.w.hourly.time.length)
 
             Column {
-                required property var modelData
+                required property int modelData
+                readonly property var h: root.w.hourly
 
-                topPadding: modelData[0] ? Theme.pad : 0
+                width: (root.width - 2 * Theme.pad) / 8
 
                 Label {
-                    visible: !!parent.modelData[0]
-                    text: parent.modelData[0]
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: parent.h.time[parent.modelData].slice(11, 13)
                     color: Theme.dim
+                    font.pixelSize: Theme.smallSize
                 }
 
                 Label {
-                    text: parent.modelData[1]
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: Weather.icon(parent.h.weather_code[parent.modelData], parent.h.is_day[parent.modelData])
+                    font.pixelSize: 18
+                }
+
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: Math.round(parent.h.temperature_2m[parent.modelData]) + "°"
+                }
+
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: parent.h.precipitation_probability[parent.modelData] + "%"
+                    color: Theme.dim
+                    font.pixelSize: Theme.smallSize
                 }
             }
         }
     }
 
-    Input {
+    Label {
+        visible: !!root.w
+        topPadding: Theme.pad / 2
+        text: "7 days"
+        color: Theme.dim
+    }
+
+    Repeater {
+        model: root.w ? root.w.daily.time.length : 0
+
+        // Day, icon, rain chance, then the low-high range on the week's scale
+        RowLayout {
+            id: day
+
+            required property int index
+            readonly property var d: root.w.daily
+            readonly property real low: d.temperature_2m_min[index]
+            readonly property real high: d.temperature_2m_max[index]
+            readonly property real span: Math.max(1, root.weekMax - root.weekMin)
+
+            width: parent.width
+            height: 26
+            spacing: Theme.pad / 2
+
+            Label {
+                Layout.preferredWidth: 80
+                text: root.dayName(day.d.time[day.index], day.index)
+            }
+
+            Label {
+                Layout.preferredWidth: 24
+                text: Weather.icon(day.d.weather_code[day.index])
+            }
+
+            Label {
+                Layout.preferredWidth: 40
+                text: day.d.precipitation_probability_max[day.index] + "%"
+                color: Theme.dim
+                font.pixelSize: Theme.smallSize
+            }
+
+            Label {
+                Layout.preferredWidth: 32
+                horizontalAlignment: Text.AlignRight
+                text: Math.round(day.low) + "°"
+                color: Theme.dim
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 4
+                color: Theme.sel
+
+                Rectangle {
+                    x: parent.width * (day.low - root.weekMin) / day.span
+                    width: Math.max(4, parent.width * (day.high - day.low) / day.span)
+                    height: parent.height
+                    color: Theme.accent
+                }
+            }
+
+            Label {
+                Layout.preferredWidth: 32
+                text: Math.round(day.high) + "°"
+            }
+        }
+    }
+
+    // Errors after a forecast loaded (a city not found, a failed refresh)
+    Label {
+        visible: !!root.now && !!Weather.error
         width: parent.width
-        focus: true
-        prompt: "city: "
-        placeholder: "Enter for automatic location"
+        text: Weather.error
+        color: Theme.error
+        wrapMode: Text.Wrap
+    }
+
+    Input {
+        id: city
+        width: parent.width
+        framed: true
+        prompt: "󰍎  "
+        placeholder: "City (empty for automatic)"
         onAccepted: {
             if (text)
                 Weather.setCity(text);

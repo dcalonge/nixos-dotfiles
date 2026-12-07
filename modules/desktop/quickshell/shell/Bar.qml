@@ -36,7 +36,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: 24
+    implicitHeight: Theme.barHeight
     color: Theme.bg
     WlrLayershell.namespace: "qs-bar"
 
@@ -217,10 +217,11 @@ PanelWindow {
                 else
                     Ui.toggle("audio");
             }
-            onScrolled: step => audio.volume = Math.max(0, Math.min(1.5, audio.volume + step * 0.05))
+            onScrolled: step => Theme.nudgeVolume(audio, step)
         }
 
         Button {
+            clickable: false
             text: Theme.level(["󰃞", "󰃝", "󰃟", "󰃠"], Brightness.percent / 100)
             tip: "Brightness: " + Brightness.percent + "%"
             onScrolled: step => Brightness.change(step)
