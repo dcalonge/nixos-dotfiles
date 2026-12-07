@@ -1,11 +1,13 @@
 import QtQuick
 
-// A fuzzel-style input line: accent prompt, dim placeholder.
+// A fuzzel-style input line: accent prompt, dim placeholder. `framed` boxes
+// it, for fields inside panels.
 TextInput {
     id: root
 
     property string prompt: "> "
     property string placeholder
+    property bool framed
 
     height: Theme.row
     leftPadding: Theme.pad + promptLabel.implicitWidth
@@ -17,6 +19,14 @@ TextInput {
     selectedTextColor: Theme.fg
     font.family: Theme.font
     font.pixelSize: Theme.fontSize
+
+    Rectangle {
+        visible: root.framed
+        anchors.fill: parent
+        color: "transparent"
+        border.color: root.activeFocus ? Theme.accent : Theme.sel
+        border.width: 1
+    }
 
     Label {
         id: promptLabel

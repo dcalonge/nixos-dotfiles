@@ -20,8 +20,13 @@ Singleton {
     readonly property int pad: 12
     readonly property int row: 32
     readonly property int menuWidth: 500
+    readonly property int panelWidth: 380
+    readonly property int barHeight: 24
+    readonly property int smallSize: 11
 
     readonly property var wifiIcons: ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
+    // Same limit as the volume keys (change-volume.sh: wpctl -l 1.5)
+    readonly property real maxVolume: 1.5
 
     // Picks the icon for a 0..1 level from an ordered list.
     function level(icons, fraction) {
@@ -33,6 +38,36 @@ Singleton {
         if (wheel.angleDelta.y === 0)
             return 0;
         return (wheel.angleDelta.y > 0) !== wheel.inverted ? 1 : -1;
+    }
+
+    // Changes a PipeWire node's volume by `step` 5% steps, within 0..maxVolume
+    function nudgeVolume(audio, step) {
+        audio.volume = Math.max(0, Math.min(maxVolume, audio.volume + step * 0.05));
+    }
+
+    // Keys, the same in every panel (and as in impala, bluetui, wlr-monitor):
+    // arrows or hjkl move, Space or Enter activate.
+    function direction(event) {
+        return ({
+                [Qt.Key_Left]: [-1, 0],
+                [Qt.Key_H]: [-1, 0],
+                [Qt.Key_Right]: [1, 0],
+                [Qt.Key_L]: [1, 0],
+                [Qt.Key_Up]: [0, -1],
+                [Qt.Key_K]: [0, -1],
+                [Qt.Key_Down]: [0, 1],
+                [Qt.Key_J]: [0, 1]
+            })[event.key] ?? [0, 0];
+    }
+
+    function activates(event) {
+        return [Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key);
+    }
+
+    // The item `step` places away from `current` in `list`, clamped to its ends
+    function pick(list, current, step) {
+        const i = list.indexOf(current);
+        return list[Math.max(0, Math.min(list.length - 1, i < 0 ? 0 : i + step))] ?? null;
     }
 
     FileView {

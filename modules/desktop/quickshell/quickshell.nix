@@ -1,7 +1,8 @@
 {
   # The whole desktop shell: bar, wallpaper, notifications/OSD, polkit agent,
-  # launcher and the Wi-Fi, Bluetooth, audio, weather, updates, clipboard,
-  # emoji, wallpaper and power menus. The QML lives in ./shell; `qs ipc call ui toggle <name>` opens a menu.
+  # the launcher, clipboard and emoji pickers, and the Wi-Fi, Bluetooth, audio,
+  # displays, weather, updates, wallpaper and power panels. The QML lives in
+  # ./shell; `qs ipc call ui toggle <name>` opens one.
   flake.modules.homeManager.desktop =
     {
       config,
@@ -34,10 +35,14 @@
         pkgs.jq
         pkgs.matugen
         pkgs.wl-clipboard
+        pkgs.wlr-randr
+        pkgs.gtklock
         pkgs.systemd
         pkgs.dotfiles-scripts.updates
         pkgs.dotfiles-scripts.updater
         config.programs.foot.package
+        # The displays panel persists layouts and applies profiles through it
+        config.programs.wlr-monitor.package
       ];
 
       quickshell = pkgs.symlinkJoin {
@@ -62,15 +67,13 @@
         systemd.enable = true;
       };
 
-      systemd.user.services.quickshell = {
-        Unit = {
-          PartOf = [ config.wayland.systemd.target ];
-          # The config is a store path, so restart when it changes
-          X-Restart-Triggers = [ "${./shell}" ];
-        };
-        # Apps started from the launcher live in this unit's cgroup; a restart
-        # (SUPER+SHIFT+b, or a switch started from the updates menu) mustn't kill them
-        Service.KillMode = "process";
+      # Stopping it kills its whole cgroup, helpers included; what must outlive
+      # it (apps, the lock screen, the updater) is started in its own scope
+      # (Ui.launch)
+      systemd.user.services.quickshell.Unit = {
+        PartOf = [ config.wayland.systemd.target ];
+        # The config is a store path, so restart when it changes
+        X-Restart-Triggers = [ "${./shell}" ];
       };
     };
 }

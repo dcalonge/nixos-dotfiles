@@ -1,12 +1,30 @@
 //@ pragma UseQApplication
 import QtQuick
-import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Polkit
 import Quickshell.Wayland
 
 ShellRoot {
+    id: root
+
+    // Every popup, by the name `Ui.toggle` takes: its file and where it opens.
+    // Panels drop down under the bar (device panels on the right); pickers and
+    // the polkit prompt sit in the middle.
+    readonly property var popups: ({
+            wifi: ["WifiPanel.qml", "right"],
+            bluetooth: ["BluetoothPanel.qml", "right"],
+            audio: ["AudioPanel.qml", "right"],
+            power: ["PowerPanel.qml", "right"],
+            weather: ["WeatherPanel.qml", "top"],
+            updates: ["UpdatesPanel.qml", "top"],
+            wallpaper: ["WallpaperPanel.qml", "top"],
+            displays: ["DisplaysPanel.qml", "top"],
+            apps: ["AppsMenu.qml", "middle"],
+            clipboard: ["ClipboardMenu.qml", "middle"],
+            emoji: ["EmojiMenu.qml", "middle"],
+            polkit: ["PolkitPanel.qml", "middle"]
+        })
+
     Variants {
         model: Quickshell.screens
 
@@ -54,26 +72,21 @@ ShellRoot {
         }
     }
 
-    PolkitAgent {
-        id: polkit
-        onAuthenticationRequestStarted: Ui.open = "polkit"
-        onIsActiveChanged: if (!isActive && Ui.open === "polkit")
-            Ui.close()
-    }
-
-    // Every menu opens here: centred on the focused screen, on top of everything.
-    // Escape or a click outside closes it.
+    // The open popup, on the focused screen. It leaves the bar uncovered, so
+    // its buttons keep switching popups. Escape or a click outside closes it.
     PanelWindow {
         id: popup
 
-        visible: Ui.open !== ""
+        readonly property var current: root.popups[Ui.open] ?? null
+
+        visible: current !== null
         anchors {
             top: true
             bottom: true
             left: true
             right: true
         }
-        exclusionMode: ExclusionMode.Ignore
+        exclusiveZone: 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -85,13 +98,17 @@ ShellRoot {
         }
 
         Rectangle {
-            anchors.centerIn: parent
+            readonly property string place: popup.current?.[1] ?? "middle"
+
+            x: place === "right" ? parent.width - width - Theme.pad / 2 : (parent.width - width) / 2
+            y: place === "middle" ? (parent.height - height) / 2 : Theme.pad / 2
             width: content.width + 2 * Theme.border
             height: content.height + 2 * Theme.border
             color: Theme.bg
             border.color: Theme.accent
             border.width: Theme.border
 
+            // Keeps clicks inside from closing it
             MouseArea {
                 anchors.fill: parent
             }
@@ -101,170 +118,18 @@ ShellRoot {
                 x: Theme.border
                 y: Theme.border
                 focus: true
-                active: popup.visible
-                sourceComponent: ({
-                        apps,
-                        clipboard,
-                        emoji,
-                        power,
-                        updates,
-                        wallpaper,
-                        weather,
-                        wifi,
-                        bluetooth,
-                        audio,
-                        polkit: polkitPanel
-                    })[Ui.open] ?? null
-                Keys.onEscapePressed: Ui.close()
-            }
-        }
-    }
-
-    Component {
-        id: apps
-
-        Menu {
-            placeholder: "run"
-            items: Array.from(DesktopEntries.applications.values).filter(a => !a.noDisplay).sort((a, b) => a.name.localeCompare(b.name)).map(a => ({
-                        text: a.name,
-                        search: [a.name, a.genericName].concat(Array.from(a.keywords)).join(" "),
-                        act: () => a.runInTerminal ? Quickshell.execDetached(["foot"].concat(Array.from(a.command))) : a.execute()
-                    }))
-        }
-    }
-
-    Component {
-        id: clipboard
-
-        Menu {
-            id: menu
-            placeholder: "clipboard"
-
-            Process {
-                command: ["cliphist", "list"]
-                running: true
-                stdout: StdioCollector {
-                    onStreamFinished: menu.items = text.split("\n").filter(line => line).map(line => ({
-                                text: line.slice(line.indexOf("\t") + 1),
-                                act: () => Quickshell.execDetached(["bash", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "bash", line])
-                            }))
+                source: popup.current?.[0] ?? ""
+                // Keys the popup didn't take: ? for a panel's key list, Escape to close
+                Keys.onPressed: event => {
+                    if (event.text === "?" && item?.keys?.length)
+                        item.toggleHelp();
+                    else if (event.key === Qt.Key_Escape)
+                        Ui.close();
+                    else
+                        return;
+                    event.accepted = true;
                 }
             }
-        }
-    }
-
-    Component {
-        id: emoji
-
-        Menu {
-            id: menu
-            placeholder: "copy symbol"
-
-            // Built by quickshell.nix: "<symbol> <name>" per line
-            FileView {
-                path: Quickshell.env("QS_SYMBOLS")
-                onLoaded: menu.items = text().split("\n").filter(line => line).map(line => ({
-                            text: line,
-                            act: () => Quickshell.execDetached(["wl-copy", line.slice(0, line.indexOf(" "))])
-                        }))
-            }
-        }
-    }
-
-    Component {
-        id: power
-
-        Menu {
-            items: [["logout", "loginctl", "terminate-user", ""], ["suspend", "systemctl", "suspend"], ["reboot", "systemctl", "reboot"], ["poweroff", "systemctl", "poweroff"]].map(([text, ...command]) => ({
-                        text,
-                        act: () => Quickshell.execDetached(command)
-                    }))
-        }
-    }
-
-    Component {
-        id: updates
-
-        Menu {
-            placeholder: Updates.busy ? "checking…" : Updates.entries.length + " updates"
-            items: [
-                {
-                    text: "update",
-                    detail: "pull and switch",
-                    act: () => Quickshell.execDetached(["updater"])
-                }
-            ].concat(Updates.entries.map(text => ({
-                        text
-                    })))
-            Component.onCompleted: Updates.refresh()
-        }
-    }
-
-    Component {
-        id: wallpaper
-
-        Menu {
-            placeholder: "wallpaper"
-            items: {
-                const files = [];
-                for (let i = 0; i < walls.count; i++)
-                    files.push(walls.get(i, "filePath"));
-                return [
-                    {
-                        text: "daily",
-                        detail: "Bing image of the day",
-                        act: Wallpaper.fetchDaily
-                    },
-                    {
-                        text: "random",
-                        act: () => Wallpaper.set(files[Math.floor(Math.random() * files.length)])
-                    }
-                ].concat(files.map(file => ({
-                            text: file.slice(file.lastIndexOf("/") + 1),
-                            image: file,
-                            act: () => Wallpaper.set(file)
-                        })));
-            }
-
-            FolderListModel {
-                id: walls
-                folder: "file://" + Wallpaper.dir
-                nameFilters: ["*.jpg", "*.jpeg", "*.png"]
-                caseSensitive: false
-                showDirs: false
-            }
-        }
-    }
-
-    Component {
-        id: weather
-
-        WeatherPanel {}
-    }
-
-    Component {
-        id: wifi
-
-        WifiPanel {}
-    }
-
-    Component {
-        id: bluetooth
-
-        BluetoothPanel {}
-    }
-
-    Component {
-        id: audio
-
-        AudioPanel {}
-    }
-
-    Component {
-        id: polkitPanel
-
-        PolkitPanel {
-            flow: polkit.flow
         }
     }
 }

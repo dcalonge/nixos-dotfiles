@@ -71,7 +71,8 @@ Scope {
                     width: parent.width
                     summary: modelData.summary
                     body: modelData.body
-                    icon: modelData.image || (modelData.appIcon.startsWith("/") ? "file://" + modelData.appIcon : modelData.appIcon ? Quickshell.iconPath(modelData.appIcon, true) : "")
+                    // An image, a path or URL, or an icon name from the theme
+                    icon: modelData.image || (modelData.appIcon.startsWith("/") ? "file://" + modelData.appIcon : modelData.appIcon.includes("://") ? modelData.appIcon : modelData.appIcon ? Quickshell.iconPath(modelData.appIcon, true) : "")
 
                     Timer {
                         running: popup.modelData.urgency !== NotificationUrgency.Critical

@@ -157,33 +157,47 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
 - **Login.** tty1 asks only for the password (`services.getty`), then the bash
   login shell runs `exec mango`. Mango starts `mango-session.target`, which
   runs quickshell (which is also the polkit agent), cliphist, swayidle and
-  udiskie as user services. wlsunset is one too but only starts on demand (`SUPER+s`).
+  udiskie as user services. wlsunset is one too but only starts on demand
+  (`SUPER+s`).
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
   `writeShellApplication`, which puts its dependencies on `PATH` and runs
   shellcheck at build time. `@flakeDir@` is replaced with the repo path.
   Keybindings call them by store path; Quickshell finds them on its `PATH`.
 - **Quickshell is the whole desktop.** `modules/desktop/quickshell/` draws the
-  bar (with hover tooltips), the wallpaper, notifications and OSD, the polkit
-  password prompt, and every menu: launcher
-  (`SUPER+Space`), Wi-Fi (`SUPER+w`), Bluetooth (`SUPER+a`), audio
-  (`SUPER+p`), clipboard (`SUPER+v`), emoji and Nerd Font symbols
-  (`SUPER+SHIFT+e`), wallpaper (`SUPER+SHIFT+w`), updates (`SUPER+u`), power
-  (`SUPER+l`) and weather (click it in the bar). They all share one list UI
-  (`Menu.qml`, modelled on fuzzel): type to filter, Enter to pick, Shift+Enter
-  for the secondary action (forget a network or device), Left/Right for
-  volumes. A key opens one with `qs ipc call ui toggle <name>`. Its package is
+  bar (with hover tooltips), the wallpaper, notifications and OSD, and the
+  polkit password prompt. Panels drop down under the bar: Wi-Fi (`SUPER+w`),
+  Bluetooth (`SUPER+a`), audio with per-app volumes (`SUPER+p`), power
+  (`SUPER+l`), updates (`SUPER+u`), wallpaper thumbnails (`SUPER+SHIFT+w`),
+  displays (`SUPER+r`) and weather (click it in the bar); clicking their bar
+  icon opens them too. They work from the keyboard with the keys of the tools
+  they replace (impala, bluetui, wlr-monitor: j/k or arrows, Space, `o` power,
+  `s` scan, …); `?` in a panel lists them. Pickers share one fuzzel-like list
+  (`Menu.qml`: type to filter, Enter to pick): launcher (`SUPER+Space`),
+  clipboard (`SUPER+v`) and emoji and Nerd Font symbols (`SUPER+SHIFT+e`).
+  Apps it starts get their own systemd scope, so restarting Quickshell doesn't
+  close them. A key opens a panel or picker with
+  `qs ipc call ui toggle <name>`. In `shell/`, each popup is one file listed
+  in `shell.qml`'s `popups` table and built from the shared pieces (`Panel`,
+  `Tile`, `Action`, `Toggle`, `Slider`, `Input`; looks in `Theme.qml`); the
+  data behind them lives in singletons (`Weather`, `Updates`, `Displays`,
+  `Wallpaper`, `Brightness`, `Ui`). The displays panel edits the layout like
+  wlr-monitor (drag monitors, mode, scale, rotation), applies it with
+  `wlr-randr` and saves it with `wlr-monitor --init-include`, so it survives
+  restarts; its buttons apply wlr-monitor's profiles. Quickshell's package is
   wrapped with every command the QML runs, and the symbol list is built from
   nixpkgs' Unicode data and a pinned Nerd Fonts `glyphnames.json`. Wi-Fi goes
-  through NetworkManager (with iwd as its backend). `SUPER+SHIFT+b` restarts it.
+  through NetworkManager, which passes DHCP's DNS servers to systemd-resolved
+  (`base/networking.nix`; `nmcli` and `nmtui` work too). `SUPER+SHIFT+b`
+  restarts Quickshell.
 
 ## Theming
 
 Colours follow the wallpaper, as on Arch:
 
-1. The wallpaper menu (`SUPER+SHIFT+w`) picks an image from
+1. The wallpaper panel (`SUPER+SHIFT+w`) picks an image from
    `~/Pictures/walls`, a writable link to `modules/desktop/theming/walls` in
    this repo, so walls added on either side show up in both (Bing image of the
-   day, a random one, or one chosen with a preview).
+   day, a random one, or one picked from the thumbnails).
 2. It points `~/Pictures/wallpaper` at it, Quickshell redraws it, and it runs
    matugen.
 3. matugen's config is generated in `modules/desktop/theming/theming.nix` from
