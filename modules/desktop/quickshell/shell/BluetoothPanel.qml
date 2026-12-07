@@ -8,9 +8,26 @@ Panel {
     readonly property var adapter: Bluetooth.defaultAdapter
     property var expanded: null
     property var chosen: null
-    readonly property var devices: Array.from(adapter?.devices.values ?? []).sort((a, b) => b.connected - a.connected || b.paired - a.paired || a.name.localeCompare(b.name))
+    readonly property var devices: Array.from(adapter?.devices.values ?? []).filter(d => d.deviceName || d.paired).sort((a, b) => b.paired - a.paired || b.connected - a.connected || a.name.localeCompare(b.name))
     // The selection follows the device, not its row, as the list re-sorts
     readonly property var current: devices.includes(chosen) ? chosen : devices[0] ?? null
+
+    readonly property var glyphs: ({
+        "audio-headset": "󰋎",
+        "audio-headphones": "󰋋",
+        "audio-card": "󰓃",
+        "input-keyboard": "󰌌",
+        "input-mouse": "󰍽",
+        "input-gaming": "󰊗",
+        "input-tablet": "󰓶",
+        "phone": "󰏲",
+        "computer": "󰟀",
+        "video-display": "󰍹",
+        "camera-video": "󰄀",
+        "camera-photo": "󰄀",
+        "printer": "󰐪",
+        "multimedia-player": "󰎆"
+    })
 
     function activate(d) {
         if (!d)
@@ -27,29 +44,16 @@ Panel {
         }
     }
 
-    function glyph(device) {
-        const icon = device.icon;
-        if (icon.startsWith("audio"))
-            return "󰋋";
-        if (icon === "input-keyboard")
-            return "󰌌";
-        if (icon === "input-mouse")
-            return "󰍽";
-        if (icon === "input-gaming")
-            return "󰊗";
-        if (icon.startsWith("phone"))
-            return "󰏲";
-        if (icon.startsWith("computer"))
-            return "󰟀";
-        return "󰂯";
+    function glyph(d) {
+        return glyphs[d.icon] ?? "󰂯";
     }
 
     function status(d) {
         if (d.pairing)
             return "Pairing…";
-        if (d.connected)
-            return "Connected" + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "");
-        return (d.paired ? "Paired" : "Available") + (d.trusted ? " · Trusted" : "");
+        if (!d.paired)
+            return "";
+        return (d.connected ? "Connected" : "Disconnected") + (d.batteryAvailable ? " · " + Theme.batteryIcon(d.battery, false, false) + " " + Math.round(d.battery * 100) + "%" : "");
     }
 
     icon: "󰂯"
