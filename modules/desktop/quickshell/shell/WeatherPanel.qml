@@ -26,11 +26,24 @@ Panel {
     icon: now ? Weather.icon(now.weather_code, now.is_day) : "󰖐"
     title: Weather.city || "Weather"
     width: 420
-    actions: Label {
-        text: root.now ? "at " + root.now.time.slice(11, 16) : ""
-        color: Theme.dim
-        font.pixelSize: Theme.smallSize
-    }
+    actions: [
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.now ? "at " + root.now.time.slice(11, 16) : ""
+            color: Theme.dim
+            font.pixelSize: Theme.smallSize
+        },
+        Spinner {
+            anchors.verticalCenter: parent.verticalCenter
+            running: Weather.busy
+        },
+        Action {
+            visible: !Weather.busy
+            flat: true
+            text: "󰑓"
+            onClicked: Weather.refresh(true)
+        }
+    ]
 
     Component.onCompleted: {
         Weather.refresh();

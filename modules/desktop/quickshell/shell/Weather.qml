@@ -14,6 +14,8 @@ Singleton {
     property string city: ""
     property string error: ""
     property real fetchedAt: 0
+    property int pending: 0
+    readonly property bool busy: pending > 0
     readonly property bool online: Networking.devices.values.some(d => d.connected)
 
     readonly property var now: forecast?.current ?? null
@@ -90,6 +92,7 @@ Singleton {
             command: ["curl", "-sf", "--max-time", "10", url]
         });
         request.done = done;
+        pending++;
         request.running = true;
     }
 
@@ -125,9 +128,9 @@ Singleton {
         });
     }
 
-    function refresh() {
+    function refresh(force) {
         // Several events can arrive together (start, online, new hour)
-        if (Date.now() - fetchedAt < 60 * 1000)
+        if (!force && Date.now() - fetchedAt < 60 * 1000)
             return;
         let saved = null;
         try {
@@ -184,6 +187,7 @@ Singleton {
                     try {
                         json = JSON.parse(text);
                     } catch (e) {}
+                    root.pending--;
                     request.done(json);
                     request.destroy();
                 }
