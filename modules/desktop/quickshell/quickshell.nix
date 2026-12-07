@@ -25,6 +25,7 @@
       runtimeInputs = [
         pkgs.bash
         pkgs.coreutils
+        pkgs.procps
         pkgs.brightnessctl
         pkgs.cliphist
         pkgs.curl
