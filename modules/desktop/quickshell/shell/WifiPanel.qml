@@ -74,12 +74,14 @@ Panel {
         Spinner {
             anchors.verticalCenter: parent.verticalCenter
             running: Networking.wifiEnabled && (root.device?.scannerEnabled ?? false)
+            stoppable: true
+            onStop: root.device.scannerEnabled = false
         },
         Action {
-            visible: Networking.wifiEnabled && !!root.device
-            text: "Scan"
-            active: root.device?.scannerEnabled ?? false
-            onClicked: root.device.scannerEnabled = !root.device.scannerEnabled
+            visible: Networking.wifiEnabled && !!root.device && !root.device.scannerEnabled
+            flat: true
+            text: "󰑓"
+            onClicked: root.device.scannerEnabled = true
         },
         Toggle {
             anchors.verticalCenter: parent.verticalCenter
@@ -94,6 +96,12 @@ Panel {
         device.scannerEnabled = true
     Component.onDestruction: if (device)
         device.scannerEnabled = false
+
+    Timer {
+        running: root.device?.scannerEnabled ?? false
+        interval: 15000
+        onTriggered: root.device.scannerEnabled = false
+    }
 
     Label {
         visible: !Networking.wifiEnabled || !root.device

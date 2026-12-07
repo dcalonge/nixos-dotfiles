@@ -22,10 +22,18 @@ Panel {
             return false;
         return true;
     }
-    actions: Action {
-        text: Updates.busy ? "Checking…" : "󰑐"
-        onClicked: Updates.refresh()
-    }
+    actions: [
+        Spinner {
+            anchors.verticalCenter: parent.verticalCenter
+            running: Updates.busy
+        },
+        Action {
+            visible: !Updates.busy
+            flat: true
+            text: "󰑓"
+            onClicked: Updates.refresh()
+        }
+    ]
 
     Component.onCompleted: Updates.refresh()
 

@@ -87,12 +87,14 @@ Panel {
         Spinner {
             anchors.verticalCenter: parent.verticalCenter
             running: (root.adapter?.enabled ?? false) && root.adapter.discovering
+            stoppable: true
+            onStop: root.adapter.discovering = false
         },
         Action {
-            visible: root.adapter?.enabled ?? false
-            text: "Scan"
-            active: root.adapter?.discovering ?? false
-            onClicked: root.adapter.discovering = !root.adapter.discovering
+            visible: (root.adapter?.enabled ?? false) && !root.adapter.discovering
+            flat: true
+            text: "󰑓"
+            onClicked: root.adapter.discovering = true
         },
         Toggle {
             visible: !!root.adapter
@@ -106,6 +108,12 @@ Panel {
         adapter.discovering = true
     Component.onDestruction: if (adapter?.discovering)
         adapter.discovering = false
+
+    Timer {
+        running: root.adapter?.discovering ?? false
+        interval: 15000
+        onTriggered: root.adapter.discovering = false
+    }
 
     Label {
         visible: !root.adapter?.enabled
