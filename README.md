@@ -2,7 +2,7 @@
 
 NixOS configuration for my two laptops (one AMD, one Intel): a flake that
 builds the system and, through Home Manager, the user environment (Mango WM,
-Waybar, foot, fish, Neovim, …). Migrated from my
+a Quickshell desktop shell, foot, fish, Neovim, …). Migrated from my
 [Arch dotfiles](https://github.com/dcalonge/dotfiles).
 
 ## Structure
@@ -40,11 +40,12 @@ modules/
                              neovim/ (Nixvim modelled on LazyVim; files/ has the
                              colorscheme and its reload hook)
   desktop/                   mango, session (tty login, user services), lock
-                             (gtklock + swayidle), waybar, fuzzel, mako, foot,
+                             (gtklock + swayidle), foot,
                              firefox, media (zathura, mpv, imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
                              theming/ (GTK, Qt, cursor, matugen templates/ and
-                             defaults/), scripts/ (pkgs.dotfiles-scripts overlay)
+                             defaults/), scripts/ (pkgs.dotfiles-scripts overlay),
+                             quickshell/ (the desktop shell; QML in shell/)
   hosts/
     laptop-amd/              AMD CPU/GPU: microcode, early amdgpu, radeonsi VA-API
     laptop-intel/            Intel 7th gen: microcode, iHD VA-API, thermald
@@ -155,27 +156,40 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   so an invalid key fails the build.
 - **Login.** tty1 asks only for the password (`services.getty`), then the bash
   login shell runs `exec mango`. Mango starts `mango-session.target`, which
-  runs waybar, swaybg, cliphist, swayidle, udiskie and the polkit agent as user
-  services. wlsunset is one too but only starts on demand (`SUPER+s`).
+  runs quickshell (which is also the polkit agent), cliphist, swayidle and
+  udiskie as user services. wlsunset is one too but only starts on demand (`SUPER+s`).
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
   `writeShellApplication`, which puts its dependencies on `PATH` and runs
   shellcheck at build time. `@flakeDir@` is replaced with the repo path.
-  Keybindings and waybar call them by store path.
+  Keybindings call them by store path; Quickshell finds them on its `PATH`.
+- **Quickshell is the whole desktop.** `modules/desktop/quickshell/` draws the
+  bar (with hover tooltips), the wallpaper, notifications and OSD, the polkit
+  password prompt, and every menu: launcher
+  (`SUPER+Space`), Wi-Fi (`SUPER+w`), Bluetooth (`SUPER+a`), audio
+  (`SUPER+p`), clipboard (`SUPER+v`), emoji and Nerd Font symbols
+  (`SUPER+SHIFT+e`), wallpaper (`SUPER+SHIFT+w`), updates (`SUPER+u`), power
+  (`SUPER+l`) and weather (click it in the bar). They all share one list UI
+  (`Menu.qml`, modelled on fuzzel): type to filter, Enter to pick, Shift+Enter
+  for the secondary action (forget a network or device), Left/Right for
+  volumes. A key opens one with `qs ipc call ui toggle <name>`. Its package is
+  wrapped with every command the QML runs, and the symbol list is built from
+  nixpkgs' Unicode data and a pinned Nerd Fonts `glyphnames.json`. Wi-Fi goes
+  through NetworkManager (with iwd as its backend). `SUPER+SHIFT+b` restarts it.
 
 ## Theming
 
 Colours follow the wallpaper, as on Arch:
 
-1. `change-wallpaper` (`SUPER+SHIFT+w`) picks an image from
+1. The wallpaper menu (`SUPER+SHIFT+w`) picks an image from
    `~/Pictures/walls`, a writable link to `modules/desktop/theming/walls` in
    this repo, so walls added on either side show up in both (Bing image of the
-   day, a random one, or one chosen in yazi).
-2. It points `~/Pictures/wallpaper` at it, restarts the `swaybg` service and
-   runs matugen.
+   day, a random one, or one chosen with a preview).
+2. It points `~/Pictures/wallpaper` at it, Quickshell redraws it, and it runs
+   matugen.
 3. matugen's config is generated in `modules/desktop/theming/theming.nix` from
    `theming/matugen/templates/`. It writes small colour files such as
-   `~/.config/foot/colors.ini` and `~/.config/waybar/colors.css`, then reloads
-   the apps.
+   `~/.config/foot/colors.ini` and `~/.config/quickshell/colors.json`, then
+   reloads the apps (Quickshell watches its file).
 
 The main configs are read-only and only *include* those colour files, which
 Home Manager doesn't manage, so matugen can overwrite them. On activation,
@@ -226,7 +240,7 @@ reboot
 ```
 
 After rebooting, log in on tty1 with daniel's password; Mango starts
-automatically. Connect to Wi-Fi with `iwctl` or `SUPER+w`. Run `nix fmt`
+automatically. Connect to Wi-Fi with `nmtui` or `SUPER+w`. Run `nix fmt`
 before committing the generated hardware config, or the CI formatting check
 fails.
 
@@ -256,8 +270,10 @@ sudo passwd daniel    # if the user didn't exist before
 | Run a package once without installing it | `nix run nixpkgs#<name>` (`nr`) |
 | Format the repo | `nix fmt` |
 
-The waybar updates module lists flake inputs updated on GitHub but not pulled
-yet, and pending Flatpak updates.
+The bar's updates module lists flake inputs updated on GitHub but not pulled
+yet, and pending Flatpak updates. It checks every hour, and also when the
+laptop comes online, when `flake.lock` changes and when the menu opens. The
+weather refreshes on those events (except `flake.lock`) and on each new hour.
 `programs.nh.clean` garbage-collects weekly, keeping the last 14 days and at
 least 5 generations.
 

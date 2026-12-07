@@ -34,7 +34,6 @@ in
       home.activation.seedWallpaper = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         if [ ! -e ${wallpaper} ]; then
           run ln -sfn ${./theming/walls/wallhaven-j5wozy.jpg} ${wallpaper}
-          run systemctl --user restart swaybg || true
         fi
       '';
 
@@ -58,9 +57,6 @@ in
         playerctl
         libnotify
         xdg-utils
-        pulsemixer
-        impala
-        bluetui
         qalculate-gtk
       ];
 
@@ -74,27 +70,12 @@ in
       };
 
       services.cliphist.enable = true;
-      services.polkit-gnome.enable = true;
 
       services.udiskie = {
         enable = true;
         automount = true;
         notify = true;
         tray = "never";
-      };
-
-      systemd.user.services.swaybg = {
-        Unit = {
-          Description = "Wallpaper";
-          PartOf = [ config.wayland.systemd.target ];
-          After = [ config.wayland.systemd.target ];
-          ConditionPathExists = wallpaper;
-        };
-        Service = {
-          ExecStart = "${pkgs.swaybg}/bin/swaybg -m fill -i ${wallpaper}";
-          Restart = "on-failure";
-        };
-        Install.WantedBy = [ config.wayland.systemd.target ];
       };
 
       # Started with SUPER+s, not with the session
