@@ -8,7 +8,7 @@ Panel {
     readonly property var adapter: Bluetooth.defaultAdapter
     property var expanded: null
     property var chosen: null
-    readonly property var devices: Array.from(adapter?.devices.values ?? []).filter(d => d.deviceName || d.paired).sort((a, b) => b.paired - a.paired || b.connected - a.connected || a.name.localeCompare(b.name))
+    readonly property var devices: Array.from(adapter?.devices.values ?? []).sort((a, b) => b.paired - a.paired || b.connected - a.connected || (a.name || a.deviceName || a.address).localeCompare(b.name || b.deviceName || b.address))
     // The selection follows the device, not its row, as the list re-sorts
     readonly property var current: devices.includes(chosen) ? chosen : devices[0] ?? null
 
@@ -141,7 +141,7 @@ Panel {
                 Tile {
                     width: parent.width
                     icon: root.glyph(entry.d)
-                    text: entry.d.name
+                    text: entry.d.name || entry.d.deviceName || entry.d.address
                     detail: root.status(entry.d)
                     active: entry.d.connected
                     selected: entry.d === root.current
