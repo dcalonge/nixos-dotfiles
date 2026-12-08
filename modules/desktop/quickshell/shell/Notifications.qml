@@ -129,7 +129,8 @@ Scope {
                     width: parent.width
                     summary: modelData.summary
                     body: modelData.body
-                    icon: modelData.image || (modelData.appIcon.startsWith("/") ? "file://" + modelData.appIcon : modelData.appIcon.includes("://") ? modelData.appIcon : modelData.appIcon ? Quickshell.iconPath(modelData.appIcon, true) : "")
+                    image: modelData.image
+                    icon: modelData.appIcon.startsWith("/") ? "file://" + modelData.appIcon : modelData.appIcon.includes("://") ? modelData.appIcon : modelData.appIcon ? Quickshell.iconPath(modelData.appIcon, true) : ""
 
                     Timer {
                         running: popup.modelData.urgency !== NotificationUrgency.Critical
@@ -159,6 +160,7 @@ Scope {
         property string summary
         property string body
         property string icon
+        property string image
 
         implicitHeight: content.implicitHeight + 2 * Theme.pad
         color: Theme.bg
@@ -173,7 +175,22 @@ Scope {
             spacing: Theme.pad
 
             Image {
-                visible: !!card.icon
+                id: preview
+
+                visible: !!card.image
+                readonly property real ratio: implicitHeight > 0 ? implicitWidth / implicitHeight : 1
+                width: Math.min(120, 48 * ratio)
+                height: width / ratio
+                source: card.image
+                sourceSize.width: 320
+                sourceSize.height: 96
+                fillMode: Image.PreserveAspectFit
+            }
+
+            Image {
+                id: appIcon
+
+                visible: !!card.icon && !card.image
                 width: 48
                 height: 48
                 source: card.icon
@@ -182,7 +199,7 @@ Scope {
             }
 
             Column {
-                width: parent.width - (card.icon ? 48 + Theme.pad : 0)
+                width: parent.width - (preview.visible ? preview.width + Theme.pad : appIcon.visible ? appIcon.width + Theme.pad : 0)
                 spacing: 4
 
                 Label {

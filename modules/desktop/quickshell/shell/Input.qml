@@ -32,6 +32,7 @@ TextInput {
         x: Theme.pad
         height: parent.height
         text: root.prompt
+        font.pixelSize: root.font.pixelSize
         color: Theme.accent
     }
 
@@ -40,6 +41,7 @@ TextInput {
         height: parent.height
         visible: !root.text
         text: root.placeholder
+        font.pixelSize: root.font.pixelSize
         color: Theme.dim
     }
 }

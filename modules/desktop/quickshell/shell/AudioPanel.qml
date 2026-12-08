@@ -66,7 +66,7 @@ Panel {
         readonly property bool selected: root.current === row
 
         width: parent.width
-        height: 40
+        height: 44
         color: selected ? Theme.sel : "transparent"
 
         Row {
@@ -94,7 +94,7 @@ Panel {
                     text: volume.label
                     elide: Text.ElideRight
                     color: Theme.dim
-                    font.pixelSize: Theme.smallSize
+                    font.pixelSize: Theme.fontSize
                 }
 
                 Slider {
@@ -137,6 +137,7 @@ Panel {
     Label {
         text: "Output"
         color: Theme.dim
+        font.pixelSize: Theme.fontSize + 1
     }
 
     Volume {
@@ -158,6 +159,7 @@ Panel {
         topPadding: Theme.pad / 2
         text: "Input"
         color: Theme.dim
+        font.pixelSize: Theme.fontSize + 1
     }
 
     Volume {
@@ -181,6 +183,7 @@ Panel {
         topPadding: Theme.pad / 2
         text: "Applications"
         color: Theme.dim
+        font.pixelSize: Theme.fontSize + 1
     }
 
     Repeater {

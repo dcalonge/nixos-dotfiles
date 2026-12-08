@@ -116,6 +116,7 @@ Panel {
         topPadding: Theme.pad / 2
         text: "Next 24 hours"
         color: Theme.dim
+        font.pixelSize: Theme.fontSize + 1
     }
 
     // Every third hour, so the day fits without scrolling
@@ -168,6 +169,7 @@ Panel {
         topPadding: Theme.pad / 2
         text: "7 days"
         color: Theme.dim
+        font.pixelSize: Theme.fontSize + 1
     }
 
     Repeater {

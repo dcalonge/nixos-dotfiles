@@ -148,11 +148,6 @@ Panel {
         }
     }
 
-    Label {
-        text: "Power profile" + (PowerProfiles.degradationReason !== PerformanceDegradationReason.None ? " · limited: " + PerformanceDegradationReason.toString(PowerProfiles.degradationReason) : "")
-        color: Theme.dim
-    }
-
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Theme.pad / 2
@@ -174,6 +169,7 @@ Panel {
         topPadding: Theme.pad / 2
         text: "Usage"
         color: Theme.dim
+        font.pixelSize: Theme.fontSize + 1
     }
 
     Meter {

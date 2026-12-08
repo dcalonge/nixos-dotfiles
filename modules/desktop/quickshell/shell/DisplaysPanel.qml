@@ -16,7 +16,7 @@ Panel {
     }
 
     function sameMode(a, b) {
-        return JSON.stringify(a) === JSON.stringify(b);
+        return a.width === b.width && a.height === b.height && a.refresh === b.refresh;
     }
 
     function choose(what) {
