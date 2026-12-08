@@ -1,26 +1,12 @@
-{ config, ... }:
-let
-  inherit (config) username;
-in
 {
   flake.modules.nixos.desktop = {
     security.polkit.enable = true;
-
-    # tty1 asks only for the password; the login shell then starts Umbriel
-    services.getty = {
-      loginOptions = "-- ${username}";
-      extraArgs = [
-        "--skip-login"
-        "--noreset"
-      ];
-    };
   };
 
   flake.modules.homeManager.desktop =
     {
       config,
       flakeDir,
-      lib,
       pkgs,
       ...
     }:
@@ -41,16 +27,9 @@ in
         qalculate-gtk
       ];
 
-      programs.bash = {
-        enable = true;
-        profileExtra = ''
-          # start-umbriel re-runs this login shell once (UMBRIEL_LOGIN_REENTRY)
-          # to load the profile; that pass must not start it again
-          if [ -z "$WAYLAND_DISPLAY" ] && [ -z "$UMBRIEL_LOGIN_REENTRY" ] && [ -n "$XDG_VTNR" ] && [ "$XDG_VTNR" -eq 1 ]; then
-            exec ${lib.getExe' config.programs.umbriel.package "start-umbriel"}
-          fi
-        '';
-      };
+      # start-umbriel loads the login shell's profile, which brings these and
+      # the other Home Manager session variables into the session
+      programs.bash.enable = true;
 
       services.udiskie = {
         enable = true;
