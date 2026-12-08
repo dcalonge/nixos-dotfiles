@@ -18,6 +18,7 @@ Panel {
 
     readonly property var rows: ["output"].concat(shownSinks, ["input"], shownSources, apps)
     property var chosen: "output"
+    property bool usingKeys: false
     readonly property var current: rows.includes(chosen) ? chosen : "output"
 
     function volumeNode(row) {
@@ -41,6 +42,7 @@ Panel {
     Keys.onPressed: event => event.accepted = handleKey(event)
 
     function handleKey(event) {
+        usingKeys = true;
         const [dx, dy] = Theme.direction(event);
         const audio = volumeNode(current)?.audio;
         if (dy)
@@ -67,7 +69,7 @@ Panel {
         property string label
         property var icons: ["󰖁", "󰕾"]
         readonly property var audio: root.volumeNode(row)?.audio ?? null
-        readonly property bool selected: root.current === row
+        readonly property bool selected: root.usingKeys && root.current === row
 
         width: parent.width
         height: 44
@@ -132,7 +134,7 @@ Panel {
         width: parent.width
         text: modelData.description || modelData.name
         active: isDefault
-        selected: root.current === modelData
+        selected: root.usingKeys && root.current === modelData
         onClicked: root.setDefault(modelData)
 
         Label {
