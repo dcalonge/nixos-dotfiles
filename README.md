@@ -39,7 +39,8 @@ modules/
                              shell (fish, /bin/sh), tools (yazi, btop), opencode/,
                              neovim/ (Nixvim modelled on LazyVim; files/ has
                              extra Lua)
-  desktop/                   umbriel, session (tty login, user services), foot,
+  desktop/                   umbriel, greeter (Noctalia Greeter), session (user
+                             services), foot,
                              firefox, brave (Brave Origin), media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
@@ -166,9 +167,14 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   `~/.config/umbriel/config.toml` from `programs.umbriel.settings`. Umbriel
   reports config errors on screen when it loads the file; CI runs
   `umbriel config validate` on both hosts' configs (`modules/checks.nix`).
-- **Login.** tty1 asks only for the password (`services.getty`), then the bash
-  login shell runs `exec start-umbriel`, which imports the login environment
-  into the systemd user manager and starts `umbriel.service`. Its
+- **Login.** [Noctalia Greeter](https://docs.noctalia.dev/greeter/), from
+  nixpkgs' `services.displayManager.noctalia-greeter` module, runs on greetd
+  with daniel preselected, so it asks only for the password. It starts the
+  Umbriel session (`start-umbriel`), which loads the bash login profile (with
+  Home Manager's session variables), imports that environment into the
+  systemd user manager and starts `umbriel.service`. Noctalia copies its
+  wallpaper and colours to the greeter whenever they change, without a
+  password prompt (`passwordlessSyncUsers`). Its
   `umbriel-session.target` (Home Manager's `wayland.systemd.target`) runs
   Noctalia and udiskie as user services, before XDG autostart apps.
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
@@ -277,8 +283,8 @@ nixos-enter --root /mnt -c 'passwd daniel && chown -R daniel:users /home/daniel'
 reboot
 ```
 
-After rebooting, log in on tty1 with daniel's password; Umbriel starts
-automatically. Connect to Wi-Fi with `nmtui` or `SUPER+w`. Run `nix fmt`
+After rebooting, log in from Noctalia Greeter with daniel's password; it
+starts Umbriel. Connect to Wi-Fi with `nmtui` or `SUPER+w`. Run `nix fmt`
 before committing the generated hardware config, or the CI formatting check
 fails.
 
