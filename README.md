@@ -173,8 +173,10 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   Umbriel session (`start-umbriel`), which loads the bash login profile (with
   Home Manager's session variables), imports that environment into the
   systemd user manager and starts `umbriel.service`. Noctalia copies its
-  wallpaper and colours to the greeter whenever they change, without a
-  password prompt (`passwordlessSyncUsers`). Its
+  wallpaper, colours, font and monitor layout to the greeter at every login
+  (a `started` hook running `noctalia msg greeter-sync`) and whenever they
+  change (`auto_sync`), without a password prompt (`passwordlessSyncUsers`).
+  Its
   `umbriel-session.target` (Home Manager's `wayland.systemd.target`) runs
   Noctalia and udiskie as user services, before XDG autostart apps.
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with

@@ -26,7 +26,16 @@ in
       };
     };
 
-  flake.modules.homeManager.desktop = {
-    programs.noctalia.settings.shell.greeter_sync.auto_sync = true;
-  };
+  flake.modules.homeManager.desktop =
+    { config, lib, ... }:
+    {
+      programs.noctalia.settings = {
+        # Sync the wallpaper, colours, font and monitor layout to the greeter
+        # whenever they change in the session
+        shell.greeter_sync.auto_sync = true;
+        # and once at every login, since auto-sync only reacts to changes: a
+        # fresh install or a wallpaper changed in Nix wouldn't reach it otherwise
+        hooks.started = "${lib.getExe config.programs.noctalia.package} msg greeter-sync";
+      };
+    };
 }
