@@ -39,8 +39,7 @@ modules/
                              shell (fish, /bin/sh), tools (yazi, btop), opencode/,
                              neovim/ (Nixvim modelled on LazyVim; files/ has the
                              colorscheme and its reload hook)
-  desktop/                   mango, session (tty login, user services), lock
-                             (gtklock + swayidle), foot,
+  desktop/                   mango, session (tty login, user services), foot,
                              firefox, brave (Brave Origin), media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
@@ -163,7 +162,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   so an invalid key fails the build.
 - **Login.** tty1 asks only for the password (`services.getty`), then the bash
   login shell runs `exec mango`. Mango starts `mango-session.target`, which
-  runs quickshell (which is also the polkit agent), cliphist, swayidle and
+  runs quickshell (which is also the polkit agent and the lock screen), cliphist and
   udiskie as user services. wlsunset is one too but only starts on demand
   (`SUPER+s`).
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
@@ -172,8 +171,9 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   Keybindings call them by store path; Quickshell finds them on its `PATH`.
 - **Quickshell is the whole desktop.** `modules/desktop/quickshell/` draws the
   bar (with hover tooltips; workspaces come from the ext-workspace protocol, so
-  any compositor that implements it works, not only Mango), the wallpaper, notifications and OSD, and the
-  polkit password prompt. Panels drop down under the bar: Wi-Fi (`SUPER+w`),
+  any compositor that implements it works, not only Mango), the wallpaper,
+  notifications and OSD, the lock screen (it holds suspend until the screen is
+  locked, as swayidle did) and the polkit password prompt. Panels drop down under the bar: Wi-Fi (`SUPER+w`),
   Bluetooth (`SUPER+a`), audio with per-app volumes (`SUPER+p`), power
   (`SUPER+l`), updates (`SUPER+u`), wallpaper thumbnails (`SUPER+SHIFT+w`),
   displays (`SUPER+r`), weather (click it in the bar) and system (click the
@@ -195,9 +195,10 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   survives restarts; it also saves, applies and deletes layout profiles (`p`),
   kept in Quickshell's state directory. It also sets the
   built-in screen's brightness, and clicking the brightness icon opens it.
-  Bar tooltips hide while a panel is open. Quickshell's package is
-  wrapped with every command the QML runs, and the symbol list is built from
-  nixpkgs' Unicode data and a pinned Nerd Fonts `glyphnames.json`. Wi-Fi goes
+  Bar tooltips hide while a panel is open. Quickshell runs unwrapped from the
+  Home Manager module and finds its commands on the user profile's `PATH`; the
+  symbol picker downloads Unicode's emoji list and a pinned Nerd Fonts
+  `glyphnames.json` into Quickshell's cache on first use. Wi-Fi goes
   through NetworkManager, which passes DHCP's DNS servers to systemd-resolved
   (`base/networking.nix`; `nmcli` and `nmtui` work too). `SUPER+SHIFT+b`
   restarts Quickshell.

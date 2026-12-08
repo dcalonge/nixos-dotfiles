@@ -7,6 +7,34 @@ Singleton {
     id: root
 
     property string open: ""
+    property bool locked: false
+    readonly property var power: [
+        {
+            icon: "󰌾",
+            text: "Lock",
+            command: []
+        },
+        {
+            icon: "󰍃",
+            text: "Log out",
+            command: ["loginctl", "terminate-user", ""]
+        },
+        {
+            icon: "󰒲",
+            text: "Suspend",
+            command: ["systemctl", "suspend"]
+        },
+        {
+            icon: "󰜉",
+            text: "Reboot",
+            command: ["systemctl", "reboot"]
+        },
+        {
+            icon: "󰐥",
+            text: "Power off",
+            command: ["systemctl", "poweroff"]
+        }
+    ]
     readonly property var polkitFlow: polkit.flow
 
     function toggle(name) {
@@ -15,6 +43,16 @@ Singleton {
 
     function close() {
         open = "";
+    }
+
+    onLockedChanged: if (locked)
+        close()
+
+    function run(option) {
+        if (option.command.length)
+            launch(option.command);
+        else
+            locked = true;
     }
 
     // Own systemd scope, so restarting Quickshell doesn't kill what it started
