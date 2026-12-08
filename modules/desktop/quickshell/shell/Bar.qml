@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
@@ -8,6 +10,8 @@ import Quickshell.Services.UPower
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.WindowManager
+import qs.services
+import qs.widgets
 
 PanelWindow {
     id: bar
@@ -56,6 +60,11 @@ PanelWindow {
         id: hover
         onHoveredChanged: if (!hovered && !trayMenu.visible)
             bar.trayOpen = false
+    }
+
+    IdleInhibitor {
+        window: bar
+        enabled: Ui.awake
     }
 
     TrayMenu {
@@ -226,9 +235,15 @@ PanelWindow {
         }
 
         Button {
+            text: Ui.awake ? "󰅶" : "󰛊"
+            tip: Ui.awake ? "Keeping awake" : "Keep awake"
+            onClicked: Ui.awake = !Ui.awake
+        }
+
+        Button {
             readonly property var audio: bar.sink?.audio ?? null
 
-            text: (bar.source?.audio && !bar.source.audio.muted ? "󰍬  " : "") + (!audio || audio.muted ? "󰖁" : Theme.level(["󰕿", "󰖀", "󰕾"], audio.volume))
+            text: (bar.source?.audio && !bar.source.audio.muted ? "󰍬  " : "") + Theme.volumeIcon(audio)
             tip: audio ? "Volume: " + Math.round(audio.volume * 100) + "%" + (audio.muted ? " (muted)" : "") : ""
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
@@ -240,7 +255,7 @@ PanelWindow {
         }
 
         Button {
-            text: Brightness.available ? Theme.level(["󰃞", "󰃝", "󰃟", "󰃠"], Brightness.percent / 100) : "󰍹"
+            text: Brightness.available ? Theme.brightnessIcon(Brightness.percent) : "󰍹"
             tip: Brightness.available ? "Brightness: " + Brightness.percent + "%" : "Displays"
             onClicked: Ui.toggle("displays")
             onScrolled: step => Brightness.change(step)

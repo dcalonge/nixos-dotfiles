@@ -1,105 +1,19 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
+import qs.services
+import qs.widgets
 
-// "osd" notifications from the volume, brightness, mic, caps lock and layout
-// scripts: an icon as summary, then a level (value hint) or a short text.
 Scope {
-    id: root
-
-    property var osd: null
-
     NotificationServer {
         id: server
         bodyMarkupSupported: true
         imageSupported: true
         actionsSupported: true
-        onNotification: n => {
-            if (n.hints.category === "osd") {
-                root.osd = {
-                    summary: n.summary,
-                    body: n.body,
-                    value: n.hints.value ?? -1
-                };
-                osdTimer.restart();
-            } else {
-                n.tracked = true;
-            }
-        }
-    }
-
-    Timer {
-        id: osdTimer
-        interval: 1000
-        onTriggered: root.osd = null
-    }
-
-    PanelWindow {
-        visible: root.osd !== null
-        anchors.bottom: true
-        margins.bottom: 80
-        exclusiveZone: 0
-        implicitWidth: 300
-        implicitHeight: 48
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "qs-osd"
-
-        Rectangle {
-            anchors.fill: parent
-            color: Theme.bg
-            border.color: Theme.accent
-            border.width: Theme.border
-
-            Row {
-                readonly property real value: root.osd?.value ?? -1
-
-                anchors {
-                    fill: parent
-                    leftMargin: Theme.pad
-                    rightMargin: Theme.pad
-                }
-                spacing: Theme.pad
-
-                Label {
-                    width: 28
-                    height: parent.height
-                    horizontalAlignment: Text.AlignHCenter
-                    text: root.osd?.summary ?? ""
-                    font.pixelSize: 22
-                    color: Theme.accent
-                }
-
-                Rectangle {
-                    visible: parent.value >= 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 28 - 44 - 2 * parent.spacing
-                    height: 4
-                    color: Theme.sel
-
-                    Rectangle {
-                        width: parent.width * Math.min(parent.parent.value / 100, 1)
-                        height: parent.height
-                        color: Theme.accent
-                    }
-                }
-
-                Label {
-                    visible: parent.value >= 0
-                    width: 44
-                    height: parent.height
-                    horizontalAlignment: Text.AlignRight
-                    text: Math.round(parent.value) + "%"
-                }
-
-                Label {
-                    visible: parent.value < 0
-                    height: parent.height
-                    text: root.osd?.body ?? ""
-                }
-            }
-        }
+        onNotification: n => n.tracked = true
     }
 
     PanelWindow {
@@ -130,7 +44,7 @@ Scope {
                     summary: modelData.summary
                     body: modelData.body
                     image: modelData.image
-                    icon: modelData.appIcon.startsWith("/") ? "file://" + modelData.appIcon : modelData.appIcon.includes("://") ? modelData.appIcon : modelData.appIcon ? Quickshell.iconPath(modelData.appIcon, true) : ""
+                    icon: Theme.iconPath(modelData.appIcon)
 
                     Timer {
                         running: popup.modelData.urgency !== NotificationUrgency.Critical

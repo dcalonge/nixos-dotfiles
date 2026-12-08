@@ -1,3 +1,4 @@
+# shellcheck disable=SC2016
 exec foot -a foot-floating -e bash -c '
   dir=$1
   before=$(git -C "$dir" rev-parse HEAD)

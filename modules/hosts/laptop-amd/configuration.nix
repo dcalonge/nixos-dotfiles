@@ -16,20 +16,7 @@ in
 
     networking.hostName = "laptop-amd";
 
-    swapDevices = [
-      {
-        device = "/var/lib/swapfile";
-        size = 8 * 1024;
-        priority = 10;
-      }
-    ];
-
-    zramSwap = {
-      enable = true;
-      algorithm = "zstd";
-      memoryPercent = 50;
-      priority = 100;
-    };
+    zramSwap.memoryPercent = 50;
 
     hardware.cpu.amd.updateMicrocode = true;
 

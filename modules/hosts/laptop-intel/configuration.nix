@@ -18,20 +18,7 @@ in
 
       networking.hostName = "laptop-intel";
 
-      swapDevices = [
-        {
-          device = "/var/lib/swapfile";
-          size = 8 * 1024;
-          priority = 10;
-        }
-      ];
-
-      zramSwap = {
-        enable = true;
-        algorithm = "zstd";
-        memoryPercent = 100;
-        priority = 100;
-      };
+      zramSwap.memoryPercent = 100;
 
       hardware.cpu.intel.updateMicrocode = true;
 
