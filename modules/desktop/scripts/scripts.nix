@@ -15,11 +15,6 @@ let
     in
     {
       dotfiles-scripts = with final; {
-        brave-theme = script "brave-theme" [
-          imagemagick
-          jq
-          coreutils
-        ];
         screenshot = script "screenshot" [
           grim
           slurp

@@ -40,7 +40,7 @@ modules/
                              neovim/ (Nixvim modelled on LazyVim; files/ has the
                              colorscheme and its reload hook)
   desktop/                   mango, session (tty login, user services), foot,
-                             firefox, brave (Brave Origin), media (zathura, mpv,
+                             firefox, media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
                              theming/ (GTK, Qt, cursor, matugen templates/),
@@ -151,13 +151,6 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   moves every input to its latest. Firefox gets
   [Betterfox](https://github.com/yokoffing/Betterfox)'s `user.js` from a
   non-flake input and its extensions through the policy
-  (`policies.ExtensionSettings`). Brave Origin gets its extensions from Home
-  Manager (`programs.brave-origin.extensions`) and its settings from Chromium
-  policies (`programs.chromium.extraOpts`, also read by Brave); its theme
-  is an unpacked theme extension that matugen writes to
-  `~/.config/BraveSoftware/matugen-theme` and Brave loads with
-  `--load-extension` on every start; matugen's hook (`brave-theme`) adds solid
-  frame, toolbar and new tab images and drops Brave's cached theme. Mango is `pkgs.mango`; the `mango` flake
   input is only used for its Home Manager module, which writes
   `~/.config/mango/config.conf` and checks it with `mango -p` at build time,
   so an invalid key fails the build.
