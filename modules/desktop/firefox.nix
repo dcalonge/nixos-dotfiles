@@ -38,7 +38,7 @@
         profiles.daniel = {
           id = 0;
           isDefault = true;
-          extraConfig = builtins.readFile "${inputs.betterfox}/user.js";
+          extraConfig = builtins.readFile "${inputs.betterfox}/Fastfox.js";
 
           settings = {
             "browser.startup.page" = 3;

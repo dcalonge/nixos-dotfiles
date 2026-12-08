@@ -56,11 +56,6 @@
           output = "${config.xdg.cacheHome}/wal/colors.json";
           hook = "pywalfox update || true";
         };
-        brave = {
-          input = "brave-theme.json";
-          output = "${cfgHome}/BraveSoftware/matugen-theme/manifest.json";
-          hook = "brave-theme ${cfgHome}/BraveSoftware/matugen-theme";
-        };
         mango = {
           input = "mango.conf";
           output = "${cfgHome}/mango/colors.conf";
