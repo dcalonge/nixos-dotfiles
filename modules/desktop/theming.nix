@@ -19,24 +19,30 @@
       # github.com/noctalia-dev/community-templates. The app configs here are
       # read-only and already include those files, so each template's hook
       # finds its include in place and only reloads the app.
-      programs.noctalia.settings.theme.templates = {
-        enable_builtin_templates = true;
-        builtin_ids = [
-          "foot"
-          "gtk3"
-          "gtk4"
-          "qt"
-          "btop"
-          "mango"
-        ];
+      programs.noctalia = {
+        settings.theme.templates = {
+          enable_builtin_templates = true;
+          builtin_ids = [
+            "foot"
+            "gtk3"
+            "gtk4"
+            "qt"
+            "btop"
+            "mango"
+          ];
 
-        enable_community_templates = true;
-        community_ids = [
-          "pywalfox"
-          "neovim"
-          "yazi"
-          "zathura"
-        ];
+          enable_community_templates = true;
+          community_ids = [
+            "pywalfox"
+            "brave-origin"
+            "neovim"
+            "yazi"
+            "zathura"
+          ];
+        };
+
+        # The brave-origin hook draws the theme's images with Pillow
+        extraPackages = [ (pkgs.python3.withPackages (ps: [ ps.pillow ])) ];
       };
 
       gtk = {

@@ -40,7 +40,7 @@ modules/
                              neovim/ (Nixvim modelled on LazyVim; files/ has
                              extra Lua)
   desktop/                   mango, session (tty login, user services), foot,
-                             firefox, media (zathura, mpv,
+                             firefox, brave (Brave Origin), media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
                              theming (GTK, Qt, cursor, Noctalia app templates),
@@ -153,7 +153,12 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   moves every input to its latest. Firefox gets
   [Betterfox](https://github.com/yokoffing/Betterfox)'s `user.js` from a
   non-flake input and its extensions through the policy
-  (`policies.ExtensionSettings`). Mango is `pkgs.mango`; the `mango` flake
+  (`policies.ExtensionSettings`). Brave Origin gets its extensions from Home
+  Manager (`programs.brave-origin.extensions`) and its settings from Chromium
+  policies (`programs.chromium.extraOpts`, also read by Brave); its theme is an
+  unpacked theme extension that Noctalia's brave-origin template writes to
+  `~/.local/share/noctalia/brave-origin-theme` and Brave loads with
+  `--load-extension` on every start. Mango is `pkgs.mango`; the `mango` flake
   input is only used for its Home Manager module, which writes
   `~/.config/mango/config.conf` and checks it with `mango -p` at build time,
   so an invalid key fails the build.
@@ -209,14 +214,16 @@ Noctalia themes everything; colours follow the wallpaper
    Qt through qt5ct/qt6ct, btop, Mango) and
    [community ones](https://github.com/noctalia-dev/community-templates),
    which it downloads on first use (Pywalfox for Firefox, with Noctalia as
-   its native host; Neovim, through base16-nvim; yazi; zathura).
+   its native host; Brave Origin; Neovim, through base16-nvim; yazi;
+   zathura).
 
 The app configs are read-only and only *include* the generated files, which
 Home Manager doesn't manage, so Noctalia can rewrite them. Each template's
 hook adds that include itself on a normal system; here it's already in the
 Nix config (for example `source=` in Mango's config, or the `matugen` module
 loaded from Neovim's `init.lua`), so the hooks leave the configs alone and
-only reload the apps.
+only reload the apps. Programs the hooks need go in
+`programs.noctalia.extraPackages`.
 
 To theme another app: add its built-in or community template ID
 (`noctalia theme --list-templates`, or Settings → Templates), read the
