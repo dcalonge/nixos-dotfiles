@@ -6,6 +6,10 @@ Menu {
     id: root
 
     placeholder: "copy symbol"
+    width: 420
+    fontSize: 15
+    rowHeight: 40
+    iconSize: 20
 
     // Built by quickshell.nix: "<symbol> <name>" per line
     FileView {
