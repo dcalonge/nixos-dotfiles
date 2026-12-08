@@ -52,10 +52,6 @@
           input = "zathurarc";
           output = "${cfgHome}/zathura/matugen-colors";
         };
-        gtklock = {
-          input = "gtklock.css";
-          output = "${cfgHome}/gtklock/style.css";
-        };
         pywalfox = {
           input = "pywalfox-colors.json";
           output = "${config.xdg.cacheHome}/wal/colors.json";

@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// ~/Pictures/wallpaper is also what gtklock shows.
 Singleton {
     id: root
 

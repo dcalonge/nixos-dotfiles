@@ -51,8 +51,13 @@ Panel {
     icon: "󰍛"
     title: "System"
     width: 420
-    keys: [["←→ / h l", "power profile"], ["p", "show / hide processes"], ["s", "sort processes by CPU / RAM"]]
+    keys: [["←→ / h l", "power profile"], ["p", "show / hide processes"], ["s", "sort processes by CPU / RAM"], ["o", "session (lock, log out, power off…)"]]
     Keys.onPressed: event => event.accepted = handleKey(event)
+    actions: Action {
+        flat: true
+        text: "󰐥"
+        onClicked: Ui.toggle("power")
+    }
 
     function handleKey(event) {
         const [dx] = Theme.direction(event);
@@ -62,6 +67,8 @@ Panel {
             showProcesses = !showProcesses;
         else if (event.key === Qt.Key_S)
             byMemory = !byMemory;
+        else if (event.key === Qt.Key_O)
+            Ui.toggle("power");
         else
             return false;
         return true;

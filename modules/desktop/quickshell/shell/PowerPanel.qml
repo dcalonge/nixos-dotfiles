@@ -4,37 +4,11 @@ Panel {
     id: root
 
     property int selected: 0
-    readonly property var options: [
-        {
-            icon: "󰌾",
-            text: "Lock",
-            command: ["gtklock", "-d"]
-        },
-        {
-            icon: "󰍃",
-            text: "Log out",
-            command: ["loginctl", "terminate-user", ""]
-        },
-        {
-            icon: "󰒲",
-            text: "Suspend",
-            command: ["systemctl", "suspend"]
-        },
-        {
-            icon: "󰜉",
-            text: "Reboot",
-            command: ["systemctl", "reboot"]
-        },
-        {
-            icon: "󰐥",
-            text: "Power off",
-            command: ["systemctl", "poweroff"]
-        }
-    ]
+    readonly property var options: Ui.power
 
     function run(index) {
         Ui.close();
-        Ui.launch(options[index].command);
+        Ui.run(options[index]);
     }
 
     icon: "󰐥"

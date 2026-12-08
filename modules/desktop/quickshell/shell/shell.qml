@@ -61,6 +61,8 @@ ShellRoot {
 
     Notifications {}
 
+    Lock {}
+
     Timer {
         id: collect
         interval: 1000

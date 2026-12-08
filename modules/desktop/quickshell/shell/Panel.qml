@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 
 // `?` swaps the body for the `keys` list; any key brings it back.
 Column {
@@ -60,30 +61,38 @@ Column {
         spacing: Theme.pad / 2
     }
 
-    Grid {
-        id: help
+    Item {
         visible: root.helping
-        x: Theme.pad
-        topPadding: Theme.pad
-        bottomPadding: Theme.pad
-        columns: 2
-        columnSpacing: Theme.pad
-        rowSpacing: 4
-        Keys.onPressed: event => {
-            root.toggleHelp();
-            event.accepted = true;
-        }
+        width: parent.width
+        implicitHeight: help.implicitHeight + 2 * Theme.pad
 
-        Repeater {
-            // Qt's JavaScript has no Array.flat
-            model: [].concat(...root.keys, ["?", "these keys"], ["Esc", "close"])
+        GridLayout {
+            id: help
+            x: Theme.pad
+            y: Theme.pad
+            width: parent.width - 2 * Theme.pad
+            columns: 2
+            columnSpacing: Theme.pad
+            rowSpacing: 4
+            Keys.onPressed: event => {
+                root.toggleHelp();
+                event.accepted = true;
+            }
 
-            Label {
-                required property string modelData
-                required property int index
+            Repeater {
+                // Qt's JavaScript has no Array.flat
+                model: [].concat(...root.keys, ["?", "these keys"], ["Esc", "close"])
 
-                text: modelData
-                color: index % 2 ? Theme.fg : Theme.accent
+                Label {
+                    required property string modelData
+                    required property int index
+
+                    Layout.fillWidth: index % 2 === 1
+                    Layout.alignment: Qt.AlignTop
+                    text: modelData
+                    wrapMode: Text.Wrap
+                    color: index % 2 ? Theme.fg : Theme.accent
+                }
             }
         }
     }
