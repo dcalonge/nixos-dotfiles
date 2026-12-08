@@ -5,6 +5,7 @@
     {
       config,
       flakeDir,
+      lib,
       pkgs,
       ...
     }:
@@ -15,7 +16,19 @@
         systemd.enable = true;
       };
 
-      home.packages = [ pkgs.glib ];
+      home.packages = [
+        pkgs.wlopm
+        pkgs.qrencode
+        pkgs.wlsunset
+      ];
+
+      xdg.desktopEntries.quickshell-settings = {
+        name = "Settings";
+        genericName = "System settings";
+        exec = "${lib.getExe' config.programs.quickshell.package "qs"} ipc call settings open";
+        icon = "preferences-system";
+        categories = [ "Settings" ];
+      };
 
       systemd.user.services.quickshell = {
         Unit = {

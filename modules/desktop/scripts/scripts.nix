@@ -5,14 +5,13 @@ let
   overlay =
     final: _prev:
     let
-      scriptExcluding =
-        excludeShellChecks: name: runtimeInputs:
+      script =
+        name: runtimeInputs:
         final.writeShellApplication {
-          inherit name runtimeInputs excludeShellChecks;
+          inherit name runtimeInputs;
           text = builtins.replaceStrings [ "@flakeDir@" ] [ flakeDir ] (builtins.readFile ./${name}.sh);
           bashOptions = [ ];
         };
-      script = scriptExcluding [ ];
     in
     {
       dotfiles-scripts = with final; {
@@ -21,36 +20,6 @@ let
           jq
           coreutils
         ];
-        caps-lock = script "caps-lock" [
-          libnotify
-          gnugrep
-          coreutils
-        ];
-        change-brightness = script "change-brightness" [
-          brightnessctl
-          libnotify
-        ];
-        change-volume = script "change-volume" [
-          wireplumber
-          libnotify
-          gawk
-        ];
-        keyboard-backlight = script "keyboard-backlight" [
-          brightnessctl
-          libnotify
-          coreutils
-        ];
-        kb-layout = script "kb-layout" [
-          mango
-          jq
-          libnotify
-          coreutils
-        ];
-        mute-mic = script "mute-mic" [
-          wireplumber
-          libnotify
-          gnugrep
-        ];
         screenshot = script "screenshot" [
           grim
           slurp
@@ -58,8 +27,7 @@ let
           libnotify
           coreutils
         ];
-        toggle-wlsunset = script "toggle-wlsunset" [ systemd ];
-        updater = scriptExcluding [ "SC2016" ] "updater" [
+        updater = script "updater" [
           foot
           git
           nh

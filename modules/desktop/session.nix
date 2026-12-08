@@ -50,12 +50,9 @@ in
       home.packages = with pkgs; [
         wl-clipboard
         wlr-randr
-        wdisplays
         grim
         slurp
         brightnessctl
-        playerctl
-        libnotify
         xdg-utils
         qalculate-gtk
       ];
@@ -77,13 +74,5 @@ in
         notify = true;
         tray = "never";
       };
-
-      # Started with SUPER+s, not with the session
-      services.wlsunset = {
-        enable = true;
-        latitude = 40.4165;
-        longitude = -3.70256;
-      };
-      systemd.user.services.wlsunset.Install.WantedBy = lib.mkForce [ ];
     };
 }

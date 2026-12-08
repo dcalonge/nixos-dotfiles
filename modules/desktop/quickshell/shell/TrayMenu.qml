@@ -1,5 +1,9 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
+import qs.services
+import qs.widgets
 
 PopupWindow {
     id: root

@@ -1,15 +1,38 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import Quickshell.Services.UPower
 import Quickshell.Wayland
+import qs.services
+import qs.widgets
 
 Scope {
     id: root
 
+    property bool locked
     property bool sleeping
+    property var afterLock: []
     property string password
+    readonly property bool onBattery: UPower.displayDevice.state === UPowerDeviceState.Discharging
+    readonly property var prefs: Preferences.data
+    readonly property int lockAfter: onBattery ? prefs.batteryLock : prefs.acLock
+    readonly property int screenAfter: onBattery ? prefs.batteryScreen : prefs.acScreen
+    readonly property int suspendAfter: onBattery ? prefs.batterySuspend : prefs.acSuspend
     property string error
+
+    function lock(then) {
+        if (session.secure) {
+            if (then.length)
+                Ui.launch(then);
+            return;
+        }
+        if (then.length)
+            afterLock = then;
+        locked = true;
+    }
 
     function unlock() {
         if (!password || pam.active)
@@ -18,9 +41,25 @@ Scope {
         pam.start();
     }
 
+    onLockedChanged: {
+        lockedFile.setText(locked ? "1" : "0");
+        if (locked)
+            Ui.close();
+        else
+            afterLock = [];
+    }
+
+    Connections {
+        target: Ui
+
+        function onLockRequested(then) {
+            root.lock(then);
+        }
+    }
+
     SystemClock {
         id: clock
-        enabled: lock.locked
+        enabled: root.locked
         precision: SystemClock.Minutes
     }
 
@@ -31,37 +70,78 @@ Scope {
             respond(root.password)
         onCompleted: result => {
             if (result === PamResult.Success)
-                Ui.locked = false;
+                root.locked = false;
             else
                 root.error = "Wrong password";
             root.password = "";
         }
     }
 
+    IpcHandler {
+        target: "lock"
+
+        function lock(): void {
+            root.lock([]);
+        }
+
+        function suspend(): void {
+            root.lock(["systemctl", "suspend"]);
+        }
+    }
+
+    FileView {
+        id: lockedFile
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/quickshell-locked"
+        printErrors: false
+        onLoaded: if (text().trim() === "1")
+            root.lock([])
+    }
+
     Process {
-        command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1", "--object-path", "/org/freedesktop/login1"]
+        command: ["stdbuf", "-oL", "busctl", "--system", "wait", "--json=short", "--limit-messages=infinity", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "PrepareForSleep"]
         running: true
         stdout: SplitParser {
             onRead: line => {
-                if (line.includes("PrepareForSleep (true")) {
-                    root.sleeping = true;
-                    Ui.locked = true;
-                } else if (line.includes("PrepareForSleep (false")) {
-                    root.sleeping = false;
-                }
+                root.sleeping = JSON.parse(line).data[0];
+                if (root.sleeping)
+                    root.lock([]);
             }
         }
     }
 
     Process {
         command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Quickshell", "--why=Lock the screen", "cat"]
-        running: !(root.sleeping && lock.secure)
+        running: !(root.sleeping && session.secure)
         stdinEnabled: true
     }
 
+    IdleMonitor {
+        enabled: root.lockAfter > 0
+        timeout: root.lockAfter * 60
+        onIsIdleChanged: if (isIdle)
+            root.lock([])
+    }
+
+    IdleMonitor {
+        enabled: root.locked || root.screenAfter > 0
+        timeout: root.locked ? 60 : root.screenAfter * 60
+        onIsIdleChanged: Quickshell.execDetached(["wlopm", isIdle ? "--off" : "--on", "*"])
+    }
+
+    IdleMonitor {
+        enabled: root.suspendAfter > 0
+        timeout: root.suspendAfter * 60
+        onIsIdleChanged: if (isIdle)
+            root.lock(["systemctl", "suspend"])
+    }
+
     WlSessionLock {
-        id: lock
-        locked: Ui.locked
+        id: session
+        locked: root.locked
+        onSecureChanged: if (secure && root.afterLock.length) {
+            Ui.launch(root.afterLock);
+            root.afterLock = [];
+        }
 
         WlSessionLockSurface {
             id: surface

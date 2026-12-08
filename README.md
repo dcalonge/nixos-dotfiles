@@ -43,9 +43,10 @@ modules/
                              firefox, brave (Brave Origin), media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
-                             theming/ (GTK, Qt, cursor, matugen templates/ and
-                             defaults/), scripts/ (pkgs.dotfiles-scripts overlay),
-                             quickshell/ (the desktop shell; QML in shell/)
+                             theming/ (GTK, Qt, cursor, matugen templates/),
+                             scripts/ (pkgs.dotfiles-scripts overlay),
+                             quickshell/ (the desktop shell; QML in shell/: services/,
+                             widgets/, panels/, settings/)
   hosts/
     laptop-amd/              AMD CPU/GPU: microcode, early amdgpu, radeonsi VA-API
     laptop-intel/            Intel 7th gen: microcode, iHD VA-API, thermald
@@ -163,8 +164,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
 - **Login.** tty1 asks only for the password (`services.getty`), then the bash
   login shell runs `exec mango`. Mango starts `mango-session.target`, which
   runs quickshell (which is also the polkit agent and the lock screen), cliphist and
-  udiskie as user services. wlsunset is one too but only starts on demand
-  (`SUPER+s`).
+  udiskie as user services.
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
   `writeShellApplication`, which puts its dependencies on `PATH` and runs
   shellcheck at build time. `@flakeDir@` is replaced with the repo path.
@@ -172,8 +172,11 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
 - **Quickshell is the whole desktop.** `modules/desktop/quickshell/` draws the
   bar (with hover tooltips; workspaces come from the ext-workspace protocol, so
   any compositor that implements it works, not only Mango), the wallpaper,
-  notifications and OSD, the lock screen (it holds suspend until the screen is
-  locked, as swayidle did) and the polkit password prompt. Panels drop down under the bar: Wi-Fi (`SUPER+w`),
+  notifications and OSD, the lock screen (`SUPER+CTRL+l`; every suspend locks
+  first, through logind's `PrepareForSleep` signal and a delay inhibitor; idle
+  lock, screen-off and suspend times are set in the settings window; the bar's
+  coffee icon keeps the session awake) and the
+  polkit password prompt. Panels drop down under the bar: Wi-Fi (`SUPER+w`),
   Bluetooth (`SUPER+a`), audio with per-app volumes (`SUPER+p`), power
   (`SUPER+l`), updates (`SUPER+u`), wallpaper thumbnails (`SUPER+SHIFT+w`),
   displays (`SUPER+r`), weather (click it in the bar) and system (click the
@@ -185,16 +188,30 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   clipboard (`SUPER+v`) and emoji and Nerd Font symbols (`SUPER+SHIFT+e`).
   Apps it starts get their own systemd scope, so restarting Quickshell doesn't
   close them. A key opens a panel or picker with
-  `qs ipc call ui toggle <name>`. In `shell/`, each popup is one file listed
-  in `shell.qml`'s `popups` table and built from the shared pieces (`Panel`,
-  `Tile`, `Action`, `Toggle`, `Slider`, `Input`; looks in `Theme.qml`); the
-  data behind them lives in singletons (`Weather`, `Updates`, `Displays`,
-  `Wallpaper`, `Brightness`, `Ui`). The displays panel edits the layout
+  `qs ipc call ui toggle <name>`; volume, mic, brightness, keyboard backlight,
+  Caps Lock, layout and media keys call `qs ipc call keys …` (`Hotkeys.qml`,
+  media through MPRIS), which shows the OSD. In `shell/`, each popup is one file in `panels/` listed
+  in `shell.qml`'s `popups` table and built from the shared pieces in `widgets/` (`Panel`,
+  `Tile`, `Action`, `Toggle`, `Slider`, `Input`; looks in `services/Theme.qml`); the
+  data behind them lives in singletons in `services/` (`Weather`, `Updates`, `Displays`,
+  `Wallpaper`, `Brightness`, `Preferences`, `Ui`). The displays panel edits the layout
   (drag monitors, mode, scale, rotation), applies it with `wlr-randr` and
   writes it as Mango monitor rules to `~/.config/mango/monitors.conf`, so it
   survives restarts; it also saves, applies and deletes layout profiles (`p`),
   kept in Quickshell's state directory. It also sets the
-  built-in screen's brightness, and clicking the brightness icon opens it.
+  built-in screen's brightness and the night light (Quickshell runs `wlsunset`
+  from sunset to sunrise at the weather location, or at set times; `n` or
+  `SUPER+s` toggles it), and clicking the brightness icon opens it.
+  A full settings window (`SettingsWindow.qml`; the "Settings" launcher entry,
+  `SUPER+i` or `qs ipc call settings open`) has pages for Wi-Fi (plus
+  connection details and saved networks: auto-connect, forget, and the
+  password with a QR code after a polkit prompt), Bluetooth, audio, displays,
+  power (battery, power mode, and lock / screen-off / suspend idle timeouts,
+  separate on battery) and theme. Preferences live in Quickshell's state
+  directory. Themes are matugen-generated from the wallpaper or one of the
+  exact palettes in `theming/_palettes.nix`, which `_matugen-themes.nix` maps
+  onto the Material roles the templates use; `matugen json` renders them
+  through the same templates.
   Bar tooltips hide while a panel is open. Quickshell runs unwrapped from the
   Home Manager module and finds its commands on the user profile's `PATH`; the
   symbol picker downloads Unicode's emoji list and a pinned Nerd Fonts
@@ -220,10 +237,10 @@ Colours follow the wallpaper, as on Arch:
 
 The main configs are read-only and only *include* those colour files, which
 Home Manager doesn't manage, so matugen can overwrite them. On activation,
-missing colour files are copied from `theming/matugen/defaults/`, so a fresh
-install starts with a valid theme.
+missing colour files are seeded from a build-time matugen run on the default
+wallpaper, so a fresh install starts with a valid theme.
 
-To theme another app: add a template and a default file, add an entry to
+To theme another app: add a template, add an entry to
 `matugenTargets` in `theming/theming.nix`, and include the output file from
 that app's config.
 

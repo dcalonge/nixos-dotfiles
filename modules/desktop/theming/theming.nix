@@ -13,7 +13,6 @@
     let
       cfgHome = config.xdg.configHome;
       templates = ./matugen/templates;
-      defaults = ./matugen/defaults;
 
       matugenTargets = {
         # Quickshell watches this file and recolours itself
@@ -69,21 +68,36 @@
         };
       };
 
-      matugenConfig = (pkgs.formats.toml { }).generate "matugen-config.toml" {
-        config = {
-          source_color_index = 0;
+      matugenToml =
+        name: output: hooks:
+        (pkgs.formats.toml { }).generate name {
+          config = {
+            source_color_index = 0;
+          };
+          templates = lib.mapAttrs (
+            _: t:
+            {
+              mode = "Dark";
+              input_path = "${templates}/${t.input}";
+              output_path = output t;
+            }
+            // lib.optionalAttrs (hooks && t ? hook) { post_hook = t.hook; }
+          ) matugenTargets;
         };
-        templates = lib.mapAttrs (
-          _: t:
+
+      matugenConfig = matugenToml "matugen-config.toml" (t: t.output) true;
+
+      seeds =
+        pkgs.runCommand "matugen-seeds"
           {
-            mode = "Dark";
-            type = "SchemeTonalSpot";
-            input_path = "${templates}/${t.input}";
-            output_path = t.output;
+            nativeBuildInputs = [ pkgs.matugen ];
+            config = matugenToml "matugen-seeds.toml" (t: "@out@/${t.input}") false;
           }
-          // lib.optionalAttrs (t ? hook) { post_hook = t.hook; }
-        ) matugenTargets;
-      };
+          ''
+            export HOME=$TMPDIR
+            substitute $config config.toml --replace-fail @out@ $out
+            matugen image ${./walls/wallhaven-j5wozy.jpg} --config config.toml --quiet
+          '';
     in
     {
       home.packages = [
@@ -92,13 +106,14 @@
       ];
 
       xdg.configFile."matugen/config.toml".source = matugenConfig;
+      xdg.configFile."matugen/themes".source = pkgs.callPackage ./_matugen-themes.nix { };
 
       # Not managed by Home Manager so matugen can rewrite them; seeded once.
       home.activation.seedMatugenColors = lib.hm.dag.entryAfter [ "linkGeneration" ] (
         lib.concatStrings (
           lib.mapAttrsToList (_: t: ''
             if [ ! -e ${lib.escapeShellArg t.output} ]; then
-              run install -Dm644 ${defaults}/${t.input} ${lib.escapeShellArg t.output}
+              run install -Dm644 ${seeds}/${t.input} ${lib.escapeShellArg t.output}
             fi
           '') matugenTargets
         )

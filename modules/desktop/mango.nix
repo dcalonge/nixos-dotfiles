@@ -34,9 +34,9 @@
 
       script = name: lib.getExe' pkgs.dotfiles-scripts.${name} name;
       foot = lib.getExe' config.programs.foot.package "foot";
-      ui = "${lib.getExe' config.programs.quickshell.package "qs"} ipc call ui toggle";
+      qs = "${lib.getExe' config.programs.quickshell.package "qs"} ipc call";
+      ui = "${qs} ui toggle";
       systemctl = lib.getExe' pkgs.systemd "systemctl";
-      playerctl = lib.getExe' pkgs.playerctl "playerctl";
       qalculate = lib.getExe' pkgs.qalculate-gtk "qalculate-gtk";
     in
     {
@@ -126,7 +126,7 @@
             "SUPER+SHIFT,Return,zoom"
             "SUPER,Tab,view,-1"
             "SUPER+SHIFT,r,reload_config"
-            "SUPER+CTRL,space,spawn,${script "kb-layout"}"
+            "SUPER+CTRL,space,spawn,${qs} keys layout"
 
             "SUPER,t,setlayout,tile"
             "SUPER,m,setlayout,monocle"
@@ -149,12 +149,14 @@
             "SUPER+SHIFT,period,tagmon,right"
 
             "SUPER,q,killclient"
-            "SUPER+CTRL,q,spawn,${systemctl} suspend"
+            "SUPER+CTRL,q,spawn,${qs} lock suspend"
+            "SUPER+CTRL,l,spawn,${qs} lock lock"
 
             "SUPER,Return,spawn,${foot}"
             "SUPER,b,spawn,${lib.getExe' config.programs.firefox.finalPackage "firefox"}"
             "SUPER,Space,spawn,${ui} apps"
             "SUPER,r,spawn,${ui} displays"
+            "SUPER,i,spawn,${qs} settings open"
             "SUPER,e,spawn,${foot} -e ${lib.getExe' config.programs.yazi.package "yazi"}"
             "SUPER,n,spawn,${foot} -T neovim -e nvim"
             "SUPER,p,spawn,${ui} audio"
@@ -168,24 +170,26 @@
             "SUPER+SHIFT,w,spawn,${ui} wallpaper"
             "SUPER+SHIFT,e,spawn,${ui} emoji"
             "SUPER+SHIFT,s,spawn,${script "screenshot"}"
-            "SUPER,s,spawn,${script "toggle-wlsunset"}"
+            "SUPER,s,spawn,${qs} nightlight toggle"
             "SUPER+SHIFT,b,spawn,${systemctl} --user restart quickshell.service"
 
             "NONE,XF86Calculator,spawn,${qalculate}"
-            "NONE,caps_lock,spawn,${script "caps-lock"}"
+            "NONE,caps_lock,spawn,${qs} keys capsLock"
           ]
           ++ map (n: "CTRL+ALT,F${n},chvt,${n}") vts;
 
           bindl = [
-            "NONE,XF86AudioRaiseVolume,spawn,${script "change-volume"} up"
-            "NONE,XF86AudioLowerVolume,spawn,${script "change-volume"} down"
-            "NONE,XF86AudioMute,spawn,${script "change-volume"} mute"
-            "NONE,XF86AudioMicMute,spawn,${script "mute-mic"}"
-            "NONE,XF86MonBrightnessUp,spawn,${script "change-brightness"} up"
-            "NONE,XF86MonBrightnessDown,spawn,${script "change-brightness"} down"
-            "NONE,XF86AudioPlay,spawn,${playerctl} play-pause"
-            "NONE,XF86AudioNext,spawn,${playerctl} next"
-            "NONE,XF86AudioPrev,spawn,${playerctl} previous"
+            "NONE,XF86AudioRaiseVolume,spawn,${qs} keys volume up"
+            "NONE,XF86AudioLowerVolume,spawn,${qs} keys volume down"
+            "NONE,XF86AudioMute,spawn,${qs} keys volume mute"
+            "NONE,XF86AudioMicMute,spawn,${qs} keys mic"
+            "NONE,XF86MonBrightnessUp,spawn,${qs} keys brightness up"
+            "NONE,XF86MonBrightnessDown,spawn,${qs} keys brightness down"
+            "NONE,XF86KbdBrightnessUp,spawn,${qs} keys keyboardBacklight up"
+            "NONE,XF86KbdBrightnessDown,spawn,${qs} keys keyboardBacklight down"
+            "NONE,XF86AudioPlay,spawn,${qs} keys media play-pause"
+            "NONE,XF86AudioNext,spawn,${qs} keys media next"
+            "NONE,XF86AudioPrev,spawn,${qs} keys media previous"
           ];
 
           mousebind = [

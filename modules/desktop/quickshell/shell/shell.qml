@@ -1,25 +1,29 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.services
+import qs.settings
 
 ShellRoot {
     id: root
 
     readonly property var popups: ({
-            wifi: ["WifiPanel.qml", "right"],
-            bluetooth: ["BluetoothPanel.qml", "right"],
-            audio: ["AudioPanel.qml", "right"],
-            power: ["PowerPanel.qml", "right"],
-            system: ["SystemPanel.qml", "right"],
-            weather: ["WeatherPanel.qml", "top"],
-            updates: ["UpdatesPanel.qml", "top"],
-            wallpaper: ["WallpaperPanel.qml", "top"],
-            displays: ["DisplaysPanel.qml", "right"],
-            apps: ["AppsMenu.qml", "middle"],
-            clipboard: ["ClipboardMenu.qml", "middle"],
-            emoji: ["EmojiMenu.qml", "middle"],
-            polkit: ["PolkitPanel.qml", "middle"]
+            wifi: ["panels/WifiPanel.qml", "right"],
+            bluetooth: ["panels/BluetoothPanel.qml", "right"],
+            audio: ["panels/AudioPanel.qml", "right"],
+            power: ["panels/PowerPanel.qml", "right"],
+            system: ["panels/SystemPanel.qml", "right"],
+            weather: ["panels/WeatherPanel.qml", "top"],
+            updates: ["panels/UpdatesPanel.qml", "top"],
+            wallpaper: ["panels/WallpaperPanel.qml", "top"],
+            displays: ["panels/DisplaysPanel.qml", "right"],
+            apps: ["panels/AppsMenu.qml", "middle"],
+            clipboard: ["panels/ClipboardMenu.qml", "middle"],
+            emoji: ["panels/EmojiMenu.qml", "middle"],
+            polkit: ["panels/PolkitPanel.qml", "middle"]
         })
 
     Variants {
@@ -63,6 +67,10 @@ ShellRoot {
 
     Lock {}
 
+    Hotkeys {}
+
+    NightLight {}
+
     Timer {
         id: collect
         interval: 1000
@@ -76,6 +84,26 @@ ShellRoot {
         function toggle(name: string): void {
             Ui.toggle(name);
         }
+    }
+
+    IpcHandler {
+        target: "settings"
+
+        function open(): void {
+            Ui.settings = Ui.settings || "wifi";
+        }
+
+        function page(name: string): void {
+            Ui.settings = name;
+        }
+    }
+
+    LazyLoader {
+        active: Ui.settings !== ""
+        onActiveChanged: if (!active)
+            collect.restart()
+
+        SettingsWindow {}
     }
 
     // Leaves the bar uncovered, so its buttons keep switching popups
