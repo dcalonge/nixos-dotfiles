@@ -28,7 +28,7 @@
             "gtk4"
             "qt"
             "btop"
-            "mango"
+            "umbriel"
           ];
 
           enable_community_templates = true;
