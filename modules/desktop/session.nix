@@ -26,7 +26,7 @@ in
     }:
     {
       home.file."Pictures/walls".source =
-        config.lib.file.mkOutOfStoreSymlink "${flakeDir}/modules/desktop/theming/walls";
+        config.lib.file.mkOutOfStoreSymlink "${flakeDir}/modules/desktop/walls";
 
       home.sessionVariables = {
         ELECTRON_OZONE_PLATFORM_HINT = "auto";

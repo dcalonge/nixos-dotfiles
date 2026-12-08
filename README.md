@@ -37,13 +37,14 @@ modules/
   base/                      boot, nix (settings, nh, git), locale, account (user,
                              doas), state-version, xdg, networking, packages,
                              shell (fish, /bin/sh), tools (yazi, btop), opencode/,
-                             neovim/ (Nixvim modelled on LazyVim; files/ has the
-                             colorscheme and its reload hook)
+                             neovim/ (Nixvim modelled on LazyVim; files/ has
+                             extra Lua)
   desktop/                   mango, session (tty login, user services), foot,
                              firefox, media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
-                             theming/ (GTK, Qt, cursor, Noctalia app templates),
+                             theming (GTK, Qt, cursor, Noctalia app templates),
+                             walls/ (wallpapers),
                              scripts/ (pkgs.dotfiles-scripts overlay),
                              noctalia (the desktop shell and its settings)
   hosts/
@@ -194,11 +195,11 @@ Noctalia themes everything; colours follow the wallpaper
 
 1. Noctalia's wallpaper picker (`SUPER+SHIFT+w`, or `/wall` in the launcher)
    picks an image from `~/Pictures/walls`, a writable link to
-   `modules/desktop/theming/walls` in this repo, so walls added on either
+   `modules/desktop/walls` in this repo, so walls added on either
    side show up in both.
 2. Noctalia derives its palette from it and renders the app templates listed
    under `programs.noctalia.settings.theme.templates` in
-   `modules/desktop/theming/theming.nix`: its built-in ones (foot, GTK 3/4,
+   `modules/desktop/theming.nix`: its built-in ones (foot, GTK 3/4,
    Qt through qt5ct/qt6ct, btop, Mango) and
    [community ones](https://github.com/noctalia-dev/community-templates),
    which it downloads on first use (Pywalfox for Firefox, with Noctalia as
