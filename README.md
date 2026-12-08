@@ -46,7 +46,9 @@ modules/
                              theming (GTK, Qt, cursor, Noctalia app templates),
                              walls/ (wallpapers),
                              scripts/ (pkgs.dotfiles-scripts overlay),
-                             noctalia (the desktop shell and its settings)
+                             noctalia (the desktop shell and its settings),
+                             noctalia-plugins/ (Noctalia plugins: the bar's
+                             updates widget)
   hosts/
     laptop-amd/              AMD CPU/GPU: microcode, early amdgpu, radeonsi VA-API
     laptop-intel/            Intel 7th gen: microcode, iHD VA-API, thermald
@@ -161,7 +163,8 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
   `writeShellApplication`, which puts its dependencies on `PATH` and runs
   shellcheck at build time. `@flakeDir@` is replaced with the repo path.
-  Keybindings and Noctalia's template hooks call them by store path.
+  Keybindings call them by store path; Noctalia gets the ones its plugins run
+  on its `PATH` (`programs.noctalia.extraPackages`).
 - **Noctalia is the whole desktop.** It comes from the `noctalia` flake input
   (the `cachix` branch, so its binary cache always has it) and is set up with
   its official Home Manager module in `modules/desktop/noctalia.nix`:
@@ -183,8 +186,11 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   starts run as their own systemd services, so restarting Noctalia
   (`SUPER+SHIFT+b`) doesn't close them. Noctalia doesn't arrange monitors;
   Mango still reads an optional `~/.config/mango/monitors.conf` for that.
-  `SUPER+u` runs `updater`: it pulls this repo and switches if GitHub has new
-  commits, otherwise it updates Flatpaks. Wi-Fi goes
+  `SUPER+u`, or clicking the updates widget next to the weather, runs
+  `updater`: it pulls this repo and switches if GitHub has new commits,
+  otherwise it updates Flatpaks. That widget is a plugin in
+  `modules/desktop/noctalia-plugins/updates/`, which Noctalia loads from the
+  Nix store as a `path` plugin source. Wi-Fi goes
   through NetworkManager, which passes DHCP's DNS servers to systemd-resolved
   (`base/networking.nix`; `nmcli` and `nmtui` work too).
 
@@ -286,6 +292,12 @@ sudo passwd daniel    # if the user didn't exist before
 | Try a package without installing it | `nix shell nixpkgs#<name>` (`ns`) |
 | Run a package once without installing it | `nix run nixpkgs#<name>` (`nr`) |
 | Format the repo | `nix fmt` |
+
+The bar's updates widget counts flake inputs updated on GitHub but not pulled
+yet, and pending Flatpak updates, and lists them on hover; its service runs the
+`updates` script. It checks every hour, and also at start, after waking up,
+when `flake.lock` changes and when `updater` closes. While GitHub can't be
+reached it keeps the last list and retries every minute.
 
 `programs.nh.clean` garbage-collects weekly, keeping the last 14 days and at
 least 5 generations.

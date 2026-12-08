@@ -1,0 +1,20 @@
+# Pending updates for this flake: inputs the weekly workflow updated on GitHub
+# but not pulled yet, and Flatpak updates. The service runs the `updates`
+# script; the bar widget shows the count and runs `updater` when clicked.
+
+id = "dcalonge/updates"
+name = "Updates"
+version = "1.0.0"
+plugin_api = 48
+author = "dcalonge"
+icon = "package"
+description = "Flake inputs updated on GitHub but not pulled yet, and Flatpak updates."
+dependencies = ["updates", "updater"]
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "updates"
+entry = "widget.luau"

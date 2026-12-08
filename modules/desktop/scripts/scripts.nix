@@ -20,6 +20,12 @@ let
           git
           nh
         ];
+        updates = script "updates" [
+          git
+          jq
+          coreutils
+          gnused
+        ];
       };
     };
 in

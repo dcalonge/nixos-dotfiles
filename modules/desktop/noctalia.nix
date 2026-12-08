@@ -1,8 +1,20 @@
 { inputs, ... }:
 {
   flake.modules.homeManager.desktop =
-    { config, ... }:
+    {
+      config,
+      flakeDir,
+      pkgs,
+      ...
+    }:
     let
+      # Plugins kept in this repo, served to Noctalia as a read-only path source
+      plugins = pkgs.runCommand "noctalia-plugins" { } ''
+        cp -r ${./noctalia-plugins} $out
+        chmod -R u+w $out
+        substituteInPlace $out/updates/service.luau --replace-fail @flakeDir@ ${flakeDir}
+      '';
+
       walls = "${config.home.homeDirectory}/Pictures/walls";
       wallpaper = "${walls}/a06.Athena_appearing_to_Odysseus_to_reveal_the_Island_of_Ithaca_by_Giuseppe_Bottani.jpg";
     in
@@ -12,6 +24,12 @@
       programs.noctalia = {
         enable = true;
         systemd.enable = true;
+
+        # Commands the updates plugin runs
+        extraPackages = with pkgs.dotfiles-scripts; [
+          updates
+          updater
+        ];
 
         # Defaults for ~/.config/noctalia/config.toml, validated at build time.
         # Changes made in Noctalia's settings window go to
@@ -25,6 +43,7 @@
             center = [
               "clock"
               "weather"
+              "updates"
             ];
             end = [
               "tray"
@@ -87,6 +106,32 @@
 
           osd.background_opacity = 1.0;
 
+          plugins = {
+            enabled = [ "dcalonge/updates" ];
+            # Listing sources replaces the defaults, so official and community
+            # are listed again
+            source = [
+              {
+                name = "official";
+                kind = "git";
+                location = "https://github.com/noctalia-dev/official-plugins";
+                enabled = true;
+              }
+              {
+                name = "community";
+                kind = "git";
+                location = "https://github.com/noctalia-dev/community-plugins";
+                enabled = true;
+              }
+              {
+                name = "dotfiles";
+                kind = "path";
+                location = "${plugins}";
+                enabled = true;
+              }
+            ];
+          };
+
           shell = {
             button_borders = false;
             card_borders = false;
@@ -141,6 +186,7 @@
             brightness.show_label = false;
             clock.format = "{:%B %d %H:%M}";
             network.show_label = false;
+            updates.type = "dcalonge/updates:updates";
             tray = {
               drawer = true;
               peek = true;
