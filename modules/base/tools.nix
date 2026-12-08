@@ -11,12 +11,17 @@
     programs.yazi = {
       enable = true;
       enableFishIntegration = true;
+      # Noctalia's yazi template writes this flavor
+      theme.flavor = {
+        dark = "noctalia";
+        light = "noctalia";
+      };
     };
 
     programs.btop = {
       enable = true;
       settings = {
-        color_theme = "matugen";
+        color_theme = "noctalia";
         rounded_corners = false;
         shown_boxes = "cpu mem net proc gpu0";
         update_ms = 1000;

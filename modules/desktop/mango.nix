@@ -34,8 +34,8 @@
 
       script = name: lib.getExe' pkgs.dotfiles-scripts.${name} name;
       foot = lib.getExe' config.programs.foot.package "foot";
-      qs = "${lib.getExe' config.programs.quickshell.package "qs"} ipc call";
-      ui = "${qs} ui toggle";
+      noctalia = "${lib.getExe config.programs.noctalia.package} msg";
+      panel = "${noctalia} panel-toggle";
       systemctl = lib.getExe' pkgs.systemd "systemctl";
       qalculate = lib.getExe' pkgs.qalculate-gtk "qalculate-gtk";
     in
@@ -126,7 +126,7 @@
             "SUPER+SHIFT,Return,zoom"
             "SUPER,Tab,view,-1"
             "SUPER+SHIFT,r,reload_config"
-            "SUPER+CTRL,space,spawn,${qs} keys layout"
+            "SUPER+CTRL,space,spawn,${noctalia} keyboard-layout-cycle"
 
             "SUPER,t,setlayout,tile"
             "SUPER,m,setlayout,monocle"
@@ -149,47 +149,46 @@
             "SUPER+SHIFT,period,tagmon,right"
 
             "SUPER,q,killclient"
-            "SUPER+CTRL,q,spawn,${qs} lock suspend"
-            "SUPER+CTRL,l,spawn,${qs} lock lock"
+            "SUPER+CTRL,q,spawn,${noctalia} session lock-and-suspend"
+            "SUPER+CTRL,l,spawn,${noctalia} session lock"
 
             "SUPER,Return,spawn,${foot}"
             "SUPER,b,spawn,${lib.getExe' config.programs.firefox.finalPackage "firefox"}"
-            "SUPER,Space,spawn,${ui} apps"
-            "SUPER,r,spawn,${ui} displays"
-            "SUPER,i,spawn,${qs} settings open"
+            "SUPER,Space,spawn,${panel} launcher"
+            "SUPER,r,spawn,${panel} control-center monitor"
+            "SUPER,i,spawn,${noctalia} settings-toggle"
             "SUPER,e,spawn,${foot} -e ${lib.getExe' config.programs.yazi.package "yazi"}"
             "SUPER,n,spawn,${foot} -T neovim -e nvim"
-            "SUPER,p,spawn,${ui} audio"
+            "SUPER,p,spawn,${panel} control-center audio"
             "SUPER,c,spawn,${qalculate}"
             "SUPER,h,spawn,${foot} -T btop -e ${lib.getExe' config.programs.btop.package "btop"}"
-            "SUPER,a,spawn,${ui} bluetooth"
-            "SUPER,w,spawn,${ui} wifi"
-            "SUPER,v,spawn,${ui} clipboard"
-            "SUPER,l,spawn,${ui} power"
-            "SUPER,u,spawn,${ui} updates"
-            "SUPER+SHIFT,w,spawn,${ui} wallpaper"
-            "SUPER+SHIFT,e,spawn,${ui} emoji"
-            "SUPER+SHIFT,s,spawn,${script "screenshot"}"
-            "SUPER,s,spawn,${qs} nightlight toggle"
-            "SUPER+SHIFT,b,spawn,${systemctl} --user restart quickshell.service"
+            "SUPER,a,spawn,${panel} control-center bluetooth"
+            "SUPER,w,spawn,${panel} control-center network"
+            "SUPER,v,spawn,${panel} clipboard"
+            "SUPER,l,spawn,${panel} session"
+            "SUPER,u,spawn,${script "updater"}"
+            "SUPER+SHIFT,w,spawn,${panel} wallpaper"
+            "SUPER+SHIFT,e,spawn,${panel} launcher /emo"
+            "SUPER+SHIFT,s,spawn,${noctalia} screenshot-region"
+            "SUPER,s,spawn,${noctalia} nightlight-toggle"
+            "SUPER+SHIFT,b,spawn,${systemctl} --user restart noctalia.service"
 
             "NONE,XF86Calculator,spawn,${qalculate}"
-            "NONE,caps_lock,spawn,${qs} keys capsLock"
           ]
           ++ map (n: "CTRL+ALT,F${n},chvt,${n}") vts;
 
           bindl = [
-            "NONE,XF86AudioRaiseVolume,spawn,${qs} keys volume up"
-            "NONE,XF86AudioLowerVolume,spawn,${qs} keys volume down"
-            "NONE,XF86AudioMute,spawn,${qs} keys volume mute"
-            "NONE,XF86AudioMicMute,spawn,${qs} keys mic"
-            "NONE,XF86MonBrightnessUp,spawn,${qs} keys brightness up"
-            "NONE,XF86MonBrightnessDown,spawn,${qs} keys brightness down"
-            "NONE,XF86KbdBrightnessUp,spawn,${qs} keys keyboardBacklight up"
-            "NONE,XF86KbdBrightnessDown,spawn,${qs} keys keyboardBacklight down"
-            "NONE,XF86AudioPlay,spawn,${qs} keys media play-pause"
-            "NONE,XF86AudioNext,spawn,${qs} keys media next"
-            "NONE,XF86AudioPrev,spawn,${qs} keys media previous"
+            "NONE,XF86AudioRaiseVolume,spawn,${noctalia} volume-up"
+            "NONE,XF86AudioLowerVolume,spawn,${noctalia} volume-down"
+            "NONE,XF86AudioMute,spawn,${noctalia} volume-mute"
+            "NONE,XF86AudioMicMute,spawn,${noctalia} mic-mute"
+            "NONE,XF86MonBrightnessUp,spawn,${noctalia} brightness-up"
+            "NONE,XF86MonBrightnessDown,spawn,${noctalia} brightness-down"
+            "NONE,XF86KbdBrightnessUp,spawn,${noctalia} keyboard-backlight-up"
+            "NONE,XF86KbdBrightnessDown,spawn,${noctalia} keyboard-backlight-down"
+            "NONE,XF86AudioPlay,spawn,${noctalia} media toggle"
+            "NONE,XF86AudioNext,spawn,${noctalia} media next"
+            "NONE,XF86AudioPrev,spawn,${noctalia} media previous"
           ];
 
           mousebind = [
@@ -198,9 +197,10 @@
             "SUPER+CTRL,btn_left,moveresize,curresize"
           ];
 
-          # Written at runtime by matugen and Quickshell's displays panel
+          # Noctalia's theme colours, written at runtime, and an optional
+          # hand-kept monitor layout (Noctalia doesn't arrange outputs)
           source_optional = [
-            "~/.config/mango/colors.conf"
+            "~/.config/mango/noctalia.conf"
             "~/.config/mango/monitors.conf"
           ];
         };

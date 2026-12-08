@@ -4,7 +4,7 @@
     {
       programs.zathura = {
         enable = true;
-        extraConfig = "include ${config.xdg.configHome}/zathura/matugen-colors";
+        extraConfig = "include ${config.xdg.configHome}/zathura/noctaliarc";
       };
 
       programs.mpv.enable = true;

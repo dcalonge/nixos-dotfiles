@@ -17,8 +17,8 @@ in
         # The Nixvim settings from the other files in this folder
         imports = [ nixvim ];
 
-        colorscheme = "mini-matugen";
-        extraFiles."colors/mini-matugen.lua".source = ./files/colors/mini-matugen.lua;
+        colorscheme = "mini-noctalia";
+        extraFiles."colors/mini-noctalia.lua".source = ./files/colors/mini-noctalia.lua;
         extraConfigLua = builtins.readFile ./files/config/autocmds.lua;
 
         extraPackages = with pkgs; [
