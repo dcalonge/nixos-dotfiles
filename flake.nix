@@ -29,6 +29,10 @@
       flake = false;
     };
 
+    # The desktop shell. The `cachix` branch only moves to commits already in
+    # noctalia.cachix.org, and its nixpkgs isn't overridden so the cache hits.
+    noctalia.url = "github:noctalia-dev/noctalia/cachix";
+
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
   };
 

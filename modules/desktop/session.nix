@@ -24,21 +24,11 @@ in
       pkgs,
       ...
     }:
-    let
-      wallpaper = "${config.home.homeDirectory}/Pictures/wallpaper";
-    in
     {
       home.file."Pictures/walls".source =
         config.lib.file.mkOutOfStoreSymlink "${flakeDir}/modules/desktop/theming/walls";
 
-      home.activation.seedWallpaper = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        if [ ! -e ${wallpaper} ]; then
-          run ln -sfn ${./theming/walls/wallhaven-j5wozy.jpg} ${wallpaper}
-        fi
-      '';
-
       home.sessionVariables = {
-        GRIM_DEFAULT_DIR = "${config.home.homeDirectory}/Pictures/Screenshots/";
         ELECTRON_OZONE_PLATFORM_HINT = "auto";
         XDG_CURRENT_DESKTOP = "mango";
         XDG_SESSION_TYPE = "wayland";
@@ -50,9 +40,6 @@ in
       home.packages = with pkgs; [
         wl-clipboard
         wlr-randr
-        grim
-        slurp
-        brightnessctl
         xdg-utils
         qalculate-gtk
       ];
@@ -65,8 +52,6 @@ in
           fi
         '';
       };
-
-      services.cliphist.enable = true;
 
       services.udiskie = {
         enable = true;

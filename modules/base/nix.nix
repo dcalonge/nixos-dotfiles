@@ -11,9 +11,13 @@ in
       ];
       auto-optimise-store = true;
       trusted-users = [ "@wheel" ];
-      extra-substituters = [ "https://dcalonge-nixos.cachix.org" ];
+      extra-substituters = [
+        "https://dcalonge-nixos.cachix.org"
+        "https://noctalia.cachix.org"
+      ];
       extra-trusted-public-keys = [
         "dcalonge-nixos.cachix.org-1:limaHGVVie6OiPhOFQQmWDLrQKQrByCbmxZgWjzoeHU="
+        "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
       ];
     };
 

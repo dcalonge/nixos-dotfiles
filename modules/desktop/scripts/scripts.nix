@@ -15,23 +15,10 @@ let
     in
     {
       dotfiles-scripts = with final; {
-        screenshot = script "screenshot" [
-          grim
-          slurp
-          wl-clipboard
-          libnotify
-          coreutils
-        ];
         updater = script "updater" [
           foot
           git
           nh
-        ];
-        updates = script "updates" [
-          git
-          jq
-          coreutils
-          gnused
         ];
       };
     };

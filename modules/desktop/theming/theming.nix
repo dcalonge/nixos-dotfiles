@@ -12,107 +12,45 @@
     }:
     let
       cfgHome = config.xdg.configHome;
-      templates = ./matugen/templates;
-
-      matugenTargets = {
-        # Quickshell watches this file and recolours itself
-        quickshell = {
-          input = "quickshell-colors.json";
-          output = "${cfgHome}/quickshell/colors.json";
-        };
-        foot = {
-          input = "foot-colors.ini";
-          output = "${cfgHome}/foot/colors.ini";
-          hook = "pkill -USR1 foot || true";
-        };
-        gtk3 = {
-          input = "gtk3.css";
-          output = "${cfgHome}/gtk-3.0/matugen-colors.css";
-          hook = "pkill -f xdg-desktop-portal-gtk";
-        };
-        gtk4 = {
-          input = "gtk4.css";
-          output = "${cfgHome}/gtk-4.0/matugen-colors.css";
-        };
-        nvim = {
-          input = "nvim.yaml";
-          output = "${cfgHome}/nvim/lua/config/matugen-theme.yaml";
-          hook = "pkill -USR1 nvim || true";
-        };
-        btop = {
-          input = "btop.theme";
-          output = "${cfgHome}/btop/themes/matugen.theme";
-        };
-        yazi = {
-          input = "yazi.toml";
-          output = "${cfgHome}/yazi/theme.toml";
-        };
-        zathura = {
-          input = "zathurarc";
-          output = "${cfgHome}/zathura/matugen-colors";
-        };
-        pywalfox = {
-          input = "pywalfox-colors.json";
-          output = "${config.xdg.cacheHome}/wal/colors.json";
-          hook = "pywalfox update || true";
-        };
-        mango = {
-          input = "mango.conf";
-          output = "${cfgHome}/mango/colors.conf";
-          hook = "mmsg dispatch reload_config";
-        };
-      };
-
-      matugenToml =
-        name: output: hooks:
-        (pkgs.formats.toml { }).generate name {
-          config = {
-            source_color_index = 0;
-          };
-          templates = lib.mapAttrs (
-            _: t:
-            {
-              mode = "Dark";
-              input_path = "${templates}/${t.input}";
-              output_path = output t;
-            }
-            // lib.optionalAttrs (hooks && t ? hook) { post_hook = t.hook; }
-          ) matugenTargets;
-        };
-
-      matugenConfig = matugenToml "matugen-config.toml" (t: t.output) true;
-
-      seeds =
-        pkgs.runCommand "matugen-seeds"
-          {
-            nativeBuildInputs = [ pkgs.matugen ];
-            config = matugenToml "matugen-seeds.toml" (t: "@out@/${t.input}") false;
-          }
-          ''
-            export HOME=$TMPDIR
-            substitute $config config.toml --replace-fail @out@ $out
-            matugen image ${./walls/wallhaven-j5wozy.jpg} --config config.toml --quiet
-          '';
+      pkill = lib.getExe' pkgs.procps "pkill";
+      noctaliaTemplates = "${config.programs.noctalia.package}/share/noctalia/assets/templates";
     in
     {
-      home.packages = [
-        pkgs.matugen
-        pkgs.pywalfox-native
-      ];
+      # Noctalia renders its palette into these files whenever it changes. The
+      # app configs here are read-only and only include them, so every built-in
+      # or community hook finds its include already in place and leaves the
+      # config alone.
+      programs.noctalia.settings.theme.templates = {
+        enable_builtin_templates = true;
+        builtin_ids = [
+          "foot"
+          "gtk3"
+          "gtk4"
+          "btop"
+        ];
 
-      xdg.configFile."matugen/config.toml".source = matugenConfig;
-      xdg.configFile."matugen/themes".source = pkgs.callPackage ./_matugen-themes.nix { };
+        enable_community_templates = true;
+        community_ids = [
+          "pywalfox"
+          "yazi"
+          "zathura"
+        ];
 
-      # Not managed by Home Manager so matugen can rewrite them; seeded once.
-      home.activation.seedMatugenColors = lib.hm.dag.entryAfter [ "linkGeneration" ] (
-        lib.concatStrings (
-          lib.mapAttrsToList (_: t: ''
-            if [ ! -e ${lib.escapeShellArg t.output} ]; then
-              run install -Dm644 ${seeds}/${t.input} ${lib.escapeShellArg t.output}
-            fi
-          '') matugenTargets
-        )
-      );
+        user = {
+          # Noctalia's own Mango template; its hook expects `source=`, which
+          # fails Mango's config check while the file doesn't exist yet
+          mango = {
+            input_path = "${noctaliaTemplates}/mango/mango.conf";
+            output_path = "$XDG_CONFIG_HOME/mango/noctalia.conf";
+            post_hook = "${lib.getExe' config.wayland.windowManager.mango.package "mmsg"} dispatch reload_config";
+          };
+          neovim = {
+            input_path = "${./templates/nvim.yaml}";
+            output_path = "$XDG_CONFIG_HOME/nvim/lua/config/noctalia-theme.yaml";
+            post_hook = "${pkill} -USR1 nvim || true";
+          };
+        };
+      };
 
       gtk = {
         enable = true;
@@ -147,7 +85,7 @@
             gtk-xft-rgba = "rgb";
           };
           extraCss = ''
-            @import url("file://${cfgHome}/gtk-3.0/matugen-colors.css");
+            @import url("file://${cfgHome}/gtk-3.0/noctalia.css");
 
             /* No (default) title bar on wayland */
             headerbar.default-decoration {
@@ -177,7 +115,7 @@
             gtk-error-bell = 1;
           };
           extraCss = ''
-            @import url("file://${cfgHome}/gtk-4.0/matugen-colors.css");
+            @import url("file://${cfgHome}/gtk-4.0/noctalia.css");
           '';
         };
       };
