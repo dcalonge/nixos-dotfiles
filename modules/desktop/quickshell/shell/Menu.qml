@@ -6,6 +6,9 @@ Column {
     property var items: []
     property string placeholder
     property int selected: 0
+    property int fontSize: Theme.fontSize
+    property int rowHeight: Theme.row
+    property int iconSize: 16
 
     readonly property var matches: {
         const words = input.text.toLowerCase().split(" ").filter(w => w);
@@ -33,6 +36,8 @@ Column {
     Input {
         id: input
         width: parent.width
+        height: root.rowHeight
+        font.pixelSize: root.fontSize
         focus: true
         placeholder: root.placeholder
         onTextChanged: root.selected = 0
@@ -54,7 +59,7 @@ Column {
     ListView {
         id: list
         width: parent.width
-        height: Math.min(count, 15) * Theme.row
+        height: Math.min(count, 15) * root.rowHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.matches
@@ -64,7 +69,11 @@ Column {
             required property int index
 
             width: ListView.view.width
+            height: root.rowHeight
+            fontSize: root.fontSize
+            iconSize: root.iconSize
             text: modelData.text
+            icon: modelData.icon ?? ""
             selected: index === root.currentIndex
             onHoveredChanged: if (hovered)
                 root.selected = index
