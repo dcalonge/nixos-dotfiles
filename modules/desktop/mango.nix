@@ -197,12 +197,13 @@
             "SUPER+CTRL,btn_left,moveresize,curresize"
           ];
 
-          # Noctalia's theme colours, written at runtime, and an optional
-          # hand-kept monitor layout (Noctalia doesn't arrange outputs)
-          source_optional = [
-            "~/.config/mango/noctalia.conf"
-            "~/.config/mango/monitors.conf"
-          ];
+          # Colours from Noctalia's mango template. Its hook only leaves this
+          # read-only config alone if it finds a plain `source=` line; Mango
+          # just logs a missing file (until Noctalia first writes it) and
+          # reloads once it appears.
+          source = [ "~/.config/mango/noctalia.conf" ];
+          # Optional hand-kept monitor layout (Noctalia doesn't arrange outputs)
+          source_optional = [ "~/.config/mango/monitors.conf" ];
         };
 
         bottomPrefixes = [ "source" ];

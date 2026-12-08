@@ -12,44 +12,31 @@
     }:
     let
       cfgHome = config.xdg.configHome;
-      pkill = lib.getExe' pkgs.procps "pkill";
-      noctaliaTemplates = "${config.programs.noctalia.package}/share/noctalia/assets/templates";
     in
     {
-      # Noctalia renders its palette into these files whenever it changes. The
-      # app configs here are read-only and only include them, so every built-in
-      # or community hook finds its include already in place and leaves the
-      # config alone.
+      # Noctalia renders its palette into these files whenever it changes:
+      # built-in templates from Noctalia itself and community ones fetched from
+      # github.com/noctalia-dev/community-templates. The app configs here are
+      # read-only and already include those files, so each template's hook
+      # finds its include in place and only reloads the app.
       programs.noctalia.settings.theme.templates = {
         enable_builtin_templates = true;
         builtin_ids = [
           "foot"
           "gtk3"
           "gtk4"
+          "qt"
           "btop"
+          "mango"
         ];
 
         enable_community_templates = true;
         community_ids = [
           "pywalfox"
+          "neovim"
           "yazi"
           "zathura"
         ];
-
-        user = {
-          # Noctalia's own Mango template; its hook expects `source=`, which
-          # fails Mango's config check while the file doesn't exist yet
-          mango = {
-            input_path = "${noctaliaTemplates}/mango/mango.conf";
-            output_path = "$XDG_CONFIG_HOME/mango/noctalia.conf";
-            post_hook = "${lib.getExe' config.wayland.windowManager.mango.package "mmsg"} dispatch reload_config";
-          };
-          neovim = {
-            input_path = "${./templates/nvim.yaml}";
-            output_path = "$XDG_CONFIG_HOME/nvim/lua/config/noctalia-theme.yaml";
-            post_hook = "${pkill} -USR1 nvim || true";
-          };
-        };
       };
 
       gtk = {
@@ -130,9 +117,24 @@
         gtk.enable = true;
       };
 
+      # qt5ct/qt6ct load the palette Noctalia's qt template writes
       qt = {
         enable = true;
-        platformTheme.name = "gtk3";
-      };
+        platformTheme.name = "qtct";
+      }
+      // lib.genAttrs [ "qt5ctSettings" "qt6ctSettings" ] (
+        name:
+        let
+          qtct = lib.removeSuffix "Settings" name;
+        in
+        {
+          Appearance = {
+            style = "Fusion";
+            icon_theme = config.gtk.iconTheme.name;
+            custom_palette = true;
+            color_scheme_path = "${cfgHome}/${qtct}/colors/noctalia.conf";
+          };
+        }
+      );
     };
 }

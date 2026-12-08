@@ -43,7 +43,7 @@ modules/
                              firefox, media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
-                             theming/ (GTK, Qt, cursor, Noctalia app templates/),
+                             theming/ (GTK, Qt, cursor, Noctalia app templates),
                              scripts/ (pkgs.dotfiles-scripts overlay),
                              noctalia (the desktop shell and its settings)
   hosts/
@@ -189,28 +189,32 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
 
 ## Theming
 
-Colours follow the wallpaper (`[theme] source = "wallpaper"`):
+Noctalia themes everything; colours follow the wallpaper
+(`[theme] source = "wallpaper"`):
 
 1. Noctalia's wallpaper picker (`SUPER+SHIFT+w`, or `/wall` in the launcher)
    picks an image from `~/Pictures/walls`, a writable link to
    `modules/desktop/theming/walls` in this repo, so walls added on either
    side show up in both.
-2. Noctalia derives its palette from it and renders its app templates,
-   listed under `programs.noctalia.settings.theme.templates` in
-   `modules/desktop/theming/theming.nix`: built-in ones (foot, GTK 3/4, btop),
-   community ones fetched from Noctalia's catalogue (Pywalfox for Firefox,
-   with Noctalia as its native host, yazi and zathura) and user templates
-   (Mango, from Noctalia's own template, and Neovim, from
-   `theming/templates/`).
+2. Noctalia derives its palette from it and renders the app templates listed
+   under `programs.noctalia.settings.theme.templates` in
+   `modules/desktop/theming/theming.nix`: its built-in ones (foot, GTK 3/4,
+   Qt through qt5ct/qt6ct, btop, Mango) and
+   [community ones](https://github.com/noctalia-dev/community-templates),
+   which it downloads on first use (Pywalfox for Firefox, with Noctalia as
+   its native host; Neovim, through base16-nvim; yazi; zathura).
 
 The app configs are read-only and only *include* the generated files, which
-Home Manager doesn't manage, so Noctalia can rewrite them. Because each
-include is already there, the templates' hooks leave the configs alone and
-just reload the apps.
+Home Manager doesn't manage, so Noctalia can rewrite them. Each template's
+hook adds that include itself on a normal system; here it's already in the
+Nix config (for example `source=` in Mango's config, or the `matugen` module
+loaded from Neovim's `init.lua`), so the hooks leave the configs alone and
+only reload the apps.
 
-To theme another app: enable its built-in or community template, or add a
-user template under `theme.templates.user` in `theming/theming.nix`, and
-include the output file from that app's config.
+To theme another app: add its built-in or community template ID
+(`noctalia theme --list-templates`, or Settings → Templates), read the
+template's hook to see what include it expects, and add that include to the
+app's Nix config.
 
 ## Installing
 
