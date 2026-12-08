@@ -1,20 +1,21 @@
 { config, ... }:
 {
   flake.modules.nixos.laptop-amd.home-manager.users.${config.username} =
-    { lib, pkgs, ... }:
+    { config, lib, ... }:
     let
-      wlr-randr = lib.getExe' pkgs.wlr-randr "wlr-randr";
+      umbriel = lib.getExe' config.programs.umbriel.package "umbriel";
     in
     {
       programs.mpv.config.hwdec = "vulkan";
 
-      wayland.windowManager.mango.settings = {
-        monitor_rule = "name:^eDP-1$,scale:1.2";
+      programs.umbriel.settings = {
+        output.eDP-1.scale = 1.2;
 
-        switchbind = [
-          "lid_on,spawn,${wlr-randr} --output eDP-1 --off"
-          "lid_off,spawn,${wlr-randr} --output eDP-1 --on"
-        ];
+        # Take the panel off the desktop while the lid is closed
+        events = {
+          lid_close = "${umbriel} msg output-disable eDP-1";
+          lid_open = "${umbriel} msg output-enable eDP-1";
+        };
       };
     };
 }
