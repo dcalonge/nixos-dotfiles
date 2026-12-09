@@ -200,7 +200,7 @@
             weather.show_condition = false;
             workspaces = {
               hide_when_empty = true;
-              occupied_color = "on_primary_container";
+              occupied_color = "on_primary";
               show_tooltip = false;
               style = "minimal";
             };
