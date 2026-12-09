@@ -20,10 +20,6 @@
     {
       imports = [ inputs.noctalia.homeModules.default ];
 
-      # Runtime state (settings.toml, state.toml, plugin caches) lives in the
-      # systemd runtime dir, so UI changes die at logout.
-      systemd.user.services.noctalia.Service.Environment = [ "NOCTALIA_STATE_HOME=%t" ];
-
       programs.noctalia = {
         enable = true;
         systemd.enable = true;
