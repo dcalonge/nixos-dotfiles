@@ -27,7 +27,7 @@
       };
       cli = {
         theme = {
-          name = "system";
+          name = "matugen";
           mode = "system";
         };
         animations = true;
