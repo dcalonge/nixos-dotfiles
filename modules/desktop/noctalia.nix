@@ -20,6 +20,10 @@
     {
       imports = [ inputs.noctalia.homeModules.default ];
 
+      # Runtime state (settings.toml, state.toml, plugin caches) lives in the
+      # systemd runtime dir, so UI changes die at logout.
+      systemd.user.services.noctalia.Service.Environment = [ "NOCTALIA_STATE_HOME=%t" ];
+
       programs.noctalia = {
         enable = true;
         systemd.enable = true;
@@ -47,6 +51,7 @@
               "brightness"
               "battery"
             ];
+            compositor_blur = false;
             font_family = "JetBrainsMono Nerd Font";
             hover_highlight = false;
             margin_ends = 0;
@@ -96,7 +101,13 @@
 
           location.address = "Soria";
 
-          lockscreen.dnd = true;
+          lockscreen = {
+            dnd = true;
+            blur_intensity = 0.0;
+            transition = [ ];
+          };
+
+          notification.background_opacity = 1.0;
 
           osd.background_opacity = 1.0;
 
@@ -125,6 +136,8 @@
           };
 
           shell = {
+            animation.speed = 2.0;
+            setup_wizard_enabled = false;
             button_borders = false;
             card_borders = false;
             corner_radius_scale = 0.0;
@@ -187,7 +200,7 @@
             weather.show_condition = false;
             workspaces = {
               hide_when_empty = true;
-              occupied_color = "primary_container";
+              occupied_color = "on_primary_container";
               show_tooltip = false;
               style = "minimal";
             };
