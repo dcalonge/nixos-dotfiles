@@ -46,7 +46,6 @@
           appearance = {
             corner_radius = 0;
             drag_opacity = 1.0;
-            shadow.enabled = false;
             blur.enabled = false;
             tab_bar = {
               font = "JetBrainsMono Nerd Font 11";
