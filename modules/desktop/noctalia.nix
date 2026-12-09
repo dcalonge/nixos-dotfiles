@@ -134,12 +134,9 @@
           shell = {
             animation.speed = 4.0;
             setup_wizard_enabled = false;
-            button_borders = false;
-            card_borders = false;
             corner_radius_scale = 0.0;
             font_family = "JetBrainsMono Nerd Font";
             polkit_agent = true;
-            popup_borders = false;
             settings_expand_all_groups = true;
             show_close_buttons = false;
             launch_apps_as_systemd_services = true;
@@ -151,6 +148,7 @@
 
             panel = {
               control_center_placement = "floating";
+              launcher_position = "auto";
               open_near_click_control_center = true;
               open_near_click_session = true;
               session_placement = "floating";
