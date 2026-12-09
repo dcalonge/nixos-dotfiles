@@ -11,10 +11,6 @@
     programs.yazi = {
       enable = true;
       enableFishIntegration = true;
-      theme.flavor = {
-        dark = "noctalia";
-        light = "noctalia";
-      };
     };
 
     programs.btop = {
