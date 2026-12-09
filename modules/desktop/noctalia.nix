@@ -179,7 +179,6 @@
             directory = walls;
             default.path = wallpaper;
             last.path = wallpaper;
-            monitors.HDMI-A-1.path = wallpaper;
           };
 
           widget = {
