@@ -55,7 +55,6 @@
             hover_highlight = true;
             margin_ends = 0;
             radius = 0;
-            shadow = false;
             thickness = 24;
             widget_spacing = 10;
           };
@@ -145,7 +144,6 @@
           };
 
           shell = {
-            animation.speed = 4.0;
             setup_wizard_enabled = false;
             corner_radius_scale = 0.0;
             font_family = "JetBrainsMono Nerd Font";
@@ -213,7 +211,7 @@
             weather.show_condition = false;
             workspaces = {
               hide_when_empty = true;
-              occupied_color = "on_hover";
+              occupied_color = "outline_variant";
               change_color_on_hover = false;
               show_tooltip = false;
               style = "minimal";
