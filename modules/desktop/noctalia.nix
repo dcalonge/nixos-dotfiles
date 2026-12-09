@@ -175,6 +175,7 @@
             directory = walls;
             default.path = wallpaper;
             last.path = wallpaper;
+            transition = [ ]
           };
 
           widget = {
