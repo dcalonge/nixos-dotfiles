@@ -132,7 +132,7 @@
           };
 
           shell = {
-            animation.speed = 2.0;
+            animation.speed = 4.0;
             setup_wizard_enabled = false;
             button_borders = false;
             card_borders = false;
