@@ -32,14 +32,6 @@
     {
       imports = [ inputs.umbriel.homeModules.default ];
 
-      systemd.user.services.noctalia = {
-        Unit = {
-          After = lib.mkForce [ "umbriel.service" ];
-          Before = [ "graphical-session.target" ];
-        };
-        Install.WantedBy = lib.mkForce [ "umbriel-session.target" ];
-      };
-
       programs.umbriel = {
         enable = true;
 
@@ -50,6 +42,7 @@
 
           appearance = {
             corner_radius = 0;
+            drag_opacity = 1.0;
             shadow.enabled = false;
             blur.enabled = false;
             tab_bar = {
