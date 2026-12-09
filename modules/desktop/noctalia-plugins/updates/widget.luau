@@ -4,9 +4,10 @@ local entries = noctalia.state.get("entries") or {}
 local failed = noctalia.state.get("failed") or false
 
 local function render()
+  barWidget.setVisible(#entries > 0)
   barWidget.setGlyph("package")
   barWidget.setText(tostring(#entries))
-  local tooltip = if #entries > 0 then table.concat(entries, "\n") else "Up to date"
+  local tooltip = table.concat(entries, "\n")
   if failed then
     tooltip ..= "\nCan't reach GitHub; showing the last check"
   end
