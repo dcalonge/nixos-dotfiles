@@ -149,6 +149,10 @@
             panel = {
               control_center_placement = "floating";
               launcher_position = "auto";
+              clipboard_position = "auto";
+              polkit_position = "auto";
+              clipboard_placement = "floating";
+              polkit_placement = "floating";
               open_near_click_control_center = true;
               open_near_click_session = true;
               session_placement = "floating";
