@@ -16,6 +16,8 @@
 
     umbriel.url = "github:noctalia-dev/umbriel/cachix";
 
+    luciole.url = "github:noctalia-dev/luciole/cachix";
+
     nixvim = {
       url = "github:nix-community/nixvim";
     };

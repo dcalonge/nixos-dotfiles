@@ -41,7 +41,8 @@ modules/
                              extra Lua)
   desktop/                   umbriel, greeter (Noctalia Greeter), session (user
                              services), foot,
-                             firefox, brave (Brave Origin), media (zathura, mpv,
+                             firefox, brave (Brave Origin), luciole (file
+                             manager), media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
                              theming (GTK, Qt, cursor, Noctalia app templates),
@@ -227,7 +228,7 @@ Noctalia themes everything; colours follow the wallpaper
 2. Noctalia derives its palette from it and renders the app templates listed
    under `programs.noctalia.settings.theme.templates` in
    `modules/desktop/theming.nix`: its built-in ones (foot, GTK 3/4,
-   Qt through qt5ct/qt6ct, btop, Umbriel) and
+   Qt through qt5ct/qt6ct, btop, Umbriel, Luciole) and
    [community ones](https://github.com/noctalia-dev/community-templates),
    which it downloads on first use (Pywalfox for Firefox, with Noctalia as
    its native host; Brave Origin; Neovim, through base16-nvim; yazi;
