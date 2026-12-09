@@ -133,6 +133,7 @@
             custom_palette = true;
             color_scheme_path = "${cfgHome}/${qtct}/colors/noctalia.conf";
           };
+          Interface.standard_dialogs = "xdgdesktopportal";
         }
       );
     };

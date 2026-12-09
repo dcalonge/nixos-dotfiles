@@ -38,6 +38,7 @@
 
         settings = {
           "browser.startup.page" = 3;
+          "widget.use-xdg-desktop-portal.file-picker" = 1;
           "browser.sessionstore.resume_from_crash" = true;
           "sidebar.revamp" = true;
           "sidebar.verticalTabs" = true;
