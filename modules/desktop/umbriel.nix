@@ -54,10 +54,11 @@
             };
           };
 
-          animation.enabled = false;
+          animation.enabled = true;
 
           layout = {
             mode = "master";
+            scrolling.default_extent_fraction = 0.5;
             master.new_becomes_master = true;
           };
 
@@ -117,11 +118,13 @@
 
             "Mod+Plus" = "layout-master-count-increase";
             "Mod+Minus" = "layout-master-count-decrease";
-            "Mod+Ctrl+Right" = "window-modify-primary-extent +0.05";
             "Mod+Ctrl+Left" = "window-modify-primary-extent -0.05";
+            "Mod+Ctrl+Right" = "window-modify-primary-extent +0.05";
+            "Mod+Ctrl+Up" = "window-modify-secondary-extent +0.05";
+            "Mod+Ctrl+Down" = "window-modify-secondary-extent -0.05";
 
             "Mod+Shift+Return" = "window-swap-left";
-            "Mod+Tab" = "workspace-focus-last";
+            "Mod+Tab" = "workspace-set-layout toggle master scrolling";
             "Mod+Shift+R" = "config-reload";
             "Mod+Ctrl+Space" = spawn "${noctalia} keyboard-layout-cycle";
 

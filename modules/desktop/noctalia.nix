@@ -103,7 +103,8 @@
           lockscreen = {
             dnd = true;
             blur_intensity = 0.0;
-            transition = [ ];
+            transition = [ "fade" ];
+            transition_duration = 500;
           };
 
           notification.background_opacity = 1.0;
@@ -200,6 +201,7 @@
             brightness.show_label = false;
             clock.format = "{:%B %d %H:%M}";
             network.show_label = false;
+            notifications.hide_when_no_unread = true;
             privacy.hide_inactive = true;
             updates.type = "dcalonge/updates:updates";
             tray = {
@@ -211,7 +213,7 @@
             weather.show_condition = false;
             workspaces = {
               hide_when_empty = true;
-              occupied_color = "hover";
+              occupied_color = "on_hover";
               change_color_on_hover = false;
               show_tooltip = false;
               style = "minimal";
