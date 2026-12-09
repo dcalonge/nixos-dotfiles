@@ -49,7 +49,7 @@
             ];
             compositor_blur = false;
             font_family = "JetBrainsMono Nerd Font";
-            hover_highlight = false;
+            hover_highlight = true;
             margin_ends = 0;
             radius = 0;
             shadow = false;
