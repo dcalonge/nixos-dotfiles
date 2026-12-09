@@ -333,7 +333,8 @@ sudo passwd daniel    # if the user didn't exist before
 | Format the repo | `nix fmt` |
 
 The bar's updates widget counts flake inputs updated on GitHub but not pulled
-yet, and pending Flatpak updates, and lists them on hover; its service runs the
+yet, and pending Flatpak updates, lists them on hover and hides itself when
+there are none; its service runs the
 `updates` script. It checks every hour, and also at start, after waking up,
 when `flake.lock` changes and when `updater` closes. While GitHub can't be
 reached it keeps the last list and retries every minute.
