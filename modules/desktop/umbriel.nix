@@ -140,6 +140,7 @@
             "Mod+B" = spawn (lib.getExe' config.programs.firefox.finalPackage "firefox");
             "Mod+Space" = spawn "${panel} launcher";
             "Mod+R" = spawn "${panel} control-center monitor";
+            "Mod+O" = spawn "${panel} control-center power";
             "Mod+I" = spawn "${noctalia} settings-toggle";
             "Mod+E" = spawn (lib.getExe config.programs.luciole.package);
             "Mod+N" = spawn "${foot} -T neovim -e nvim";
