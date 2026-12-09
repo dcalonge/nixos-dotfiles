@@ -142,7 +142,7 @@
             "Mod+Space" = spawn "${panel} launcher";
             "Mod+R" = spawn "${panel} control-center monitor";
             "Mod+I" = spawn "${noctalia} settings-toggle";
-            "Mod+E" = spawn "${foot} -e ${lib.getExe' config.programs.yazi.package "yazi"}";
+            "Mod+E" = spawn (lib.getExe config.programs.luciole.package);
             "Mod+N" = spawn "${foot} -T neovim -e nvim";
             "Mod+P" = spawn "${panel} control-center audio";
             "Mod+C" = spawn qalculate;

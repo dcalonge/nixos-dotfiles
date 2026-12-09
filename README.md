@@ -208,6 +208,11 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   set them under `programs.umbriel.settings.output` (per laptop in
   `hosts/<host>/home.nix`); changes made with `wlr-randr` last until
   Umbriel restarts.
+  [Luciole](https://docs.noctalia.dev/luciole/) is the file manager
+  (`SUPER+e`), the default app for folders, the `FileManager1` service
+  ("Show in folder") and the file picker: Umbriel's portal configuration
+  prefers it for the FileChooser portal, and Firefox, GTK 3 apps
+  (`GTK_USE_PORTAL`) and Qt apps (qt5ct/qt6ct) are set to use that portal.
   `SUPER+u`, or clicking the updates widget next to the weather, runs
   `updater`: it pulls this repo and switches if GitHub has new commits,
   otherwise it updates Flatpaks. That widget is a plugin in
