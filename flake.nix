@@ -29,6 +29,8 @@
 
     # The desktop shell. The `cachix` branch only moves to commits already in
     # noctalia.cachix.org, and its nixpkgs isn't overridden so the cache hits.
+    # Preferred over nixpkgs' noctalia and Home Manager's module: it is newer,
+    # and its module has extraPackages and a Type=notify service.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
