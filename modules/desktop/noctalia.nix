@@ -38,7 +38,6 @@
           audio.enable_volume_sounds = false;
 
           bar.default = {
-            capsule_radius = 0;
             start = [ "workspaces" ];
             center = [
               "clock"
