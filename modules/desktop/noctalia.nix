@@ -8,7 +8,6 @@
       ...
     }:
     let
-      # Plugins kept in this repo, served to Noctalia as a read-only path source
       plugins = pkgs.runCommand "noctalia-plugins" { } ''
         cp -r ${./noctalia-plugins} $out
         chmod -R u+w $out
@@ -25,15 +24,11 @@
         enable = true;
         systemd.enable = true;
 
-        # Commands the updates plugin runs
         extraPackages = with pkgs.dotfiles-scripts; [
           updates
           updater
         ];
 
-        # Defaults for ~/.config/noctalia/config.toml, validated at build time.
-        # Changes made in Noctalia's settings window go to
-        # ~/.local/state/noctalia/settings.toml and take precedence.
         settings = {
           audio.enable_volume_sounds = false;
 
@@ -107,8 +102,6 @@
 
           plugins = {
             enabled = [ "dcalonge/updates" ];
-            # Listing sources replaces the defaults, so official and community
-            # are listed again
             source = [
               {
                 name = "official";
@@ -140,7 +133,6 @@
             popup_borders = false;
             settings_expand_all_groups = true;
             show_close_buttons = false;
-            # Apps started from Noctalia survive restarting its service
             launch_apps_as_systemd_services = true;
 
             launcher = {

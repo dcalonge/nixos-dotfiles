@@ -1,8 +1,4 @@
 --!nonstrict
--- Runs the `updates` script and publishes its lines as `entries`. GitHub can't
--- be watched, so besides the hourly check it checks at start, when flake.lock
--- changes, after waking up and when the widget asks (after `updater` closes).
--- While a check fails (offline), it retries every minute and keeps the last list.
 
 local MINUTE = 60 * 1000
 local HOUR = 60 * MINUTE

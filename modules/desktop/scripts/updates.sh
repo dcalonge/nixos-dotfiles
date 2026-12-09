@@ -1,6 +1,5 @@
 # Pending updates, one per line: flake inputs updated on GitHub (by the weekly
-# workflow) but not pulled yet, and Flatpak updates. Fails without output when
-# GitHub can't be reached, so the bar widget keeps its last list and retries.
+# workflow) but not pulled yet, and Flatpak updates.
 dir="@flakeDir@"
 
 export GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes"

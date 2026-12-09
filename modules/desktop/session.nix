@@ -27,8 +27,6 @@
         qalculate-gtk
       ];
 
-      # start-umbriel loads the login shell's profile, which brings these and
-      # the other Home Manager session variables into the session
       programs.bash.enable = true;
 
       services.udiskie = {

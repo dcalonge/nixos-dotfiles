@@ -1,7 +1,6 @@
 { inputs, ... }:
 {
   flake.modules.homeManager.desktop = {
-    # Noctalia is Pywalfox's native host; it installs its own manifest
     programs.firefox = {
       enable = true;
 

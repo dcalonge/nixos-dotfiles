@@ -6,10 +6,8 @@ in
 {
   # `nix flake check` builds each host in full: the whole NixOS system
   # (`system.build.toplevel`), including its Home Manager generation, scripts,
-  # Nixvim and Noctalia's config check. It also validates each host's Umbriel
-  # config, which Umbriel's module leaves to runtime; as a separate check it
-  # fails CI without blocking a local switch. Both the `check` and `update`
-  # workflows build these, so a failure anywhere in either system fails CI.
+  # Noctalia's config check and Nixvim. Both the `check` and `update` workflows
+  # build these, so a failure anywhere in either system fails CI.
   perSystem =
     { pkgs, system, ... }:
     {
