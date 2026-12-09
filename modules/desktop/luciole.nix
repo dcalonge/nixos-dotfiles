@@ -21,6 +21,9 @@
         corner_radius_scale = 0.0;
         chooser_view_mode = "miller";
         always_show_tab_bar = false;
+        operations_button = "busy";
+        show_parent_button = false;
+        show_new_folder_button = false;
       };
     };
 
