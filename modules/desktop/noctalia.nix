@@ -40,12 +40,15 @@
               "updates"
             ];
             end = [
+              "privacy"
+              "notifications"
               "tray"
               "network"
               "bluetooth"
               "volume"
               "brightness"
               "battery"
+              "session"
             ];
             compositor_blur = false;
             font_family = "JetBrainsMono Nerd Font";
@@ -108,7 +111,10 @@
           osd.background_opacity = 1.0;
 
           plugins = {
-            enabled = [ "dcalonge/updates" ];
+            enabled = [
+              "dcalonge/updates"
+              "prponkshe/umbriel-displays"
+            ];
             source = [
               {
                 name = "official";
@@ -130,6 +136,8 @@
               }
             ];
           };
+
+          plugin_settings."prponkshe/umbriel-displays".panel_placement = "floating";
 
           shell = {
             animation.speed = 4.0;
@@ -188,6 +196,7 @@
             brightness.show_label = false;
             clock.format = "{:%B %d %H:%M}";
             network.show_label = false;
+            privacy.hide_inactive = true;
             updates.type = "dcalonge/updates:updates";
             tray = {
               drawer = true;

@@ -41,7 +41,7 @@ modules/
                              extra Lua)
   desktop/                   umbriel, greeter (Noctalia Greeter), session (user
                              services), foot,
-                             firefox, brave (Brave Origin), luciole (file
+                             firefox, luciole (file
                              manager), media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
@@ -156,12 +156,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   moves every input to its latest. Firefox gets
   [Betterfox](https://github.com/yokoffing/Betterfox)'s `user.js` from a
   non-flake input and its extensions through the policy
-  (`policies.ExtensionSettings`). Brave Origin gets its extensions from Home
-  Manager (`programs.brave-origin.extensions`) and its settings from Chromium
-  policies (`programs.chromium.extraOpts`, also read by Brave); its theme is an
-  unpacked theme extension that Noctalia's brave-origin template writes to
-  `~/.local/share/noctalia/brave-origin-theme` and Brave loads with
-  `--load-extension` on every start. Umbriel comes from the `umbriel` flake
+  (`policies.ExtensionSettings`). Umbriel comes from the `umbriel` flake
   input (its `cachix` branch, built in Noctalia's binary cache): its NixOS
   module installs the session (`umbriel.service`, `umbriel-session.target`)
   and `xdg-desktop-portal-umbriel`, and its Home Manager module writes
@@ -239,7 +234,7 @@ Noctalia themes everything; colours follow the wallpaper
    Qt through qt5ct/qt6ct, btop, Umbriel, Luciole) and
    [community ones](https://github.com/noctalia-dev/community-templates),
    which it downloads on first use (Pywalfox for Firefox, with Noctalia as
-   its native host; Brave Origin; Neovim, through the LazyVim template's
+   its native host; Neovim, through the LazyVim template's
    `noctalia` colorscheme, enabled by an empty `~/.config/nvim/lazyvim.json`;
    opencode's `matugen` theme; bat; eza; lazygit; yazi; zathura). bat and
    lazygit keep their config files unmanaged by Home Manager, so those

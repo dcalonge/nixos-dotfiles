@@ -38,7 +38,10 @@
         settings = {
           general.show_cheatsheet = false;
 
-          include.optional.files = [ "noctalia.toml" ];
+          include.optional.files = [
+            "noctalia.toml"
+            "outputs.toml"
+          ];
 
           appearance = {
             corner_radius = 0;
@@ -139,7 +142,7 @@
             "Mod+Return" = spawn foot;
             "Mod+B" = spawn (lib.getExe' config.programs.firefox.finalPackage "firefox");
             "Mod+Space" = spawn "${panel} launcher";
-            "Mod+R" = spawn "${panel} control-center monitor";
+            "Mod+R" = spawn "${panel} prponkshe/umbriel-displays:panel";
             "Mod+O" = spawn "${panel} control-center power";
             "Mod+I" = spawn "${noctalia} settings-toggle";
             "Mod+E" = spawn (lib.getExe config.programs.luciole.package);
