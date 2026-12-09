@@ -15,6 +15,10 @@ in
         };
         settings = {
           user.default = username;
+          appearance = {
+            hide_logo = true;
+            scheme_selector_position = "hidden";
+          };
           keyboard.layout = "es,us";
           cursor.size = 24;
         };
