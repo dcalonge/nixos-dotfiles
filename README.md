@@ -239,14 +239,17 @@ Noctalia themes everything; colours follow the wallpaper
    Qt through qt5ct/qt6ct, btop, Umbriel, Luciole) and
    [community ones](https://github.com/noctalia-dev/community-templates),
    which it downloads on first use (Pywalfox for Firefox, with Noctalia as
-   its native host; Brave Origin; Neovim, through base16-nvim; yazi;
-   zathura).
+   its native host; Brave Origin; Neovim, through the LazyVim template's
+   `noctalia` colorscheme, enabled by an empty `~/.config/nvim/lazyvim.json`;
+   opencode's `matugen` theme; bat; eza; lazygit; yazi; zathura). bat and
+   lazygit keep their config files unmanaged by Home Manager, so those
+   templates' hooks can set the theme in them.
 
 The app configs are read-only and only *include* the generated files, which
 Home Manager doesn't manage, so Noctalia can rewrite them. Each template's
 hook adds that include itself on a normal system; here it's already in the
-Nix config (for example `include.optional` in Umbriel's config, or the `matugen` module
-loaded from Neovim's `init.lua`), so the hooks leave the configs alone and
+Nix config (for example `include.optional` in Umbriel's config, or the
+`noctalia` colorscheme loaded from Neovim's `init.lua`), so the hooks leave the configs alone and
 only reload the apps. Programs the hooks need go in
 `programs.noctalia.extraPackages`.
 

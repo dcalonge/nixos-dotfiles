@@ -31,7 +31,11 @@
           community_ids = [
             "pywalfox"
             "brave-origin"
-            "neovim"
+            "lazyvim"
+            "opencode"
+            "bat"
+            "eza"
+            "lazygit"
             "yazi"
             "zathura"
           ];

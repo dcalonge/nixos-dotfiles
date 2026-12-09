@@ -8,6 +8,8 @@ in
     {
       imports = [ inputs.nixvim.homeModules.nixvim ];
 
+      xdg.configFile."nvim/lazyvim.json".text = "{}";
+
       programs.nixvim = {
         enable = true;
         defaultEditor = true;
@@ -17,10 +19,8 @@ in
         # The Nixvim settings from the other files in this folder
         imports = [ nixvim ];
 
-        extraPlugins = [ pkgs.vimPlugins.base16-nvim ];
         extraConfigLua = builtins.readFile ./files/config/autocmds.lua + ''
-          local ok, matugen = pcall(require, 'matugen')
-          if ok then matugen.setup() end
+          pcall(vim.cmd.colorscheme, "noctalia")
         '';
 
         extraPackages = with pkgs; [
