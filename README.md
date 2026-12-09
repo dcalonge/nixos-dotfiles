@@ -178,8 +178,11 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   (a `started` hook running `noctalia msg greeter-sync`) and whenever they
   change (`auto_sync`), without a password prompt (`passwordlessSyncUsers`).
   Its
-  `umbriel-session.target` (Home Manager's `wayland.systemd.target`) runs
-  Noctalia and udiskie as user services, before XDG autostart apps.
+  `umbriel-session.target` starts Noctalia once Umbriel is ready, ordered
+  like Noctalia's own `noctalia.service` (`After=umbriel.service`,
+  `Before=graphical-session.target`), so XDG autostart apps wait for its
+  tray. Ordering it after `umbriel-session.target` instead creates a cycle,
+  since that target is implicitly ordered after `graphical-session.target`.
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
   `writeShellApplication`, which puts its dependencies on `PATH` and runs
   shellcheck at build time. `@flakeDir@` is replaced with the repo path.
