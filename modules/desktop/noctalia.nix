@@ -137,7 +137,11 @@
             ];
           };
 
-          plugin_settings."prponkshe/umbriel-displays".panel_placement = "floating";
+          plugin_settings."prponkshe/umbriel-displays" = {
+            panel_placement = "floating";
+            advanced_position = "auto";
+            arrange_position = "auto";
+          };
 
           shell = {
             animation.speed = 4.0;
