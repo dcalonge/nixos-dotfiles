@@ -32,7 +32,13 @@
     {
       imports = [ inputs.umbriel.homeModules.default ];
 
-      wayland.systemd.target = "umbriel-session.target";
+      systemd.user.services.noctalia = {
+        Unit = {
+          After = lib.mkForce [ "umbriel.service" ];
+          Before = [ "graphical-session.target" ];
+        };
+        Install.WantedBy = lib.mkForce [ "umbriel-session.target" ];
+      };
 
       programs.umbriel = {
         enable = true;
