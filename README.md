@@ -273,7 +273,10 @@ mkfs.fat -F 32 -n boot /dev/nvme0n1p2
 mount /dev/disk/by-label/nixos /mnt
 mount --mkdir -o umask=077 /dev/disk/by-label/boot /mnt/boot
 
-export NIX_CONFIG="experimental-features = nix-command flakes"
+# Binary caches from modules/base/nix.nix, so Noctalia and Umbriel are downloaded, not compiled
+export NIX_CONFIG="experimental-features = nix-command flakes
+extra-substituters = https://noctalia.cachix.org https://dcalonge-nixos.cachix.org
+extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= dcalonge-nixos.cachix.org-1:limaHGVVie6OiPhOFQQmWDLrQKQrByCbmxZgWjzoeHU="
 nix-shell -p git --run \
   "git clone https://github.com/dcalonge/nixos-dotfiles /mnt/home/daniel/nixos-dotfiles"
 cd /mnt/home/daniel/nixos-dotfiles
@@ -293,7 +296,9 @@ fails.
 ### On an existing NixOS install
 
 The first switch still uses `sudo`, because the current system doesn't have
-`doas` yet. Activating the config installs `doas` and removes `sudo`.
+`doas` yet. Activating the config installs `doas` and removes `sudo`. It also
+passes the binary caches, which the current system doesn't know about yet, so
+Noctalia and Umbriel are downloaded instead of compiled.
 
 ```bash
 git clone https://github.com/dcalonge/nixos-dotfiles ~/nixos-dotfiles
@@ -301,7 +306,9 @@ cd ~/nixos-dotfiles
 HOST=laptop-amd    # or laptop-intel
 sudo nixos-generate-config --show-hardware-config > modules/hosts/$HOST/_hardware-configuration.nix
 git add -A
-sudo nixos-rebuild switch --flake .#$HOST
+sudo nixos-rebuild switch --flake .#$HOST \
+  --option extra-substituters "https://noctalia.cachix.org https://dcalonge-nixos.cachix.org" \
+  --option extra-trusted-public-keys "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= dcalonge-nixos.cachix.org-1:limaHGVVie6OiPhOFQQmWDLrQKQrByCbmxZgWjzoeHU="
 sudo passwd daniel    # if the user didn't exist before
 ```
 
