@@ -1,8 +1,6 @@
 { inputs, ... }:
 {
   flake.modules.nixos.desktop = {
-    # Session (umbriel.service, umbriel-session.target), xdg-desktop-portal-umbriel
-    # and its portal routing
     imports = [ inputs.umbriel.nixosModules.default ];
 
     programs.umbriel.enable = true;
@@ -26,7 +24,6 @@
 
       workspaces = builtins.genList (i: toString (i + 1)) 9;
 
-      # Usable while the session is locked
       locked = action: {
         inherit action;
         allow_when_locked = true;
@@ -35,8 +32,6 @@
     {
       imports = [ inputs.umbriel.homeModules.default ];
 
-      # Services that belong to the session (Noctalia, udiskie, …) start with
-      # Umbriel's session target, before XDG autostart apps.
       wayland.systemd.target = "umbriel-session.target";
 
       programs.umbriel = {
@@ -45,9 +40,6 @@
         settings = {
           general.show_cheatsheet = false;
 
-          # Colours from Noctalia's umbriel template. Its hook leaves this
-          # read-only config alone because the include is already here, in the
-          # form it writes.
           include.optional.files = [ "noctalia.toml" ];
 
           appearance = {
@@ -126,7 +118,6 @@
             "Mod+Ctrl+Right" = "window-modify-primary-extent +0.05";
             "Mod+Ctrl+Left" = "window-modify-primary-extent -0.05";
 
-            # The master sits on the left, so this swaps a stack window into it
             "Mod+Shift+Return" = "window-swap-left";
             "Mod+Tab" = "workspace-focus-last";
             "Mod+Shift+R" = "config-reload";
@@ -181,7 +172,6 @@
             "XF86AudioNext" = locked (spawn "${noctalia} media next");
             "XF86AudioPrev" = locked (spawn "${noctalia} media previous");
 
-            # Mod+drag moves and Mod+right-drag resizes windows without a bind
             "Mod+MouseMiddle" = "window-toggle-floating";
           }
           // lib.listToAttrs (

@@ -11,7 +11,6 @@
     programs.yazi = {
       enable = true;
       enableFishIntegration = true;
-      # Noctalia's yazi template writes this flavor
       theme.flavor = {
         dark = "noctalia";
         light = "noctalia";

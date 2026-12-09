@@ -24,7 +24,6 @@
       programs.brave-origin = {
         enable = true;
         commandLineArgs = [
-          # Theme installed by Noctalia's brave-origin template
           "--load-extension=${config.xdg.dataHome}/noctalia/brave-origin-theme"
         ];
         extensions = [

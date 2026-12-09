@@ -1,7 +1,4 @@
 --!nonstrict
--- The number of pending updates, listed in the tooltip. A click runs
--- `updater` (pull and switch, or update Flatpaks, in a terminal) and asks the
--- service to check again once it closes.
 
 local entries = noctalia.state.get("entries") or {}
 local failed = noctalia.state.get("failed") or false
