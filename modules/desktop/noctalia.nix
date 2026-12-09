@@ -199,7 +199,8 @@
             weather.show_condition = false;
             workspaces = {
               hide_when_empty = true;
-              occupied_color = "on_primary";
+              occupied_color = "hover";
+              change_color_on_hover = false;
               show_tooltip = false;
               style = "minimal";
             };
