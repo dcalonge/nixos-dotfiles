@@ -17,6 +17,8 @@
         show_hidden = true;
         sort_by = "modified";
         sort_descending = true;
+        view_mode = "miller";
+        corner_radius_scale = 0.0;
       };
     };
 
