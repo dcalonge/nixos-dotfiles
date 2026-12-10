@@ -106,9 +106,7 @@
             transition_duration = 500;
           };
 
-          notification.background_opacity = 1.0;
-
-          osd.background_opacity = 1.0;
+          osd.kinds.media = false;
 
           plugins = {
             enabled = [
@@ -188,7 +186,7 @@
             directory = walls;
             default.path = wallpaper;
             last.path = wallpaper;
-            transition = [ ];
+            transition = [ "fade" ];
           };
 
           widget = {
