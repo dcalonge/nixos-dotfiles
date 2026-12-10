@@ -51,6 +51,11 @@
               "session"
             ];
             compositor_blur = false;
+            dead_zone.actions = {
+              left = "panel-toggle control-center home";
+              scroll_up = "workspace-switch prev";
+              scroll_down = "workspace-switch next";
+            };
             font_family = "JetBrainsMono Nerd Font";
             hover_highlight = true;
             margin_ends = 0;
@@ -165,6 +170,7 @@
               open_near_click_control_center = true;
               open_near_click_session = true;
               session_placement = "floating";
+              wallpaper_placement = "floating";
             };
 
             screenshot = {
