@@ -6,6 +6,7 @@
         RestoreOnStartup = 1;
         BackgroundModeEnabled = false;
         SystemTitleBarEnabled = true;
+        SyncDisabled = true;
         BookmarkBarEnabled = false;
         EditBookmarksEnabled = false;
         AutofillAddressEnabled = false;
