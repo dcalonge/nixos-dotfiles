@@ -208,6 +208,7 @@
             updates.type = "dcalonge/updates:updates";
             tray = {
               drawer = true;
+              detached_panel = true;
               peek = true;
               peek_delay_ms = 75;
             };
