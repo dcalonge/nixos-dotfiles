@@ -216,7 +216,7 @@
             workspaces = {
               hide_when_empty = true;
               occupied_color = "outline_variant";
-              change_color_on_hover = false;
+              change_color_on_hover = true;
               show_tooltip = false;
               style = "minimal";
             };

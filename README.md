@@ -41,7 +41,7 @@ modules/
                              extra Lua)
   desktop/                   umbriel, greeter (Noctalia Greeter), session (user
                              services), foot,
-                             firefox, luciole (file
+                             brave (Brave Origin, default browser), luciole (file
                              manager), media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
@@ -153,10 +153,13 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   everywhere. Generated config files are read-only links into the Nix store; a
   real file in the way on first activation is renamed to `*.hm-backup`.
 - **Packages come from nixpkgs.** `flake.lock` pins exact commits; updating
-  moves every input to its latest. Firefox gets
-  [Betterfox](https://github.com/yokoffing/Betterfox)'s `user.js` from a
-  non-flake input and its extensions through the policy
-  (`policies.ExtensionSettings`). Umbriel comes from the `umbriel` flake
+  moves every input to its latest. Brave Origin is the default browser
+  (`xdg.mimeApps`) and gets its extensions from Home Manager
+  (`programs.brave-origin.extensions`) and its settings from Chromium
+  policies (`programs.chromium.extraOpts`, also read by Brave); its theme is an
+  unpacked theme extension that Noctalia's brave-origin template writes to
+  `~/.local/share/noctalia/brave-origin-theme` and Brave loads with
+  `--load-extension` on every start. Umbriel comes from the `umbriel` flake
   input (its `cachix` branch, built in Noctalia's binary cache): its NixOS
   module installs the session (`umbriel.service`, `umbriel-session.target`)
   and `xdg-desktop-portal-umbriel`, and its Home Manager module writes
@@ -209,7 +212,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   [Luciole](https://docs.noctalia.dev/luciole/) is the file manager
   (`SUPER+e`), the default app for folders, the `FileManager1` service
   ("Show in folder") and the file picker: Umbriel's portal configuration
-  prefers it for the FileChooser portal, and Firefox, GTK 3 apps
+  prefers it for the FileChooser portal, and Brave Origin, GTK 3 apps
   (`GTK_USE_PORTAL`) and Qt apps (qt5ct/qt6ct) are set to use that portal.
   `SUPER+u`, or clicking the updates widget next to the weather, runs
   `updater`: it pulls this repo and switches if GitHub has new commits,
@@ -233,9 +236,9 @@ Noctalia themes everything; colours follow the wallpaper
    `modules/desktop/theming.nix`: its built-in ones (foot, GTK 3/4,
    Qt through qt5ct/qt6ct, btop, Umbriel, Luciole) and
    [community ones](https://github.com/noctalia-dev/community-templates),
-   which it downloads on first use (Pywalfox for Firefox, with Noctalia as
-   its native host; Neovim, through the LazyVim template's
-   `noctalia` colorscheme, enabled by an empty `~/.config/nvim/lazyvim.json`;
+   which it downloads on first use (Brave Origin; Neovim, through the LazyVim
+   template's `noctalia` colorscheme, enabled by an empty
+   `~/.config/nvim/lazyvim.json`;
    opencode's `matugen` theme; bat; eza; lazygit; yazi; zathura). bat and
    lazygit keep their config files unmanaged by Home Manager, so those
    templates' hooks can set the theme in them.
