@@ -123,7 +123,8 @@
             "Mod+Ctrl+Down" = "window-modify-secondary-extent -0.05";
 
             "Mod+Shift+Return" = "window-swap-left";
-            "Mod+Tab" = "workspace-set-layout toggle master scrolling";
+            "Mod+Tab" = "workspace-focus-last";
+            "Mod+Shift+Tab" = "workspace-set-layout toggle master scrolling";
             "Mod+Shift+R" = "config-reload";
             "Mod+Ctrl+Space" = spawn "${noctalia} keyboard-layout-cycle";
 
@@ -142,7 +143,7 @@
             "Mod+Ctrl+L" = spawn "${noctalia} session lock";
 
             "Mod+Return" = spawn foot;
-            "Mod+B" = spawn (lib.getExe' config.programs.firefox.finalPackage "firefox");
+            "Mod+B" = spawn (lib.getExe' config.programs.brave-origin.finalPackage "brave-origin");
             "Mod+Space" = spawn "${panel} launcher";
             "Mod+R" = spawn "${panel} prponkshe/umbriel-displays:panel";
             "Mod+O" = spawn "${panel} control-center power";
