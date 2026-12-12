@@ -22,6 +22,11 @@
       url = "github:nix-community/nixvim";
     };
 
+    betterfox = {
+      url = "github:yokoffing/Betterfox";
+      flake = false;
+    };
+
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";

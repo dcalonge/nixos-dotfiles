@@ -143,7 +143,7 @@
             "Mod+Ctrl+L" = spawn "${noctalia} session lock";
 
             "Mod+Return" = spawn foot;
-            "Mod+B" = spawn (lib.getExe' config.programs.brave-origin.finalPackage "brave-origin");
+            "Mod+B" = spawn (lib.getExe' config.programs.firefox.finalPackage "firefox");
             "Mod+Space" = spawn "${panel} launcher";
             "Mod+R" = spawn "${panel} prponkshe/umbriel-displays:panel";
             "Mod+O" = spawn "${panel} control-center power";

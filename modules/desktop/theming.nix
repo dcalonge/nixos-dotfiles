@@ -29,7 +29,7 @@
 
           enable_community_templates = true;
           community_ids = [
-            "brave-origin"
+            "pywalfox"
             "lazyvim"
             "opencode"
             "bat"
