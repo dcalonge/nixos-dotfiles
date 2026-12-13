@@ -34,25 +34,9 @@ PanelWindow {
         return label + ": " + nodes.map(n => n.properties["application.name"] || n.name).join(", ");
     }
 
-    property real wsWheelDelta: 0
-    property real wsWheelEventAt: 0
-    property real wsWheelStepAt: 0
-
-    function scrollWorkspaces(delta) {
-        if (!workspaces.length || !delta)
+    function scrollWorkspaces(step) {
+        if (!workspaces.length)
             return;
-        const now = Date.now();
-        if (now - wsWheelEventAt > 300 || (wsWheelDelta !== 0 && (wsWheelDelta > 0) !== (delta > 0)))
-            wsWheelDelta = 0;
-        wsWheelEventAt = now;
-        if (now - wsWheelStepAt < 150)
-            return;
-        wsWheelDelta += delta;
-        if (Math.abs(wsWheelDelta) < 120)
-            return;
-        const step = wsWheelDelta > 0 ? 1 : -1;
-        wsWheelDelta = 0;
-        wsWheelStepAt = now;
         const idx = workspaces.findIndex(w => w.active);
         if (idx < 0)
             return;
@@ -105,7 +89,7 @@ PanelWindow {
         }
 
         signal clicked(var mouse)
-        signal scrolled(int step, real delta)
+        signal scrolled(int step)
 
         implicitWidth: Theme.pxCeil(Math.max(minWidth, contentRow.implicitWidth + 2 * horizontalPadding), bar.dpr)
         height: bar.height
@@ -205,6 +189,7 @@ PanelWindow {
 
         MouseArea {
             id: area
+            property int wheelAccum: 0
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: button.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -214,9 +199,15 @@ PanelWindow {
                     button.clicked(mouse);
             }
             onWheel: wheel => {
-                const step = Theme.wheelStep(wheel);
-                if (step)
-                    button.scrolled(step, (wheel.inverted ? -1 : 1) * wheel.angleDelta.y);
+                if (wheel.angleDelta.y === 0)
+                    return;
+                if (Math.sign(wheel.angleDelta.y) !== Math.sign(wheelAccum))
+                    wheelAccum = 0;
+                wheelAccum += wheel.angleDelta.y;
+                if (Math.abs(wheelAccum) >= 120) {
+                    wheelAccum = 0;
+                    button.scrolled(Theme.wheelStep(wheel));
+                }
             }
         }
 
@@ -254,7 +245,7 @@ PanelWindow {
                 underlined: modelData.active
                 itemOpacity: modelData.active || modelData.urgent ? 1.0 : 0.68
                 onClicked: modelData.activate()
-                onScrolled: (step, delta) => bar.scrollWorkspaces(delta)
+                onScrolled: step => bar.scrollWorkspaces(step)
             }
         }
     }
