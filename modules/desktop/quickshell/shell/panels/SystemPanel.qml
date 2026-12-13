@@ -429,26 +429,12 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
             summary: Ui.awake ? "· Keeping awake" : `· Lock ${root.idleLabel(Preferences.data.acLock)}`
             onToggled: root.showIdle = !root.showIdle
 
-            Row {
+            IconButton {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Glyph {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 14
-                    height: 14
-                    text: Ui.awake ? "󰅶" : "󰛊"
-                    pixelSize: 13
-                    color: Ui.awake ? Theme.accent : Theme.dim
-                }
-
-                Toggle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    compact: true
-                    checked: Ui.awake
-                    tip: Ui.awake ? "Keeping awake (click to allow sleep)" : "Keep awake"
-                    onToggled: Ui.awake = !Ui.awake
-                }
+                icon: "󰅶"
+                active: Ui.awake
+                tip: Ui.awake ? "Keeping awake (click to allow sleep)" : "Keep awake"
+                onClicked: Ui.awake = !Ui.awake
             }
         }
 

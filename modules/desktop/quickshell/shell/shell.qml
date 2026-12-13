@@ -97,12 +97,8 @@ ShellRoot {
         readonly property bool isCentered: place === "middle"
 
         visible: current !== null
-        onVisibleChanged: {
-            if (!visible) {
-                card.shown = 0;
-                collect.restart();
-            }
-        }
+        onVisibleChanged: if (!visible)
+            collect.restart()
         anchors {
             top: true
             bottom: true
@@ -121,28 +117,10 @@ ShellRoot {
         }
 
         Item {
-            id: card
-
-            property real shown: 0
-
-            NumberAnimation {
-                id: enterAnim
-                target: card
-                property: "shown"
-                from: 0
-                to: 1
-                duration: Theme.animSlow
-                easing.type: Easing.Bezier
-                easing.bezierCurve: Theme.easeOut
-            }
-
             x: popup.isOverlay ? 0 : popup.place === "right" ? parent.width - width - Theme.gapsOut : Math.round((parent.width - width) / 2)
             y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut
             width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + 2 * Theme.border)
             height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + 2 * Theme.border)
-            opacity: shown
-            scale: popup.isOverlay ? 1 : (0.97 + 0.03 * shown)
-            transformOrigin: popup.isCentered ? Item.Center : Item.Top
 
             Rectangle {
                 visible: !popup.isOverlay
@@ -165,7 +143,6 @@ ShellRoot {
                 height: popup.isOverlay ? parent.height : undefined
                 focus: true
                 source: popup.current?.[0] ?? ""
-                onLoaded: enterAnim.restart()
                 Keys.onPressed: event => {
                     if (event.text === "?" && item?.keys?.length)
                         item.toggleHelp();
