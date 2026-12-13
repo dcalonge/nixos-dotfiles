@@ -75,7 +75,7 @@ PanelWindow {
 
     IdleInhibitor {
         window: bar
-        enabled: Ui.awake
+        enabled: Ui.awake && !Ui.locked
     }
 
     TrayMenu {

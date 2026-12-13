@@ -12,6 +12,7 @@ Singleton {
     property string open: ""
     property string back: ""
     property bool awake: false
+    property bool locked: false
     readonly property bool connectivityChecksEnabled: Networking.backend === NetworkBackendType.NetworkManager
         && Networking.canCheckConnectivity && Networking.connectivityCheckEnabled
     readonly property bool hasActiveNetwork: Networking.devices.values.some(d => d.connected)

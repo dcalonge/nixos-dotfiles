@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
@@ -21,6 +22,7 @@ Scope {
     readonly property int lockAfter: onBattery ? prefs.batteryLock : prefs.acLock
     readonly property int suspendAfter: onBattery ? prefs.batterySuspend : prefs.acSuspend
     property string error
+    property int failedAttempts: 0
 
     function lock(then) {
         if (session.secure) {
@@ -30,6 +32,8 @@ Scope {
         }
         if (then.length)
             afterLock = then;
+        error = "";
+        failedAttempts = 0;
         locked = true;
     }
 
@@ -41,11 +45,14 @@ Scope {
     }
 
     onLockedChanged: {
+        Ui.locked = locked;
         lockedFile.setText(locked ? "1" : "0");
-        if (locked)
+        if (locked) {
             Ui.close();
-        else
+        } else {
             afterLock = [];
+            Quickshell.execDetached(["wlopm", "--on", "*"]);
+        }
     }
 
     Connections {
@@ -68,10 +75,14 @@ Scope {
         onPamMessage: if (responseRequired)
             respond(root.password)
         onCompleted: result => {
-            if (result === PamResult.Success)
+            if (result === PamResult.Success) {
                 root.locked = false;
-            else
+                root.error = "";
+                root.failedAttempts = 0;
+            } else {
                 root.error = "Wrong password";
+                root.failedAttempts += 1;
+            }
             root.password = "";
         }
     }
@@ -101,9 +112,15 @@ Scope {
         running: true
         stdout: SplitParser {
             onRead: line => {
-                root.sleeping = JSON.parse(line).data[0];
+                try {
+                    root.sleeping = JSON.parse(line).data[0];
+                } catch (e) {
+                    return;
+                }
                 if (root.sleeping)
                     root.lock([]);
+                else
+                    Quickshell.execDetached(["wlopm", "--on", "*"]);
             }
         }
     }
@@ -115,20 +132,25 @@ Scope {
     }
 
     IdleMonitor {
-        enabled: root.lockAfter > 0
+        enabled: root.lockAfter > 0 && !root.locked && !root.sleeping
         timeout: root.lockAfter * 60
         onIsIdleChanged: if (isIdle)
             root.lock([])
     }
 
     IdleMonitor {
-        enabled: root.locked
+        enabled: root.locked && !root.sleeping
         timeout: 60
-        onIsIdleChanged: Quickshell.execDetached(["wlopm", isIdle ? "--off" : "--on", "*"])
+        onIsIdleChanged: {
+            if (isIdle)
+                Quickshell.execDetached(["wlopm", "--off", "*"]);
+            else if (!root.sleeping)
+                Quickshell.execDetached(["wlopm", "--on", "*"]);
+        }
     }
 
     IdleMonitor {
-        enabled: root.suspendAfter > 0
+        enabled: root.suspendAfter > 0 && !root.sleeping
         timeout: root.suspendAfter * 60
         onIsIdleChanged: if (isIdle)
             root.lock(["systemctl", "suspend"])
@@ -147,7 +169,17 @@ Scope {
 
             color: Theme.bg
 
+            Connections {
+                target: root
+
+                function onSleepingChanged() {
+                    if (!root.sleeping)
+                        Qt.callLater(() => passwordInput.forceActiveFocus());
+                }
+            }
+
             Image {
+                id: lockWallpaper
                 anchors.fill: parent
                 source: Wallpaper.path ? "file://" + Wallpaper.path : ""
                 sourceSize: Qt.size(width * (surface.screen?.devicePixelRatio ?? 1), height * (surface.screen?.devicePixelRatio ?? 1))
@@ -155,19 +187,104 @@ Scope {
                 asynchronous: true
             }
 
-            Rectangle {
-                anchors.fill: parent
-                color: Theme.alpha(Theme.bg, 0.45)
+            MultiEffect {
+                anchors.fill: lockWallpaper
+                source: lockWallpaper
+                autoPaddingEnabled: false
+                blurEnabled: lockWallpaper.status === Image.Ready
+                blur: 1.0
+                blurMax: 96
+                blurMultiplier: 1.2
+                contrast: -0.08
             }
 
             Rectangle {
-                id: lockCard
+                anchors.fill: parent
+                color: Theme.alpha(Theme.bg, 0.28)
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: passwordInput.forceActiveFocus()
+            }
+
+            Column {
+                anchors {
+                    bottom: inputBox.top
+                    bottomMargin: 44
+                    horizontalCenter: parent.horizontalCenter
+                }
+                spacing: 8
+
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: clock.date.toLocaleTimeString(Qt.locale(), "HH:mm")
+                    font.pixelSize: 72
+                    font.bold: true
+                    style: Text.Outline
+                    styleColor: Theme.alpha(Theme.bg, 0.65)
+                }
+
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d").toUpperCase()
+                    color: Theme.dim
+                    font.pixelSize: Theme.fontSize
+                    font.bold: true
+                    font.letterSpacing: 1.8
+                    style: Text.Outline
+                    styleColor: Theme.alpha(Theme.bg, 0.65)
+                }
+
+                Row {
+                    visible: !!Weather.now
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    topPadding: 4
+                    spacing: 8
+
+                    Glyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18
+                        height: 18
+                        text: Weather.now ? Weather.icon(Weather.now.weather_code, Weather.now.is_day) : ""
+                        pixelSize: Theme.fontHeading
+                        color: Theme.dim
+                    }
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Weather.now ? Math.round(Weather.now.temperature_2m) + "°C  ·  " + Weather.describe(Weather.now.weather_code) : ""
+                        color: Theme.dim
+                        font.pixelSize: Theme.fontSize
+                        style: Text.Outline
+                        styleColor: Theme.alpha(Theme.bg, 0.65)
+                    }
+                }
+            }
+
+            TextMetrics {
+                id: dotMetrics
+                font.family: Theme.font
+                font.pixelSize: 20
+                font.letterSpacing: 4
+                text: "●".repeat(passwordInput.text.length)
+            }
+
+            Rectangle {
+                id: inputBox
+
+                readonly property real dotScale: dotMetrics.advanceWidth > 0
+                    ? Math.min(1, (passwordInput.width - 6) / dotMetrics.advanceWidth)
+                    : 1
+
                 anchors.centerIn: parent
-                width: 340
-                height: column.height + 4 * Theme.pad
-                color: Theme.alpha(Theme.bg, 0.92)
+                anchors.verticalCenterOffset: 20
+                width: 380
+                height: 62
+                color: Theme.alpha(Theme.bg, 0.82)
                 border.color: root.error ? Theme.error : Theme.accent
-                border.width: Theme.border
+                border.width: 3
+                clip: true
 
                 Behavior on border.color {
                     ColorAnimation {
@@ -175,76 +292,124 @@ Scope {
                     }
                 }
 
-                Column {
-                    id: column
-                    anchors.centerIn: parent
-                    width: parent.width - 4 * Theme.pad
-                    spacing: 10
+                Connections {
+                    target: root
 
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: clock.date.toLocaleTimeString(Qt.locale(), "HH:mm")
-                        font.pixelSize: 56
-                        font.bold: true
+                    function onFailedAttemptsChanged() {
+                        if (root.failedAttempts > 0)
+                            shakeAnimation.restart();
                     }
+                }
 
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d").toUpperCase()
-                        color: Theme.dim
-                        font.pixelSize: Theme.fontCaption
-                        font.bold: true
-                        font.letterSpacing: 1.4
-                    }
+                transform: Translate {
+                    id: shakeTransform
 
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        bottomPadding: 8
-                        text: Weather.text
-                        color: Theme.dim
-                        font.pixelSize: Theme.smallSize
-                    }
-
-                    Input {
-                        width: parent.width
-                        height: 38
-                        framed: true
-                        prompt: "󰌾  "
-                        password: true
-                        revealable: true
-                        placeholder: pam.active ? "Checking…" : "Password"
-                        readOnly: pam.active
-                        text: root.password
-                        onTextChanged: root.password = text
-                        onAccepted: root.unlock()
-                        Component.onCompleted: forceActiveFocus()
-                    }
-
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: !!root.error
-                        text: root.error
-                        color: Theme.error
-                        font.pixelSize: Theme.smallSize
-                    }
-
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        topPadding: 6
-                        spacing: 10
-
-                        Repeater {
-                            model: Ui.power.filter(o => o.command.length)
-
-                            IconButton {
-                                required property var modelData
-
-                                size: 32
-                                fontSize: Theme.fontHeading
-                                icon: modelData.icon
-                                onClicked: Ui.run(modelData)
-                            }
+                    SequentialAnimation on x {
+                        id: shakeAnimation
+                        running: false
+                        NumberAnimation {
+                            to: -14
+                            duration: 45
+                            easing.type: Easing.OutQuad
                         }
+                        NumberAnimation {
+                            to: 12
+                            duration: 65
+                            easing.type: Easing.InOutSine
+                        }
+                        NumberAnimation {
+                            to: -8
+                            duration: 55
+                            easing.type: Easing.InOutSine
+                        }
+                        NumberAnimation {
+                            to: 4
+                            duration: 45
+                            easing.type: Easing.InOutSine
+                        }
+                        NumberAnimation {
+                            to: 0
+                            duration: 40
+                            easing.type: Easing.OutQuad
+                        }
+                    }
+                }
+
+                TextInput {
+                    id: passwordInput
+                    anchors {
+                        fill: parent
+                        leftMargin: 20
+                        rightMargin: 20
+                    }
+                    verticalAlignment: TextInput.AlignVCenter
+                    horizontalAlignment: TextInput.AlignHCenter
+                    focus: true
+                    clip: true
+                    readOnly: pam.active
+                    echoMode: TextInput.Password
+                    passwordCharacter: "\u25CF"
+                    passwordMaskDelay: 0
+                    color: Theme.fg
+                    selectionColor: Theme.alpha(Theme.accent, 0.4)
+                    selectedTextColor: Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: text.length > 0 ? Math.max(10, Math.floor(20 * inputBox.dotScale)) : 16
+                    font.letterSpacing: text.length > 0 ? 4 * inputBox.dotScale : 0
+                    cursorVisible: activeFocus && !pam.active && text.length > 0
+                    text: root.password
+                    onTextChanged: {
+                        root.password = text;
+                        if (text.length > 0 && root.error)
+                            root.error = "";
+                    }
+                    onAccepted: root.unlock()
+                    Component.onCompleted: Qt.callLater(() => forceActiveFocus())
+                    Window.onActiveFocusItemChanged: if (root.locked && !pam.active && !activeFocus)
+                        Qt.callLater(() => forceActiveFocus())
+                    Keys.onPressed: event => {
+                        if (event.isAutoRepeat && event.key !== Qt.Key_Backspace && event.key !== Qt.Key_Delete) {
+                            event.accepted = true;
+                            return;
+                        }
+                        if (event.key === Qt.Key_Escape || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U)) {
+                            root.password = "";
+                            event.accepted = true;
+                        }
+                    }
+                }
+
+                Label {
+                    anchors.fill: passwordInput
+                    visible: passwordInput.text.length === 0
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    text: pam.active ? "Checking…" : (root.error || "Enter password")
+                    color: pam.active ? Theme.fg : root.error ? Theme.error : Theme.alpha(Theme.fg, 0.55)
+                    font.pixelSize: 16
+                    font.italic: !pam.active && !!root.error
+                }
+            }
+
+            Row {
+                anchors {
+                    bottom: parent.bottom
+                    bottomMargin: 44
+                    horizontalCenter: parent.horizontalCenter
+                }
+                spacing: 24
+
+                Repeater {
+                    model: Ui.power.filter(o => o.command.length)
+
+                    IconButton {
+                        required property var modelData
+
+                        size: 36
+                        fontSize: 20
+                        icon: modelData.icon
+                        onClicked: Ui.run(modelData)
                     }
                 }
             }
