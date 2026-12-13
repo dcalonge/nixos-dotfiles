@@ -98,9 +98,15 @@ ShellRoot {
             id: popup
 
             readonly property var current: root.popups[Ui.open] ?? null
-            readonly property string place: current?.[1] ?? "middle"
+            property var activePopup: null
+            readonly property string place: activePopup?.[1] ?? ""
             readonly property bool isOverlay: place === "overlay"
             readonly property bool isCentered: place === "middle"
+
+            Component.onCompleted: if (current)
+                activePopup = current
+            onCurrentChanged: if (current)
+                activePopup = current
 
             anchors {
                 top: true
@@ -145,7 +151,7 @@ ShellRoot {
                     width: popup.isOverlay ? parent.width : undefined
                     height: popup.isOverlay ? parent.height : undefined
                     focus: true
-                    source: popup.current?.[0] ?? ""
+                    source: popup.activePopup?.[0] ?? ""
                     Keys.onPressed: event => {
                         if (event.text === "?" && item?.keys?.length)
                             item.toggleHelp();

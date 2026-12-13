@@ -155,26 +155,37 @@ Panel {
                 width: parent.width
                 height: 28
 
-                Row {
+                Item {
                     visible: !root.editingLocation
-                    anchors.left: parent.left
-                    anchors.right: refreshControls.left
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    anchors {
+                        left: parent.left
+                        right: refreshControls.left
+                        rightMargin: 6
+                        top: parent.top
+                        bottom: parent.bottom
+                    }
 
                     Glyph {
-                        anchors.verticalCenter: parent.verticalCenter
+                        id: pinGlyph
+                        anchors {
+                            left: parent.left
+                            verticalCenter: parent.verticalCenter
+                        }
                         width: 14
-                        height: 14
+                        height: parent.height
                         text: "󰍎"
                         color: locationArea.containsMouse ? Theme.accent : Theme.dim
                         pixelSize: Theme.fontSubtitle
                     }
 
                     Label {
-                        width: parent.width - 18
-                        anchors.verticalCenter: parent.verticalCenter
+                        anchors {
+                            left: pinGlyph.right
+                            leftMargin: 6
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                        }
+                        height: parent.height
                         text: (Weather.city || "Detecting location…").toUpperCase()
                         color: locationArea.containsMouse ? Theme.fg : Theme.dim
                         font.pixelSize: Theme.smallSize
