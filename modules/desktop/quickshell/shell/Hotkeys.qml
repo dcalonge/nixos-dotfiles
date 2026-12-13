@@ -47,10 +47,10 @@ Scope {
 
         PanelWindow {
             anchors.bottom: true
-            margins.bottom: 48
+            margins.bottom: 44
             exclusiveZone: 0
-            implicitWidth: Math.ceil(Math.max(96, card.implicitWidth) / 4) * 4
-            implicitHeight: Math.ceil(Math.max(40, card.implicitHeight) / 4) * 4
+            implicitWidth: 216
+            implicitHeight: 32
             color: "transparent"
             mask: Region {}
             WlrLayershell.layer: WlrLayer.Overlay
@@ -60,9 +60,9 @@ Scope {
             Rectangle {
                 id: card
 
-                anchors.fill: parent
-                implicitWidth: 2 * Theme.border + 24 + osdRow.implicitWidth
-                implicitHeight: 2 * Theme.border + 16 + 20
+                anchors.centerIn: parent
+                width: Math.min(parent.width, Math.ceil(Math.max(80, 2 * Theme.border + 20 + osdRow.implicitWidth) / 8) * 8)
+                height: parent.height
                 color: Theme.alpha(Theme.bg, 0.97)
                 border.color: Theme.accent
                 border.width: Theme.border
@@ -70,20 +70,20 @@ Scope {
                 Row {
                     id: osdRow
                     anchors.centerIn: parent
-                    spacing: root.hasProgress ? 10 : 8
+                    spacing: 8
 
                     Glyph {
-                        width: 20
-                        height: 20
+                        width: 16
+                        height: 16
                         text: root.osdIcon
-                        pixelSize: Theme.fontHeading
+                        pixelSize: Theme.fontTitle
                         color: Theme.fg
                     }
 
                     Rectangle {
                         visible: root.hasProgress
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 112
+                        width: 96
                         height: 4
                         radius: 2
                         color: Theme.alpha(Theme.fg, 0.25)
@@ -105,21 +105,21 @@ Scope {
 
                     Label {
                         visible: root.hasProgress
-                        width: 36
-                        height: 20
+                        width: 32
+                        height: 16
                         horizontalAlignment: Text.AlignRight
                         text: Math.round(root.osdValue) + "%"
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.smallSize
                         font.bold: true
                     }
 
                     Label {
                         visible: !root.hasProgress && root.osdText !== ""
-                        height: 20
-                        width: Math.min(implicitWidth, 180)
+                        height: 16
+                        width: Math.min(implicitWidth, 160)
                         elide: Text.ElideRight
                         text: root.osdText
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.smallSize
                         font.bold: true
                     }
                 }
