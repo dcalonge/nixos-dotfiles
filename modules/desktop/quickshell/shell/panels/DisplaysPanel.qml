@@ -7,25 +7,35 @@ import qs.widgets
 Panel {
     id: root
 
-    property string selectedName
-    readonly property var selected: Displays.get(selectedName) ?? Displays.enabled[0] ?? null
+    property string selectedName: ""
+    readonly property var selected: Displays.get(selectedName) ?? Displays.enabled[0] ?? Displays.outputs[0] ?? null
     property string choosing: ""
     property int choiceIndex: 0
+    property bool showNightSettings: false
     readonly property var choices: choosing === "mode" ? selected?.modes ?? [] : choosing === "profile" ? Displays.profiles : []
-    // ponytail: only the built-in screen's backlight; external monitors would need DDC/CI (ddcutil)
     readonly property var night: Preferences.data
-    readonly property bool hasBacklight: Brightness.available && /^(eDP|LVDS|DSI)-/.test(selected?.name ?? "")
+    readonly property bool isBuiltIn: /^(eDP|LVDS|DSI)-/.test(selected?.name ?? "")
+    readonly property bool hasBacklight: Brightness.available && isBuiltIn
+    readonly property var scalePresets: [1, 1.25, 1.5, 1.75, 2]
 
     function modeText(m) {
-        return `${m.width}x${m.height} @ ${Number(m.refresh.toFixed(2))} Hz`;
+        return `${m.width}×${m.height} @ ${Number(m.refresh.toFixed(2))} Hz`;
     }
 
     function sameMode(a, b) {
         return a.width === b.width && a.height === b.height && a.refresh === b.refresh;
     }
 
+    function specsText(o) {
+        if (!o)
+            return "";
+        if (!o.enabled)
+            return o.name + " · Disabled";
+        return `${o.name} · ${o.mode.width}×${o.mode.height} · ${Math.round(o.mode.refresh)} Hz · ${Displays.format(o.scale)}×`;
+    }
+
     function choose(what) {
-        choosing = choosing === what || what === "mode" && !selected?.enabled ? "" : what;
+        choosing = choosing === what || (what === "mode" && !selected?.enabled) ? "" : what;
         if (choosing === "mode")
             choiceIndex = Math.max(0, selected.modes.findIndex(m => sameMode(m, selected.mode)));
         else if (choosing === "profile")
@@ -112,369 +122,445 @@ Panel {
         return true;
     }
 
-    icon: "󰍹"
-    title: "Displays"
-    width: 460
-    keys: [["Tab / Shift+Tab", "next / previous output"], ["←↓↑→ / h j k l", "move it (Shift: 10×)"], ["m", "modes (↑↓, Enter)"], ["p", "profiles (↑↓, Enter; s save, d delete)"], ["[ ]", "scale"], ["r", "rotate"], ["- +", "brightness (built-in screen)"], ["o / Space / Enter", "on/off"], ["n", "night light"], ["a", "apply"], ["u", "undo changes"], ["Ctrl+R", "reload"]]
+    icon: isBuiltIn ? "󰌢" : "󰍹"
+    title: selected ? (isBuiltIn ? "Built-in Display" : selected.title) : "Displays"
+    meta: specsText(selected)
+    width: 430
+    keys: [["Tab / Shift+Tab", "next / previous display"], ["←↓↑→ / h j k l", "move display (Shift: 10×)"], ["m", "modes (↑↓, Enter)"], ["p", "profiles (↑↓, Enter; s save, d delete)"], ["[ ]", "scale"], ["r", "rotate"], ["- +", "brightness"], ["o / Space / Enter", "enable / disable"], ["n", "night light"], ["a", "apply"], ["u", "revert"], ["Ctrl+R", "reload"]]
     Keys.onPressed: event => event.accepted = choosing ? choiceKey(event) : layoutKey(event)
     Component.onCompleted: Displays.reload()
 
-    Rectangle {
-        id: canvas
+    actions: [
+        Row {
+            visible: Displays.outputs.length > 1
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
 
-        readonly property var shown: Displays.enabled
-        readonly property real minX: Math.min(...shown.map(o => o.x))
-        readonly property real minY: Math.min(...shown.map(o => o.y))
-        readonly property real spanX: Math.max(...shown.map(o => o.x + Displays.size(o).w)) - minX
-        readonly property real spanY: Math.max(...shown.map(o => o.y + Displays.size(o).h)) - minY
-        readonly property real k: shown.length ? Math.min((width - 40) / spanX, (height - 40) / spanY) : 1
-        readonly property real offX: (width - spanX * k) / 2
-        readonly property real offY: (height - spanY * k) / 2
+            Repeater {
+                model: Displays.outputs
 
-        width: parent.width
-        height: 180
-        color: "transparent"
-        border.color: Theme.sel
-        border.width: 1
+                IconButton {
+                    required property var modelData
 
-        Repeater {
-            model: canvas.shown
+                    icon: /^(eDP|LVDS|DSI)-/.test(modelData.name) ? "󰌢" : "󰍹"
+                    active: modelData.name === root.selected?.name
+                    opacity: modelData.enabled ? 1.0 : 0.45
+                    tip: modelData.title + " · " + modelData.name + (modelData.enabled ? "" : " (off)")
+                    onClicked: root.selectedName = modelData.name
+                }
+            }
+        },
+        Toggle {
+            visible: Displays.outputs.length > 1 && !!root.selected
+            anchors.verticalCenter: parent.verticalCenter
+            checked: root.selected?.enabled ?? false
+            tip: root.selected?.enabled ? "Disable display" : "Enable display"
+            onToggled: Displays.toggle(root.selected.name)
+        }
+    ]
 
-            // Drawn inset so touching monitors don't overlap borders
-            Item {
-                id: screen
+    ScrollList {
+        maxHeight: 580
 
-                required property var modelData
-                readonly property bool isSelected: modelData.name === root.selected?.name
+        Column {
+            width: parent.width
+            spacing: 12
 
-                x: canvas.offX + (modelData.x - canvas.minX) * canvas.k
-                y: canvas.offY + (modelData.y - canvas.minY) * canvas.k
-                width: Displays.size(modelData).w * canvas.k
-                height: Displays.size(modelData).h * canvas.k
-                clip: true
+            Column {
+                visible: root.hasBacklight && (root.selected?.enabled ?? false)
+                width: parent.width
+                spacing: 6
+
+                Heading {
+                    text: "Brightness"
+                    detail: Math.round(brightnessSlider.dragging ? brightnessSlider.liveValue : Brightness.percent) + "%"
+                }
+
+                Slider {
+                    id: brightnessSlider
+                    width: parent.width
+                    from: 1
+                    to: 100
+                    stepSize: 1
+                    value: Brightness.percent
+                    onMoved: v => Brightness.set(v)
+                }
+            }
+
+            Separator {
+                visible: root.hasBacklight && (root.selected?.enabled ?? false)
+            }
+
+            Column {
+                visible: root.selected?.enabled ?? false
+                width: parent.width
+                spacing: 6
+
+                Heading {
+                    text: "Scale"
+                    detail: root.selected ? Displays.format(root.selected.scale) + "×" : ""
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: 4
+
+                    Repeater {
+                        model: root.scalePresets
+
+                        Action {
+                            required property real modelData
+
+                            width: (parent.width - 4 * 4) / 5
+                            text: modelData + "×"
+                            active: root.selected && Math.abs(root.selected.scale - modelData) < 0.01
+                            onClicked: Displays.setScale(root.selected.name, modelData)
+                        }
+                    }
+                }
+
+                Slider {
+                    width: parent.width
+                    value: root.selected?.scale ?? 1
+                    from: Displays.minScale
+                    to: Displays.maxScale
+                    stepSize: Displays.scaleStep
+                    onMoved: v => Displays.setScale(root.selected.name, v)
+                }
+            }
+
+            Separator {
+                visible: root.selected?.enabled ?? false
+            }
+
+            Column {
+                visible: root.selected?.enabled ?? false
+                width: parent.width
+                spacing: 8
+
+                Item {
+                    width: parent.width
+                    height: 28
+
+                    Heading {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Resolution"
+                    }
+
+                    Action {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.selected ? root.modeText(root.selected.mode) + "  " + (root.choosing === "mode" ? "▴" : "▾") : ""
+                        active: root.choosing === "mode"
+                        onClicked: root.choose("mode")
+                    }
+                }
+
+                Choices {
+                    kind: "mode"
+                    label: m => root.modeText(m)
+                    current: m => root.sameMode(m, root.selected.mode)
+                }
+            }
+
+            Separator {
+                visible: root.selected?.enabled ?? false
+            }
+
+            Column {
+                visible: root.selected?.enabled ?? false
+                width: parent.width
+                spacing: 8
+
+                Heading {
+                    text: "Rotation"
+                    detail: root.selected ? ({ normal: "0°", "90": "90°", "180": "180°", "270": "270°" }[root.selected.transform] ?? root.selected.transform) : ""
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: 4
+
+                    Repeater {
+                        model: [["normal", "0°"], ["90", "90°"], ["180", "180°"], ["270", "270°"]]
+
+                        Action {
+                            required property var modelData
+
+                            width: (parent.width - 3 * 4) / 4
+                            text: modelData[1]
+                            active: root.selected?.transform === modelData[0]
+                            onClicked: Displays.edit(root.selected.name, {
+                                transform: modelData[0]
+                            })
+                        }
+                    }
+                }
+            }
+
+            Separator {
+                visible: Displays.outputs.length > 1
+            }
+
+            Column {
+                visible: Displays.outputs.length > 1
+                width: parent.width
+                spacing: 8
+
+                Heading {
+                    text: "Layout"
+                    detail: "Drag to arrange"
+                }
 
                 Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    color: screen.isSelected ? Theme.sel : Theme.bg
-                    border.color: screen.isSelected ? Theme.accent : Theme.dim
-                    border.width: screen.isSelected ? Theme.border : 1
+                    id: canvas
+
+                    readonly property var shown: Displays.enabled
+                    readonly property real minX: shown.length ? Math.min(...shown.map(o => o.x)) : 0
+                    readonly property real minY: shown.length ? Math.min(...shown.map(o => o.y)) : 0
+                    readonly property real spanX: shown.length ? Math.max(...shown.map(o => o.x + Displays.size(o).w)) - minX : 1
+                    readonly property real spanY: shown.length ? Math.max(...shown.map(o => o.y + Displays.size(o).h)) - minY : 1
+                    readonly property real k: shown.length ? Math.min((width - 36) / spanX, (height - 36) / spanY) : 1
+                    readonly property real offX: (width - spanX * k) / 2
+                    readonly property real offY: (height - spanY * k) / 2
+
+                    width: parent.width
+                    height: 150
+                    color: Theme.normalFill
+                    border.color: Theme.normalBorder
+                    border.width: 1
+
+                    Repeater {
+                        model: canvas.shown
+
+                        Item {
+                            id: screen
+
+                            required property var modelData
+                            readonly property bool isSelected: modelData.name === root.selected?.name
+
+                            x: canvas.offX + (modelData.x - canvas.minX) * canvas.k
+                            y: canvas.offY + (modelData.y - canvas.minY) * canvas.k
+                            width: Displays.size(modelData).w * canvas.k
+                            height: Displays.size(modelData).h * canvas.k
+                            clip: true
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 2
+                                color: screen.isSelected ? Theme.selectedFill : Theme.bg
+                                border.color: screen.isSelected ? Theme.accent : Theme.normalBorder
+                                border.width: screen.isSelected ? 2 : 1
+                            }
+
+                            Column {
+                                anchors.centerIn: parent
+
+                                Label {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: screen.modelData.name
+                                    font.bold: true
+                                    font.pixelSize: Theme.smallSize
+                                    color: screen.isSelected ? Theme.accent : Theme.fg
+                                }
+
+                                Label {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: screen.modelData.mode.width + "×" + screen.modelData.mode.height
+                                    color: Theme.dim
+                                    font.pixelSize: Theme.fontCaption
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                drag.target: screen
+                                drag.minimumX: 0
+                                drag.minimumY: 0
+                                drag.maximumX: canvas.width - screen.width
+                                drag.maximumY: canvas.height - screen.height
+                                onPressed: root.selectedName = screen.modelData.name
+                                onReleased: {
+                                    const x = (screen.x - canvas.offX) / canvas.k + canvas.minX;
+                                    const y = (screen.y - canvas.offY) / canvas.k + canvas.minY;
+                                    if (Math.abs(x - screen.modelData.x) > 1 || Math.abs(y - screen.modelData.y) > 1)
+                                        Displays.move(screen.modelData.name, x, y, true);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Separator {}
+
+            Column {
+                width: parent.width
+                spacing: 8
+
+                FoldHeader {
+                    expanded: root.showNightSettings
+                    title: "Night light"
+                    summary: "· " + root.night.nightTemperature + " K · " + (!root.night.nightAuto ? `${root.night.nightStart}–${root.night.nightEnd}` : "Auto")
+                    onToggled: root.showNightSettings = !root.showNightSettings
+
+                    Toggle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        compact: true
+                        checked: root.night.nightLight
+                        tip: root.night.nightLight ? "Disable night light" : "Enable night light"
+                        onToggled: root.night.nightLight = !checked
+                    }
                 }
 
                 Column {
-                    anchors.centerIn: parent
+                    visible: root.showNightSettings
+                    width: parent.width
+                    spacing: 8
 
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: screen.modelData.name
-                        font.bold: true
+                    Row {
+                        width: parent.width
+                        spacing: 6
+
+                        Action {
+                            width: (parent.width - 6) / 2
+                            text: "Sunset to sunrise"
+                            active: root.night.nightAuto
+                            onClicked: root.night.nightAuto = true
+                        }
+
+                        Action {
+                            width: (parent.width - 6) / 2
+                            text: "Custom schedule"
+                            active: !root.night.nightAuto
+                            onClicked: root.night.nightAuto = false
+                        }
                     }
 
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: screen.modelData.mode.width + "x" + screen.modelData.mode.height
-                        color: Theme.dim
-                        font.pixelSize: Theme.smallSize
+                    Row {
+                        visible: !root.night.nightAuto
+                        width: parent.width
+                        spacing: 8
+
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "From"
+                            color: Theme.dim
+                            font.pixelSize: Theme.smallSize
+                        }
+
+                        TimeInput {
+                            key: "nightStart"
+                        }
+
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "to"
+                            color: Theme.dim
+                            font.pixelSize: Theme.smallSize
+                        }
+
+                        TimeInput {
+                            key: "nightEnd"
+                        }
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: 4
+
+                        Heading {
+                            text: "Temperature"
+                            detail: root.night.nightTemperature + " K"
+                        }
+
+                        Slider {
+                            width: parent.width
+                            value: root.night.nightTemperature
+                            from: 2500
+                            to: 6000
+                            stepSize: 100
+                            onMoved: v => root.night.nightTemperature = Math.round(v)
+                        }
                     }
                 }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                    drag.target: screen
-                    drag.minimumX: 0
-                    drag.minimumY: 0
-                    drag.maximumX: canvas.width - screen.width
-                    drag.maximumY: canvas.height - screen.height
-                    onPressed: root.selectedName = screen.modelData.name
-                    onReleased: {
-                        const x = (screen.x - canvas.offX) / canvas.k + canvas.minX;
-                        const y = (screen.y - canvas.offY) / canvas.k + canvas.minY;
-                        if (Math.abs(x - screen.modelData.x) > 1 || Math.abs(y - screen.modelData.y) > 1)
-                            Displays.move(screen.modelData.name, x, y, true);
-                    }
-                }
-            }
-        }
-    }
-
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: Theme.pad / 2
-
-        Repeater {
-            model: Displays.outputs
-
-            Action {
-                required property var modelData
-
-                text: modelData.name + (modelData.enabled ? "" : " (off)")
-                active: modelData.name === root.selected?.name
-                onClicked: root.selectedName = modelData.name
-            }
-        }
-    }
-
-    Column {
-        visible: !!root.selected
-        width: parent.width
-        spacing: Theme.pad / 2
-
-        Item {
-            width: parent.width
-            height: 26
-
-            Label {
-                height: parent.height
-                text: root.selected?.title ?? ""
-                font.bold: true
-            }
-
-            Toggle {
-                anchors {
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
-                }
-                checked: root.selected?.enabled ?? false
-                onToggled: Displays.toggle(root.selected.name)
-            }
-        }
-
-        Setting {
-            label: "Mode"
-
-            Action {
-                text: root.selected ? root.modeText(root.selected.mode) + "  " + (root.choosing === "mode" ? "▴" : "▾") : ""
-                active: root.choosing === "mode"
-                onClicked: root.choose("mode")
-            }
-        }
-
-        Choices {
-            kind: "mode"
-            label: m => root.modeText(m)
-            current: m => root.sameMode(m, root.selected.mode)
-        }
-
-        Setting {
-            label: "Scale"
-
-            Slider {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 200
-                value: root.selected?.scale ?? 1
-                from: Displays.minScale
-                to: Displays.maxScale
-                stepSize: Displays.scaleStep
-                onMoved: value => Displays.setScale(root.selected.name, value)
             }
 
             Label {
-                height: 26
-                text: root.selected ? Displays.format(root.selected.scale) + "×" : ""
-            }
-        }
-
-        Setting {
-            visible: root.hasBacklight && root.selected.enabled
-            label: "Brightness"
-
-            Slider {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 200
-                value: Brightness.percent
-                to: 100
-                onMoved: value => Brightness.set(value)
+                visible: !!Displays.error
+                text: Displays.error
+                color: Theme.error
+                font.pixelSize: Theme.smallSize
             }
 
-            Label {
-                height: 26
-                text: Brightness.percent + "%"
-            }
-        }
+            Separator {}
 
-        Setting {
-            label: "Rotation"
-
-            Repeater {
-                model: [["normal", "0°"], ["90", "90°"], ["180", "180°"], ["270", "270°"]]
+            Item {
+                width: parent.width
+                height: 28
 
                 Action {
-                    required property var modelData
+                    text: (Displays.activeProfile || "Profiles") + "  " + (root.choosing === "profile" ? "▴" : "▾")
+                    active: root.choosing === "profile"
+                    onClicked: root.choose("profile")
+                }
 
-                    text: modelData[1]
-                    active: root.selected?.transform === modelData[0]
-                    onClicked: Displays.edit(root.selected.name, {
-                        transform: modelData[0]
-                    })
+                Row {
+                    anchors.right: parent.right
+                    spacing: 6
+
+                    Action {
+                        visible: Displays.dirty
+                        text: "Revert"
+                        onClicked: Displays.revert()
+                    }
+
+                    Action {
+                        primary: Displays.dirty
+                        text: "Apply"
+                        onClicked: Displays.apply()
+                    }
                 }
             }
-        }
-    }
 
-    Rectangle {
-        width: parent.width
-        height: 1
-        color: Theme.sel
-    }
-
-    Item {
-        width: parent.width
-        height: 26
-
-        Row {
-            height: parent.height
-            spacing: Theme.pad
-
-            Label {
-                height: parent.height
-                text: "Night light"
-                font.bold: true
+            Choices {
+                kind: "profile"
+                label: p => p.name
+                current: p => p.name === Displays.activeProfile
             }
 
-            Label {
-                height: parent.height
-                color: Theme.dim
-                text: !root.night.nightAuto ? `${root.night.nightStart} to ${root.night.nightEnd}` : Weather.forecast ? "Sunset to sunrise" : "Sunset to sunrise (no location yet)"
+            Row {
+                visible: root.choosing === "profile"
+                width: parent.width
+                spacing: 6
+
+                Input {
+                    id: profileName
+                    width: parent.width - save.width - remove.width - 12
+                    height: 28
+                    framed: true
+                    prompt: "󰆓  "
+                    placeholder: "Save current layout as…"
+                    onAccepted: root.saveProfile()
+                }
+
+                Action {
+                    id: save
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Save"
+                    onClicked: root.saveProfile()
+                }
+
+                Action {
+                    id: remove
+                    anchors.verticalCenter: parent.verticalCenter
+                    urgent: true
+                    text: "Delete"
+                    onClicked: root.deleteProfile()
+                }
             }
-        }
-
-        Toggle {
-            anchors {
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-            }
-            checked: root.night.nightLight
-            onToggled: root.night.nightLight = !checked
-        }
-    }
-
-    NightSetting {
-        label: "Schedule"
-
-        Action {
-            text: "Sunset to sunrise"
-            active: root.night.nightAuto
-            onClicked: root.night.nightAuto = true
-        }
-
-        Action {
-            text: "Custom"
-            active: !root.night.nightAuto
-            onClicked: root.night.nightAuto = false
-        }
-    }
-
-    NightSetting {
-        visible: root.page && !root.night.nightAuto
-        label: "From"
-
-        TimeInput {
-            key: "nightStart"
-        }
-
-        Label {
-            height: 26
-            text: "to"
-            color: Theme.dim
-        }
-
-        TimeInput {
-            key: "nightEnd"
-        }
-    }
-
-    NightSetting {
-        label: "Temperature"
-
-        Slider {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 200
-            value: root.night.nightTemperature
-            from: 2500
-            to: 6000
-            stepSize: 100
-            onMoved: value => root.night.nightTemperature = Math.round(value)
-        }
-
-        Label {
-            height: 26
-            text: root.night.nightTemperature + " K"
-        }
-    }
-
-    Label {
-        visible: !!Displays.error
-        text: Displays.error
-        color: Theme.error
-    }
-
-    Rectangle {
-        width: parent.width
-        height: 1
-        color: Theme.sel
-    }
-
-    Item {
-        width: parent.width
-        height: 26
-
-        Action {
-            text: (Displays.activeProfile || "Profiles") + "  " + (root.choosing === "profile" ? "▴" : "▾")
-            active: root.choosing === "profile"
-            onClicked: root.choose("profile")
-        }
-
-        Row {
-            anchors.right: parent.right
-            spacing: Theme.pad / 2
-
-            Action {
-                visible: Displays.dirty
-                text: "Revert"
-                onClicked: Displays.revert()
-            }
-
-            Action {
-                primary: Displays.dirty
-                text: "Apply"
-                onClicked: Displays.apply()
-            }
-        }
-    }
-
-    Choices {
-        kind: "profile"
-        label: p => p.name
-        current: p => p.name === Displays.activeProfile
-    }
-
-    Row {
-        visible: root.choosing === "profile"
-        width: parent.width
-        spacing: Theme.pad / 2
-
-        Input {
-            id: profileName
-            width: parent.width - save.width - remove.width - 2 * parent.spacing
-            framed: true
-            prompt: "󰆓  "
-            placeholder: "Save current layout as…"
-            onAccepted: root.saveProfile()
-        }
-
-        Action {
-            id: save
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Save"
-            onClicked: root.saveProfile()
-        }
-
-        Action {
-            id: remove
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Delete"
-            onClicked: root.deleteProfile()
         }
     }
 
@@ -486,7 +572,7 @@ Panel {
         required property var current
 
         visible: root.choosing === kind
-        maxHeight: 160
+        maxHeight: 150
 
         Repeater {
             model: list.visible ? root.choices : []
@@ -496,7 +582,7 @@ Panel {
                 required property int index
 
                 width: parent.width
-                height: 26
+                height: 28
                 text: list.label(modelData)
                 active: list.current(modelData)
                 detail: active ? "󰄬" : ""
@@ -510,38 +596,19 @@ Panel {
         }
     }
 
-    component NightSetting: Setting {
-        visible: root.page
-    }
-
     component TimeInput: Input {
         required property string key
 
         anchors.verticalCenter: parent.verticalCenter
-        width: 80
-        height: 26
+        width: 76
+        height: 28
         framed: true
-        prompt: ""
         text: root.night[key]
         onEditingFinished: {
             if (/^([01]\d|2[0-3]):[0-5]\d$/.test(text))
                 root.night[key] = text;
             else
                 text = root.night[key];
-        }
-    }
-
-    component Setting: Row {
-        property string label
-
-        visible: root.selected?.enabled ?? false
-        spacing: Theme.pad / 2
-
-        Label {
-            width: 90
-            height: 26
-            text: parent.label
-            color: Theme.dim
         }
     }
 }

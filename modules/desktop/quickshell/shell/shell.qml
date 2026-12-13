@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
-import qs.settings
 
 ShellRoot {
     id: root
@@ -16,10 +15,12 @@ ShellRoot {
             audio: ["panels/AudioPanel.qml", "right"],
             power: ["panels/PowerPanel.qml", "right"],
             system: ["panels/SystemPanel.qml", "right"],
+            displays: ["panels/DisplaysPanel.qml", "right"],
+            notifications: ["panels/NotificationsPanel.qml", "right"],
+            clock: ["panels/ClockPanel.qml", "top"],
             weather: ["panels/WeatherPanel.qml", "top"],
             updates: ["panels/UpdatesPanel.qml", "top"],
-            wallpaper: ["panels/WallpaperPanel.qml", "top"],
-            displays: ["panels/DisplaysPanel.qml", "right"],
+            wallpaper: ["panels/WallpaperPanel.qml", "overlay"],
             apps: ["panels/AppsMenu.qml", "middle"],
             clipboard: ["panels/ClipboardMenu.qml", "middle"],
             emoji: ["panels/EmojiMenu.qml", "middle"],
@@ -77,44 +78,33 @@ ShellRoot {
         onTriggered: gc()
     }
 
-    // `qs ipc call ui toggle <name>`, bound to keys in mango.nix
     IpcHandler {
         target: "ui"
 
         function toggle(name: string): void {
             Ui.toggle(name);
         }
-    }
 
-    IpcHandler {
-        target: "settings"
-
-        function open(): void {
-            Ui.settings = Ui.settings || "wifi";
-        }
-
-        function page(name: string): void {
-            Ui.settings = name;
+        function close(): void {
+            Ui.close();
         }
     }
 
-    LazyLoader {
-        active: Ui.settings !== ""
-        onActiveChanged: if (!active)
-            collect.restart()
-
-        SettingsWindow {}
-    }
-
-    // Leaves the bar uncovered, so its buttons keep switching popups
     PanelWindow {
         id: popup
 
         readonly property var current: root.popups[Ui.open] ?? null
+        readonly property string place: current?.[1] ?? "middle"
+        readonly property bool isOverlay: place === "overlay"
+        readonly property bool isCentered: place === "middle"
 
         visible: current !== null
-        onVisibleChanged: if (!visible)
-            collect.restart()
+        onVisibleChanged: {
+            if (!visible) {
+                card.shown = 0;
+                collect.restart();
+            }
+        }
         anchors {
             top: true
             bottom: true
@@ -122,7 +112,7 @@ ShellRoot {
             right: true
         }
         exclusiveZone: 0
-        color: "transparent"
+        color: isOverlay ? Qt.rgba(0, 0, 0, 0.72) : isCentered ? Theme.alpha(Theme.bg, 0.55) : "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         WlrLayershell.namespace: "qs-popup"
@@ -132,28 +122,52 @@ ShellRoot {
             onClicked: Ui.close()
         }
 
-        Rectangle {
-            readonly property string place: popup.current?.[1] ?? "middle"
+        Item {
+            id: card
 
-            x: place === "right" ? parent.width - width - Theme.pad / 2 : (parent.width - width) / 2
-            y: place === "middle" ? (parent.height - height) / 2 : Theme.pad / 2
-            width: content.width + 2 * Theme.border
-            height: content.height + 2 * Theme.border
-            color: Theme.bg
-            border.color: Theme.accent
-            border.width: Theme.border
+            property real shown: 0
 
-            // Clicks inside mustn't close it
+            NumberAnimation {
+                id: enterAnim
+                target: card
+                property: "shown"
+                from: 0
+                to: 1
+                duration: Theme.animSlow
+                easing.type: Easing.Bezier
+                easing.bezierCurve: Theme.easeOut
+            }
+
+            x: popup.isOverlay ? 0 : popup.place === "right" ? parent.width - width - Theme.gapsOut : Math.round((parent.width - width) / 2)
+            y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut
+            width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + 2 * Theme.border)
+            height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + 2 * Theme.border)
+            opacity: shown
+            scale: popup.isOverlay ? 1 : (0.97 + 0.03 * shown)
+            transformOrigin: popup.isCentered ? Item.Center : Item.Top
+
+            Rectangle {
+                visible: !popup.isOverlay
+                anchors.fill: parent
+                color: Theme.bg
+                border.color: Theme.accent
+                border.width: Theme.border
+            }
+
             MouseArea {
+                visible: !popup.isOverlay
                 anchors.fill: parent
             }
 
             Loader {
                 id: content
-                x: Theme.border
-                y: Theme.border
+                x: popup.isOverlay ? 0 : Theme.border
+                y: popup.isOverlay ? 0 : Theme.border
+                width: popup.isOverlay ? parent.width : undefined
+                height: popup.isOverlay ? parent.height : undefined
                 focus: true
                 source: popup.current?.[0] ?? ""
+                onLoaded: enterAnim.restart()
                 Keys.onPressed: event => {
                     if (event.text === "?" && item?.keys?.length)
                         item.toggleHelp();

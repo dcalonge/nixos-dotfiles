@@ -4,18 +4,29 @@ import qs.services
 Rectangle {
     id: root
 
-    property string icon
+    property string icon: ""
     property alias text: title.text
-    property string detail
-    property bool active
+    property string detail: ""
+    property color detailColor: Theme.dim
+    property bool active: false
     property bool clickable: true
-    property bool selected
+    property bool selected: false
+    readonly property alias hovered: area.containsMouse
+    readonly property bool hot: selected || (clickable && area.containsMouse)
     default property alias trailing: side.data
 
     signal clicked(var mouse)
 
-    implicitHeight: 40
-    color: selected || clickable && area.containsMouse ? Theme.sel : "transparent"
+    implicitHeight: Math.max(38, textColumn.implicitHeight + 14)
+    color: hot ? Theme.hoverFill : active ? Theme.selectedFill : "transparent"
+    border.width: hot ? 1 : 0
+    border.color: Theme.hoverBorder
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.animFast
+        }
+    }
 
     onSelectedChanged: {
         for (let p = parent; selected && p; p = p.parent) {
@@ -35,39 +46,44 @@ Rectangle {
         onClicked: mouse => root.clicked(mouse)
     }
 
-    Label {
+    Glyph {
         id: glyph
-        x: Theme.pad / 2
+        visible: root.icon !== ""
+        x: 10
         width: 24
         height: parent.height
         text: root.icon
+        pixelSize: Theme.fontHeading
         color: root.active ? Theme.accent : Theme.fg
-        horizontalAlignment: Text.AlignHCenter
     }
 
     Column {
+        id: textColumn
         anchors {
-            left: glyph.right
-            leftMargin: Theme.pad / 2
+            left: glyph.visible ? glyph.right : parent.left
+            leftMargin: glyph.visible ? 10 : 10
             right: side.left
-            rightMargin: Theme.pad / 2
+            rightMargin: side.width > 0 ? 8 : 10
             verticalCenter: parent.verticalCenter
         }
+        spacing: 2
 
         Label {
             id: title
             width: parent.width
             elide: Text.ElideRight
+            font.pixelSize: Theme.fontSize
+            font.bold: root.active
             color: root.active ? Theme.accent : Theme.fg
         }
 
         Label {
-            visible: !!text
+            visible: text !== ""
             width: parent.width
             text: root.detail
             elide: Text.ElideRight
-            color: Theme.dim
-            font.pixelSize: Theme.smallSize
+            color: root.detailColor
+            font.pixelSize: Theme.fontCaption
         }
     }
 
@@ -75,9 +91,9 @@ Rectangle {
         id: side
         anchors {
             right: parent.right
-            rightMargin: Theme.pad / 2
+            rightMargin: 8
             verticalCenter: parent.verticalCenter
         }
-        spacing: Theme.pad / 2
+        spacing: 4
     }
 }

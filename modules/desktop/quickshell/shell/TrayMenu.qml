@@ -34,8 +34,8 @@ PopupWindow {
     anchor.gravity: Edges.Bottom
     grabFocus: true
     color: "transparent"
-    implicitWidth: 260
-    implicitHeight: column.height + 2 * Theme.border
+    implicitWidth: 250
+    implicitHeight: column.height + 2 * Theme.border + 8
     onVisibleChanged: if (!visible)
         stack = []
 
@@ -52,14 +52,16 @@ PopupWindow {
 
         Column {
             id: column
-            x: Theme.border
-            y: Theme.border
-            width: parent.width - 2 * Theme.border
+            x: Theme.border + 4
+            y: Theme.border + 4
+            width: parent.width - 2 * (Theme.border + 4)
+            spacing: 2
 
             Entry {
                 visible: root.stack.length > 1
                 width: parent.width
-                text: "\uf104  Back"
+                height: 28
+                text: "‹  Back"
                 selected: hovered
                 onClicked: root.stack = root.stack.slice(0, -1)
             }
@@ -73,22 +75,20 @@ PopupWindow {
                     required property var modelData
 
                     width: column.width
-                    height: modelData.isSeparator ? 9 : Theme.row
+                    height: modelData.isSeparator ? 9 : 28
 
-                    Rectangle {
+                    Separator {
                         visible: row.modelData.isSeparator
                         anchors.centerIn: parent
-                        width: parent.width - 2 * Theme.pad
-                        height: 1
-                        color: Theme.sel
+                        width: parent.width - 16
                     }
 
                     Entry {
                         visible: !row.modelData.isSeparator
                         anchors.fill: parent
-                        opacity: row.modelData.enabled ? 1 : 0.5
+                        opacity: row.modelData.enabled ? 1 : 0.45
                         text: root.mark(row.modelData) + row.modelData.text
-                        detail: row.modelData.hasChildren ? "\uf105" : ""
+                        detail: row.modelData.hasChildren ? "›" : ""
                         selected: hovered && row.modelData.enabled
                         onClicked: {
                             if (!row.modelData.enabled)

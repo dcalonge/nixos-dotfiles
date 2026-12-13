@@ -4,52 +4,138 @@ import qs.services
 Item {
     id: root
 
-    property real value
+    property real value: 0
     property real from: 0
     property real to: 1
     property real stepSize: 0
-    readonly property real fraction: Math.max(0, Math.min(1, (value - from) / (to - from)))
-    property color track: Theme.sel
+    property bool dragging: false
+    property real liveValue: value
+
+    readonly property real range: Math.max(0.0001, to - from)
+    readonly property real fraction: Math.max(0, Math.min(1, (liveValue - from) / range))
+    readonly property int trackHeight: 4
+    readonly property int knobSize: 14
+    readonly property bool hot: area.containsMouse || dragging
+
+    onValueChanged: if (!dragging)
+        liveValue = value
 
     signal moved(real value)
+    signal rightClicked
 
-    implicitHeight: 20
+    implicitHeight: 24
 
-    function set(value) {
-        const snapped = stepSize ? Math.round(value / stepSize) * stepSize : value;
-        moved(Math.max(from, Math.min(to, Number(snapped.toFixed(6)))));
+    function clampAndSnap(raw) {
+        const snapped = stepSize ? Math.round(raw / stepSize) * stepSize : raw;
+        return Math.max(from, Math.min(to, Number(snapped.toFixed(6))));
     }
 
-    function setAt(x) {
-        set(from + x / width * (to - from));
+    function valueAt(x) {
+        if (trackRect.width <= 0)
+            return from;
+        const f = Math.max(0, Math.min(1, (x - trackRect.x) / trackRect.width));
+        return clampAndSnap(from + f * range);
     }
 
     Rectangle {
+        id: trackRect
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        height: 4
-        color: root.track
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: root.knobSize / 2
+        anchors.rightMargin: root.knobSize / 2
+        height: root.trackHeight
+        radius: height / 2
+        color: Theme.selectedFill
 
         Rectangle {
             width: parent.width * root.fraction
             height: parent.height
-            color: Theme.accent
+            radius: parent.radius
+            color: Theme.fg
+
+            Behavior on width {
+                enabled: !root.dragging
+                NumberAnimation {
+                    duration: Theme.animNormal
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
     }
 
     Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        x: (root.width - width) * root.fraction
-        width: 6
-        height: 14
-        color: Theme.accent
+        id: knob
+        width: root.knobSize
+        height: root.knobSize
+        radius: width / 2
+        color: Theme.fg
+        border.color: Theme.bg
+        border.width: 2
+        anchors.verticalCenter: trackRect.verticalCenter
+        x: trackRect.x + trackRect.width * root.fraction - width / 2
+        scale: root.hot ? 1.15 : 1.0
+
+        Behavior on x {
+            enabled: !root.dragging
+            NumberAnimation {
+                duration: Theme.animNormal
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: 110
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
     MouseArea {
+        id: area
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onPressed: mouse => root.setAt(mouse.x)
-        onPositionChanged: mouse => root.setAt(mouse.x)
-        onWheel: wheel => root.set(root.value + Theme.wheelStep(wheel) * (root.stepSize || 0.05))
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onPressed: mouse => {
+            if (mouse.button !== Qt.LeftButton)
+                return;
+            root.dragging = true;
+            const v = root.valueAt(mouse.x);
+            root.liveValue = v;
+            root.moved(v);
+        }
+        onPositionChanged: mouse => {
+            if (!root.dragging)
+                return;
+            const v = root.valueAt(mouse.x);
+            root.liveValue = v;
+            root.moved(v);
+        }
+        onReleased: mouse => {
+            if (mouse.button !== Qt.LeftButton)
+                return;
+            root.dragging = false;
+            root.liveValue = root.value;
+        }
+        onCanceled: {
+            if (!root.dragging)
+                return;
+            root.dragging = false;
+            root.liveValue = root.value;
+        }
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton)
+                root.rightClicked();
+        }
+        onWheel: wheel => {
+            const step = Theme.wheelStep(wheel);
+            if (!step)
+                return;
+            const v = root.clampAndSnap(root.liveValue + step * (root.stepSize || 0.05));
+            root.liveValue = v;
+            root.moved(v);
+        }
     }
 }

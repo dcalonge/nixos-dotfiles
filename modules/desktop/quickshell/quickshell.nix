@@ -5,14 +5,13 @@
     {
       config,
       flakeDir,
-      lib,
       pkgs,
       ...
     }:
     {
       programs.quickshell = {
         enable = true;
-        configs.default = ./shell;
+        configs.default = config.lib.file.mkOutOfStoreSymlink "${flakeDir}/modules/desktop/quickshell/shell";
         systemd.enable = true;
       };
 
@@ -22,18 +21,9 @@
         pkgs.wlsunset
       ];
 
-      xdg.desktopEntries.quickshell-settings = {
-        name = "Settings";
-        genericName = "System settings";
-        exec = "${lib.getExe' config.programs.quickshell.package "qs"} ipc call settings open";
-        icon = "preferences-system";
-        categories = [ "Settings" ];
-      };
-
       systemd.user.services.quickshell = {
         Unit = {
           PartOf = [ config.wayland.systemd.target ];
-          X-Restart-Triggers = [ "${./shell}" ];
         };
         Service = {
           Environment = [

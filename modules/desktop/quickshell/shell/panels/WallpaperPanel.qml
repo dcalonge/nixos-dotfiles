@@ -1,112 +1,545 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
 import Qt.labs.folderlistmodel
 import qs.services
 import qs.widgets
 
-Panel {
+Item {
     id: root
 
-    readonly property int columns: Math.max(3, Math.floor(width / 200))
+    property string mode: "wallpapers"
+    property int selectedIndex: 0
+    property int themeIndex: 0
+    property string filterText: ""
+    property var allWalls: []
+    property bool initializedSelection: false
 
-    function random() {
-        if (walls.count)
-            Wallpaper.set(walls.get(Math.floor(Math.random() * walls.count), "filePath"));
+    readonly property var filteredWalls: {
+        const q = filterText.trim().toLowerCase();
+        if (!q)
+            return allWalls;
+        return allWalls.filter(w => w.label.toLowerCase().includes(q));
     }
+    readonly property int wallIndex: filteredWalls.length ? Math.max(0, Math.min(filteredWalls.length - 1, selectedIndex)) : -1
+    readonly property var currentWall: wallIndex >= 0 ? filteredWalls[wallIndex] : null
 
-    icon: "󰸉"
-    title: "Wallpaper"
-    keys: [["←↓↑→ / h j k l", "move"], ["Enter / Space", "set"], ["d", "daily image"], ["r", "random"]]
-    Keys.onPressed: event => event.accepted = handleKey(event)
+    readonly property var themeEntries: [{
+            name: "wallpaper",
+            label: "From wallpaper",
+            isWallpaper: true
+        }].concat(Preferences.themes ?? [])
 
-    function handleKey(event) {
-        const [dx, dy] = Theme.direction(event);
-        if (dx || dy) {
-            grid.currentIndex = Math.max(0, Math.min(walls.count - 1, grid.currentIndex + dx + dy * columns));
-            grid.positionViewAtIndex(grid.currentIndex, GridView.Contain);
-        } else if (Theme.activates(event))
-            Wallpaper.set(walls.get(grid.currentIndex, "filePath"));
-        else if (event.key === Qt.Key_D)
-            Wallpaper.fetchDaily();
-        else if (event.key === Qt.Key_R)
-            random();
-        else
-            return false;
-        return true;
-    }
-    width: 540
-    actions: [
-        Action {
-            text: "Daily"
-            onClicked: Wallpaper.fetchDaily()
-        },
-        Action {
-            text: "Random"
-            onClicked: root.random()
+    readonly property int expandedWidth: Math.max(420, Math.min(720, Math.round(width * 0.46)))
+    readonly property int expandedHeight: Math.round(expandedWidth * 0.62)
+    readonly property int sliceWidth: Math.max(76, Math.min(108, Math.round(expandedWidth * 0.145)))
+    readonly property int sliceHeight: Math.round(expandedHeight * 0.88)
+    readonly property int sliceSpacing: -Math.round(sliceWidth * 0.24)
+    readonly property int skewOffset: 24
+    readonly property int visibleRadius: Math.max(2, Math.min(6, Math.ceil((width - expandedWidth) / (2 * Math.max(24, sliceWidth + sliceSpacing)))))
+
+    readonly property var visibleSlices: {
+        if (!filteredWalls.length || wallIndex < 0)
+            return [];
+        const out = [];
+        for (let rel = -visibleRadius; rel <= visibleRadius; rel++) {
+            const idx = wallIndex + rel;
+            if (idx >= 0 && idx < filteredWalls.length) {
+                out.push({
+                    wallIndex: idx,
+                    rel,
+                    filePath: filteredWalls[idx].filePath,
+                    label: filteredWalls[idx].label
+                });
+            }
         }
-    ]
+        return out;
+    }
+
+    function formatLabel(name) {
+        return name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+    }
+
+    function rebuildWalls() {
+        const list = [];
+        for (let i = 0; i < walls.count; i++) {
+            const fp = walls.get(i, "filePath");
+            const fn = walls.get(i, "fileName");
+            if (fp) {
+                list.push({
+                    filePath: fp,
+                    fileName: fn,
+                    label: formatLabel(fn)
+                });
+            }
+        }
+        allWalls = list;
+        if (!initializedSelection && list.length > 0) {
+            const cur = list.findIndex(w => w.filePath === Wallpaper.current);
+            if (cur >= 0)
+                selectedIndex = cur;
+            initializedSelection = true;
+        }
+    }
+
+    function stepWall(delta) {
+        if (!filteredWalls.length)
+            return;
+        selectedIndex = (wallIndex + delta + filteredWalls.length) % filteredWalls.length;
+    }
+
+    function applyWall(filePath) {
+        if (!filePath)
+            return;
+        Wallpaper.set(filePath);
+        Ui.close();
+    }
+
+    function pickRandom() {
+        if (!allWalls.length)
+            return;
+        const pick = allWalls[Math.floor(Math.random() * allWalls.length)];
+        Wallpaper.set(pick.filePath);
+        Ui.close();
+    }
+
+    function syncThemeIndex() {
+        const idx = themeEntries.findIndex(t => t.name === Preferences.data.theme);
+        themeIndex = idx >= 0 ? idx : 0;
+    }
+
+    focus: true
+    Component.onCompleted: syncThemeIndex()
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            if (mode === "wallpapers" && filterText.length > 0) {
+                filterText = "";
+                selectedIndex = 0;
+            } else {
+                Ui.close();
+            }
+            event.accepted = true;
+            return;
+        }
+        if (event.key === Qt.Key_Tab || (event.key === Qt.Key_T && filterText === "")) {
+            mode = mode === "wallpapers" ? "themes" : "wallpapers";
+            if (mode === "themes")
+                syncThemeIndex();
+            event.accepted = true;
+            return;
+        }
+
+        if (mode === "themes") {
+            const cols = 4;
+            const [dx, dy] = Theme.direction(event);
+            if (dx || dy) {
+                themeIndex = Math.max(0, Math.min(themeEntries.length - 1, themeIndex + dx + dy * cols));
+            } else if (Theme.activates(event)) {
+                const entry = themeEntries[themeIndex];
+                if (entry)
+                    Preferences.applyTheme(entry.name);
+            } else {
+                return;
+            }
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_Left || (filterText === "" && event.key === Qt.Key_H)) {
+            stepWall(-1);
+        } else if (event.key === Qt.Key_Right || (filterText === "" && event.key === Qt.Key_L)) {
+            stepWall(1);
+        } else if (Theme.activates(event)) {
+            if (currentWall)
+                applyWall(currentWall.filePath);
+        } else if (filterText === "" && event.key === Qt.Key_D) {
+            Wallpaper.fetchDaily();
+            Ui.close();
+        } else if (filterText === "" && event.key === Qt.Key_R) {
+            pickRandom();
+        } else if (event.key === Qt.Key_Backspace) {
+            if (filterText.length > 0) {
+                filterText = filterText.slice(0, -1);
+                selectedIndex = 0;
+            }
+        } else if (event.text && event.text.length === 1 && event.text.charCodeAt(0) >= 32 && event.text.charCodeAt(0) !== 127 && (event.modifiers === Qt.NoModifier || event.modifiers === Qt.ShiftModifier)) {
+            filterText += event.text;
+            selectedIndex = 0;
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
 
     FolderListModel {
         id: walls
         folder: "file://" + Wallpaper.dir
-        nameFilters: ["*.jpg", "*.jpeg", "*.png"]
+        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.svg"]
         caseSensitive: false
         showDirs: false
+        onCountChanged: root.rebuildWalls()
+        onStatusChanged: if (status === FolderListModel.Ready)
+            root.rebuildWalls()
     }
 
-    GridView {
-        id: grid
-        width: parent.width
-        height: Math.min(3, Math.ceil(count / root.columns)) * cellHeight
-        cellWidth: width / root.columns
-        cellHeight: Math.round(cellWidth * 0.625)
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        model: walls
+    Rectangle {
+        id: topBar
+        anchors {
+            top: parent.top
+            topMargin: 28
+            horizontalCenter: parent.horizontalCenter
+        }
+        z: 200
+        width: topRow.implicitWidth + 16
+        height: 40
+        color: Theme.alpha(Theme.bg, 0.94)
+        border.width: Theme.border
+        border.color: Theme.accent
 
-        delegate: Item {
-            id: thumb
+        MouseArea {
+            anchors.fill: parent
+        }
 
-            required property string filePath
-            required property int index
-            readonly property bool current: Wallpaper.current === filePath
+        Row {
+            id: topRow
+            anchors.centerIn: parent
+            spacing: 6
 
-            width: grid.cellWidth
-            height: grid.cellHeight
+            Action {
+                icon: "󰸉"
+                text: "Wallpapers"
+                active: root.mode === "wallpapers"
+                onClicked: root.mode = "wallpapers"
+            }
 
-            Image {
-                anchors.fill: parent
-                anchors.margins: 4
-                source: "file://" + thumb.filePath
-                sourceSize.width: width
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
+            Action {
+                icon: "󰏘"
+                text: "Themes"
+                active: root.mode === "themes"
+                onClicked: {
+                    root.mode = "themes";
+                    root.syncThemeIndex();
+                }
             }
 
             Rectangle {
-                anchors.fill: parent
-                anchors.margins: 2
-                color: "transparent"
-                border.width: Theme.border
-                border.color: thumb.current ? Theme.accent : grid.currentIndex === thumb.index ? Theme.dim : "transparent"
+                visible: root.mode === "wallpapers"
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 18
+                color: Theme.separator
             }
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: grid.currentIndex = thumb.index
-                onClicked: Wallpaper.set(thumb.filePath)
+            Action {
+                visible: root.mode === "wallpapers"
+                icon: "󰖟"
+                text: "Daily"
+                onClicked: {
+                    Wallpaper.fetchDaily();
+                    Ui.close();
+                }
+            }
+
+            Action {
+                visible: root.mode === "wallpapers"
+                icon: "󰒟"
+                text: "Random"
+                onClicked: root.pickRandom()
             }
         }
     }
 
-    Label {
-        width: parent.width
-        text: grid.currentItem?.filePath.slice(Wallpaper.dir.length + 1) ?? ""
-        elide: Text.ElideMiddle
-        color: Theme.dim
-        font.pixelSize: Theme.smallSize
+    Item {
+        visible: root.mode === "wallpapers"
+        anchors.fill: parent
+
+        WheelHandler {
+            enabled: root.mode === "wallpapers"
+            onWheel: event => {
+                const step = Theme.wheelStep(event);
+                if (step)
+                    root.stepWall(-step);
+            }
+        }
+
+        Item {
+            id: carousel
+            anchors.centerIn: parent
+            width: parent.width
+            height: root.expandedHeight
+
+            readonly property real step: root.sliceWidth + root.sliceSpacing
+            readonly property real centerX: (width - root.expandedWidth) / 2
+
+            Repeater {
+                model: root.visibleSlices
+
+                Item {
+                    id: slice
+
+                    required property var modelData
+                    readonly property bool isSelected: modelData.rel === 0
+                    readonly property bool isCurrent: modelData.filePath === Wallpaper.current
+                    readonly property real targetX: isSelected ? carousel.centerX : (modelData.rel < 0 ? carousel.centerX + modelData.rel * carousel.step : carousel.centerX + root.expandedWidth + root.sliceSpacing + (modelData.rel - 1) * carousel.step)
+
+                    x: targetX
+                    y: isSelected ? 0 : Math.round((root.expandedHeight - root.sliceHeight) / 2)
+                    width: isSelected ? root.expandedWidth : root.sliceWidth
+                    height: isSelected ? root.expandedHeight : root.sliceHeight
+                    z: isSelected ? 100 : 50 - Math.abs(modelData.rel)
+
+                    readonly property real topLeft: root.skewOffset
+                    readonly property real topRight: width
+                    readonly property real bottomRight: width - root.skewOffset
+                    readonly property real bottomLeft: 0
+
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: Theme.animSlow
+                            easing.type: Easing.Bezier
+                            easing.bezierCurve: Theme.easeOut
+                        }
+                    }
+
+                    component SliceShape: Shape {
+                        id: shape
+
+                        property color fill: "transparent"
+                        property color stroke: "transparent"
+                        property real strokeWidth: 0
+
+                        anchors.fill: parent
+                        antialiasing: true
+
+                        ShapePath {
+                            fillColor: shape.fill
+                            strokeColor: shape.stroke
+                            strokeWidth: shape.strokeWidth
+                            startX: slice.topLeft
+                            startY: 0
+                            PathLine {
+                                x: slice.topRight
+                                y: 0
+                            }
+                            PathLine {
+                                x: slice.bottomRight
+                                y: slice.height
+                            }
+                            PathLine {
+                                x: slice.bottomLeft
+                                y: slice.height
+                            }
+                            PathLine {
+                                x: slice.topLeft
+                                y: 0
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: maskShape
+                        anchors.fill: parent
+                        visible: false
+                        layer.enabled: true
+
+                        SliceShape {
+                            fill: "white"
+                        }
+                    }
+
+                    Item {
+                        anchors.fill: parent
+                        layer.enabled: true
+                        layer.smooth: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: maskShape
+                            maskThresholdMin: 0.3
+                            maskSpreadAtMin: 0.3
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: Theme.bg
+                        }
+
+                        Image {
+                            anchors.fill: parent
+                            source: "file://" + slice.modelData.filePath
+                            sourceSize: Qt.size(root.expandedWidth, root.expandedHeight)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            smooth: true
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: Theme.alpha(Theme.bg, slice.isSelected ? 0 : 0.45)
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.animNormal
+                                }
+                            }
+                        }
+                    }
+
+                    SliceShape {
+                        stroke: slice.isSelected ? Theme.accent : slice.isCurrent ? Theme.fg : Theme.alpha(Theme.fg, 0.28)
+                        strokeWidth: slice.isSelected ? 3 : 1
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: slice.isSelected ? root.applyWall(slice.modelData.filePath) : (root.selectedIndex = slice.modelData.wallIndex)
+                    }
+                }
+            }
+        }
+
+        Label {
+            visible: root.filterText !== ""
+            anchors {
+                top: carousel.bottom
+                topMargin: 16
+                horizontalCenter: parent.horizontalCenter
+            }
+            width: root.expandedWidth
+            horizontalAlignment: Text.AlignHCenter
+            text: root.filteredWalls.length > 0 ? root.filterText : root.filterText + " — no matches"
+            font.pixelSize: Theme.fontTitle
+            color: Theme.accent
+            style: Text.Outline
+            styleColor: Theme.alpha(Theme.bg, 0.85)
+        }
+    }
+
+    Rectangle {
+        visible: root.mode === "themes"
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: 24
+        width: Math.min(parent.width - 64, 720)
+        height: themeCol.implicitHeight + 2 * Theme.pad + 2 * Theme.border
+        color: Theme.bg
+        border.width: Theme.border
+        border.color: Theme.accent
+
+        MouseArea {
+            anchors.fill: parent
+        }
+
+        Column {
+            id: themeCol
+            x: Theme.border + Theme.pad
+            y: Theme.border + Theme.pad
+            width: parent.width - 2 * (Theme.border + Theme.pad)
+            spacing: 12
+
+            Item {
+                width: parent.width
+                height: 24
+
+                Heading {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Matugen Colour Themes"
+                }
+
+                Label {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Active: " + Preferences.data.theme
+                    color: Theme.accent
+                    font.pixelSize: Theme.fontCaption
+                    font.bold: true
+                }
+            }
+
+            Separator {}
+
+            Grid {
+                id: themeGrid
+                width: parent.width
+                columns: 4
+                spacing: 10
+
+                readonly property real cardWidth: (width - 3 * spacing) / 4
+
+                Repeater {
+                    model: root.themeEntries
+
+                    Column {
+                        id: tCard
+
+                        required property var modelData
+                        required property int index
+                        readonly property bool isCurrent: Preferences.data.theme === modelData.name
+                        readonly property bool isSelected: root.themeIndex === index
+
+                        width: themeGrid.cardWidth
+                        spacing: 6
+
+                        Rectangle {
+                            width: parent.width
+                            height: 76
+                            clip: true
+                            color: tCard.modelData.bg ?? Theme.bg
+                            border.width: tCard.isCurrent || tCard.isSelected ? 2 : 1
+                            border.color: tCard.isCurrent ? Theme.accent : tCard.isSelected ? Theme.fg : Theme.normalBorder
+
+                            Image {
+                                visible: !!tCard.modelData.isWallpaper
+                                anchors.fill: parent
+                                anchors.margins: 2
+                                source: Wallpaper.path ? "file://" + Wallpaper.path : ""
+                                sourceSize: Qt.size(200, 120)
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                            }
+
+                            Row {
+                                visible: !tCard.modelData.isWallpaper
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                Repeater {
+                                    model: tCard.modelData.isWallpaper ? [] : ["fg", "primary", "secondary", "tertiary", "red"].map(k => tCard.modelData[k])
+
+                                    Rectangle {
+                                        required property string modelData
+
+                                        width: 18
+                                        height: 18
+                                        color: modelData
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: root.themeIndex = tCard.index
+                                onClicked: Preferences.applyTheme(tCard.modelData.name)
+                            }
+                        }
+
+                        Label {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: tCard.modelData.label + (tCard.isCurrent ? "  󰄬" : "")
+                            font.pixelSize: Theme.smallSize
+                            font.bold: tCard.isCurrent
+                            color: tCard.isCurrent ? Theme.accent : Theme.fg
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -13,7 +13,10 @@ Panel {
     }
 
     icon: "󰏕"
+    iconColor: Updates.entries.length > 0 ? Theme.accent : Theme.fg
     title: "Updates"
+    meta: Updates.busy ? "Checking…" : Updates.entries.length > 0 ? Updates.entries.length + " available" : "System up to date"
+    width: 390
     keys: [["Space / Enter / u", "update"], ["r", "check again"]]
     Keys.onPressed: event => event.accepted = handleKey(event)
 
@@ -26,15 +29,17 @@ Panel {
             return false;
         return true;
     }
+
     actions: [
         Spinner {
             anchors.verticalCenter: parent.verticalCenter
             running: Updates.busy
         },
-        Action {
+        IconButton {
             visible: !Updates.busy
-            flat: true
-            text: "󰑓"
+            anchors.verticalCenter: parent.verticalCenter
+            icon: "󰑓"
+            tip: "Check for updates"
             onClicked: Updates.refresh()
         }
     ]
@@ -43,25 +48,32 @@ Panel {
 
     Label {
         visible: Updates.entries.length === 0
-        text: Updates.busy ? "Checking…" : "Everything is up to date"
+        text: Updates.busy ? "Checking flake inputs & Flatpaks…" : "Everything is up to date"
         color: Theme.dim
+        font.pixelSize: Theme.smallSize
     }
 
     ScrollList {
-        maxHeight: 240
+        visible: Updates.entries.length > 0
+        maxHeight: 260
 
-        Repeater {
-            model: Updates.entries
+        Column {
+            width: parent.width
+            spacing: 2
 
-            Tile {
-                required property string modelData
-                readonly property bool flatpak: modelData.startsWith("flatpak")
+            Repeater {
+                model: Updates.entries
 
-                width: parent.width
-                clickable: false
-                icon: flatpak ? "󰏖" : "󱄅"
-                text: modelData.slice(modelData.indexOf(": ") + 2)
-                detail: flatpak ? "Flatpak" : "Flake input"
+                Tile {
+                    required property string modelData
+                    readonly property bool flatpak: modelData.startsWith("flatpak")
+
+                    width: parent.width
+                    clickable: false
+                    icon: flatpak ? "󰏖" : "󱄅"
+                    text: modelData.slice(modelData.indexOf(": ") + 2)
+                    detail: flatpak ? "Flatpak" : "Flake input"
+                }
             }
         }
     }
@@ -69,8 +81,10 @@ Panel {
     Action {
         visible: Updates.entries.length > 0
         width: parent.width
+        height: 34
         primary: true
-        text: "Update"
+        icon: "󰏕"
+        text: "Install updates"
         onClicked: root.update()
     }
 }

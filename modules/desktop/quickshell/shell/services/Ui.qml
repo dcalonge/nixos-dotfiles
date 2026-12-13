@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 import Quickshell.Services.Polkit
 
 Singleton {
@@ -10,8 +11,17 @@ Singleton {
 
     property string open: ""
     property string back: ""
-    property string settings: ""
     property bool awake: false
+    readonly property bool connectivityChecksEnabled: Networking.backend === NetworkBackendType.NetworkManager
+        && Networking.canCheckConnectivity && Networking.connectivityCheckEnabled
+    readonly property bool hasActiveNetwork: Networking.devices.values.some(d => d.connected)
+    readonly property bool nativeLimited: Networking.connectivity === NetworkConnectivity.Limited
+    property bool limitedSettled: false
+    onNativeLimitedChanged: if (!nativeLimited)
+        limitedSettled = false
+    readonly property bool hasCaptivePortal: hasActiveNetwork && connectivityChecksEnabled && Networking.connectivity === NetworkConnectivity.Portal
+    readonly property bool limitedAccess: hasActiveNetwork && connectivityChecksEnabled && limitedSettled && Networking.connectivity === NetworkConnectivity.Limited
+    readonly property bool networkRestricted: hasCaptivePortal || limitedAccess
     readonly property var power: [
         {
             icon: "󰌾",
@@ -44,6 +54,17 @@ Singleton {
     readonly property var polkitFlow: polkit.flow
 
     signal lockRequested(var then)
+    signal osdRequested(string icon, real value, string text)
+
+    function showOsd(icon, value, text) {
+        osdRequested(icon, value ?? -1, text ?? "");
+    }
+
+    Timer {
+        interval: 3000
+        running: root.nativeLimited
+        onTriggered: root.limitedSettled = true
+    }
 
     function toggle(name) {
         open = open === name ? "" : name;
@@ -84,7 +105,6 @@ Singleton {
         process.running = true;
     }
 
-    // Own systemd scope, so restarting Quickshell doesn't kill what it started
     function launch(command) {
         Quickshell.execDetached(["systemd-run", "--user", "--scope", "--collect", "--quiet"].concat(Array.from(command)));
     }

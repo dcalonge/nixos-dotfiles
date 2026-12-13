@@ -156,7 +156,6 @@
             "SUPER,b,spawn,${lib.getExe' config.programs.firefox.finalPackage "firefox"}"
             "SUPER,Space,spawn,${ui} apps"
             "SUPER,r,spawn,${ui} displays"
-            "SUPER,i,spawn,${qs} settings open"
             "SUPER,e,spawn,${foot} -e ${lib.getExe' config.programs.yazi.package "yazi"}"
             "SUPER,n,spawn,${foot} -T neovim -e nvim"
             "SUPER,p,spawn,${ui} audio"

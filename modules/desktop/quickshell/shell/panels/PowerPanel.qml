@@ -16,12 +16,14 @@ Panel {
     }
 
     icon: "󰐥"
-    title: "Power"
+    title: "Session"
+    meta: "Power & lock"
+    width: 420
     keys: [["←→ / h l", "select"], ["Enter / Space", "run"]].concat(Ui.back ? [["Backspace", "back"]] : [])
-    actions: Action {
+    actions: IconButton {
         visible: !!Ui.back
-        flat: true
-        text: "󰁍"
+        icon: "←"
+        tip: "Back"
         onClicked: Ui.pop()
     }
     Keys.onPressed: event => event.accepted = handleKey(event)
@@ -40,7 +42,8 @@ Panel {
     }
 
     Row {
-        spacing: Theme.pad / 2
+        width: parent.width
+        spacing: 6
 
         Repeater {
             model: root.options
@@ -51,32 +54,51 @@ Panel {
                 required property var modelData
                 required property int index
                 readonly property bool selected: root.selected === index
+                readonly property bool destructive: index >= 3
 
-                width: (root.width - 2 * Theme.pad - 4 * Theme.pad / 2) / 5
-                height: 72
-                color: selected ? Theme.sel : "transparent"
-                border.color: selected ? Theme.accent : Theme.sel
+                width: (parent.width - 4 * 6) / 5
+                height: 76
+                color: selected ? (destructive ? Theme.errorFill : Theme.selectedFill) : Theme.normalFill
+                border.color: selected ? (destructive ? Theme.error : Theme.accent) : Theme.normalBorder
                 border.width: 1
+                scale: area.pressed ? 0.96 : 1
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.animFast
+                    }
+                }
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.animNormal
+                        easing.type: Easing.Bezier
+                        easing.bezierCurve: Theme.easeOut
+                    }
+                }
 
                 Column {
                     anchors.centerIn: parent
-                    spacing: 4
+                    spacing: 6
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: option.modelData.icon
                         font.pixelSize: 22
-                        color: option.selected ? Theme.accent : Theme.fg
+                        color: option.selected ? (option.destructive ? Theme.error : Theme.accent) : Theme.fg
                     }
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: option.modelData.text
-                        font.pixelSize: Theme.smallSize
+                        font.pixelSize: Theme.fontCaption
+                        font.bold: option.selected
+                        color: option.selected ? Theme.fg : Theme.dim
                     }
                 }
 
                 MouseArea {
+                    id: area
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor

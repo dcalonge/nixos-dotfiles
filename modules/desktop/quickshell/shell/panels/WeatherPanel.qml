@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import qs.services
 import qs.widgets
 
@@ -16,7 +17,10 @@ Panel {
     readonly property real weekMin: w ? Math.min(...w.daily.temperature_2m_min) : 0
     readonly property real weekMax: w ? Math.max(...w.daily.temperature_2m_max) : 1
 
-    // ponytail: thresholds, not official alerts; Open-Meteo has no alert feed
+    property bool editingLocation: false
+    property var suggestions: []
+    property int suggestionIndex: 0
+
     readonly property var alerts: !w ? [] : w.daily.time.map((day, i) => {
         const d = w.daily;
         const found = [d.weather_code[i] >= 95 && "Thunderstorm", d.precipitation_sum[i] >= 20 && "Heavy rain", d.wind_speed_10m_max[i] >= 50 && "Strong wind", d.temperature_2m_max[i] >= 35 && "Heat", d.temperature_2m_min[i] <= -10 && "Cold", d.uv_index_max[i] >= 8 && "High UV"].filter(a => a);
@@ -27,205 +31,524 @@ Panel {
         return i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(day + "T12:00").toLocaleDateString(Qt.locale(), "ddd d");
     }
 
-    icon: now ? Weather.icon(now.weather_code, now.is_day) : "󰖐"
-    title: Weather.city || "Weather"
-    width: 420
-    actions: [
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.now ? "at " + root.now.time.slice(11, 16) : ""
-            color: Theme.dim
-            font.pixelSize: Theme.smallSize
-        },
-        Spinner {
-            anchors.verticalCenter: parent.verticalCenter
-            running: Weather.busy
-        },
-        Action {
-            visible: !Weather.busy
-            flat: true
-            text: "󰑓"
-            onClicked: Weather.refresh(true)
+    function startEdit() {
+        editingLocation = true;
+        suggestions = [];
+        suggestionIndex = 0;
+        cityInput.text = "";
+        Qt.callLater(() => cityInput.forceActiveFocus());
+    }
+
+    function stopEdit() {
+        editingLocation = false;
+        suggestions = [];
+        geocodeDebounce.stop();
+        root.forceActiveFocus();
+    }
+
+    function pickSuggestion(item) {
+        if (!item)
+            return;
+        Weather.setCity(item.name);
+        stopEdit();
+    }
+
+    heroVisible: false
+    width: 460
+    keys: [["Enter / e", "change location"], ["r", "refresh weather"]]
+    Keys.onPressed: event => {
+        if (editingLocation)
+            return;
+        if (event.key === Qt.Key_E || Theme.activates(event))
+            startEdit();
+        else if (event.key === Qt.Key_R)
+            Weather.refresh(true);
+        else
+            return;
+        event.accepted = true;
+    }
+
+    Component.onCompleted: Weather.refresh()
+
+    Timer {
+        id: geocodeDebounce
+        interval: 280
+        onTriggered: {
+            const q = cityInput.text.trim();
+            if (q.length < 2) {
+                root.suggestions = [];
+                return;
+            }
+            geocodeProc.command = ["curl", "-sf", "--max-time", "5", "https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=" + encodeURIComponent(q)];
+            geocodeProc.running = true;
         }
-    ]
-
-    Component.onCompleted: {
-        Weather.refresh();
-        city.forceActiveFocus();
     }
 
-    Label {
-        visible: !root.now
-        text: Weather.error || "Loading…"
-        color: Theme.dim
+    Process {
+        id: geocodeProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const data = JSON.parse(text);
+                    root.suggestions = (data.results ?? []).map(r => ({
+                                name: r.name,
+                                region: [r.admin1, r.country].filter(s => s).join(", ")
+                            }));
+                    root.suggestionIndex = 0;
+                } catch (e) {
+                    root.suggestions = [];
+                }
+            }
+        }
     }
 
-    Row {
-        visible: !!root.now
-        spacing: Theme.pad
+    Item {
+        width: parent.width
+        implicitHeight: Math.max(heroLeft.implicitHeight, heroRight.implicitHeight)
 
-        Label {
-            text: root.now ? Weather.icon(root.now.weather_code, root.now.is_day) : ""
-            font.pixelSize: 44
-            height: 60
+        Row {
+            id: heroLeft
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 20
+
+            Glyph {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(60, Math.ceil(inkWidth))
+                height: 60
+                text: root.now ? Weather.icon(root.now.weather_code, root.now.is_day) : "󰖐"
+                pixelSize: 52
+            }
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Label {
+                    id: bigTemp
+                    text: root.now ? String(Math.round(root.now.temperature_2m)) : "—"
+                    font.pixelSize: 48
+                    font.bold: true
+                }
+
+                Label {
+                    visible: !!root.now
+                    anchors.top: bigTemp.top
+                    anchors.topMargin: 8
+                    text: "°C"
+                    font.pixelSize: Theme.fontDisplay
+                    color: Theme.dim
+                }
+            }
         }
 
         Column {
-            anchors.verticalCenter: parent.verticalCenter
+            id: heroRight
+            anchors {
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+            }
+            width: Math.max(200, statRow.implicitWidth)
+            spacing: 10
 
-            Label {
-                text: root.now ? Math.round(root.now.temperature_2m) + "°" : ""
-                font.pixelSize: 30
-                font.bold: true
+            Item {
+                width: parent.width
+                height: 28
+
+                Row {
+                    visible: !root.editingLocation
+                    anchors.left: parent.left
+                    anchors.right: refreshControls.left
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Glyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 14
+                        height: 14
+                        text: "󰍎"
+                        color: locationArea.containsMouse ? Theme.accent : Theme.dim
+                        pixelSize: Theme.fontSubtitle
+                    }
+
+                    Label {
+                        width: parent.width - 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: (Weather.city || "Detecting location…").toUpperCase()
+                        color: locationArea.containsMouse ? Theme.fg : Theme.dim
+                        font.pixelSize: Theme.smallSize
+                        font.bold: true
+                        font.letterSpacing: 1.0
+                        elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                        id: locationArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.startEdit()
+                    }
+                }
+
+                Row {
+                    id: refreshControls
+                    visible: !root.editingLocation
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Spinner {
+                        anchors.verticalCenter: parent.verticalCenter
+                        running: Weather.busy
+                    }
+
+                    IconButton {
+                        visible: !Weather.busy
+                        size: 22
+                        fontSize: Theme.smallSize
+                        icon: "󰑓"
+                        tip: "Refresh weather"
+                        onClicked: Weather.refresh(true)
+                    }
+                }
+
+                Row {
+                    visible: root.editingLocation
+                    anchors.fill: parent
+                    spacing: 4
+
+                    Input {
+                        id: cityInput
+                        width: parent.width - 52
+                        height: 28
+                        framed: true
+                        placeholder: "Search city…"
+                        onTextChanged: if (root.editingLocation)
+                            geocodeDebounce.restart()
+                        onAccepted: {
+                            if (root.suggestions.length > 0)
+                                root.pickSuggestion(root.suggestions[root.suggestionIndex]);
+                            else if (text.trim()) {
+                                Weather.setCity(text.trim());
+                                root.stopEdit();
+                            } else {
+                                Weather.useAuto();
+                                root.stopEdit();
+                            }
+                        }
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Escape) {
+                                root.stopEdit();
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Down && root.suggestions.length > 0) {
+                                root.suggestionIndex = Math.min(root.suggestions.length - 1, root.suggestionIndex + 1);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Up && root.suggestions.length > 0) {
+                                root.suggestionIndex = Math.max(0, root.suggestionIndex - 1);
+                                event.accepted = true;
+                            }
+                        }
+                    }
+
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 24
+                        icon: "󰆤"
+                        tip: "Use automatic location"
+                        onClicked: {
+                            Weather.useAuto();
+                            root.stopEdit();
+                        }
+                    }
+
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 24
+                        fontSize: Theme.smallSize
+                        icon: "✕"
+                        tip: "Cancel"
+                        onClicked: root.stopEdit()
+                    }
+                }
             }
 
-            Label {
-                text: root.now ? Weather.describe(root.now.weather_code) + "  ·  " + Math.round(root.w.daily.temperature_2m_max[0]) + "° / " + Math.round(root.w.daily.temperature_2m_min[0]) + "°" : ""
-                color: Theme.dim
+            Row {
+                id: statRow
+                visible: !!root.now
+                spacing: 22
+
+                Column {
+                    spacing: 2
+                    Label {
+                        text: "FEELS"
+                        color: Theme.dim
+                        font.pixelSize: Theme.fontCaption
+                        font.letterSpacing: 1
+                    }
+                    Label {
+                        text: root.now ? Math.round(root.now.apparent_temperature) + "°C" : "—"
+                        font.pixelSize: Theme.fontSubtitle
+                        font.bold: true
+                    }
+                }
+
+                Column {
+                    spacing: 2
+                    Label {
+                        text: "WIND"
+                        color: Theme.dim
+                        font.pixelSize: Theme.fontCaption
+                        font.letterSpacing: 1
+                    }
+                    Label {
+                        text: root.now ? Math.round(root.now.wind_speed_10m) + " km/h" : "—"
+                        font.pixelSize: Theme.fontSubtitle
+                        font.bold: true
+                    }
+                }
+
+                Column {
+                    spacing: 2
+                    Label {
+                        text: "HUMID"
+                        color: Theme.dim
+                        font.pixelSize: Theme.fontCaption
+                        font.letterSpacing: 1
+                    }
+                    Label {
+                        text: root.now ? root.now.relative_humidity_2m + "%" : "—"
+                        font.pixelSize: Theme.fontSubtitle
+                        font.bold: true
+                    }
+                }
             }
         }
     }
 
-    Grid {
-        visible: !!root.now
+    Column {
+        visible: root.editingLocation && root.suggestions.length > 0
         width: parent.width
-        columns: 2
-        rowSpacing: 4
+        spacing: 2
 
         Repeater {
-            model: !root.now ? [] : [`󰔄  Feels ${Math.round(root.now.apparent_temperature)}°`, `󰖎  Humidity ${root.now.relative_humidity_2m}%`, `󰖝  Wind ${Math.round(root.now.wind_speed_10m)} km/h ${Weather.compass(root.now.wind_direction_10m)}`, `󰖗  Rain ${root.w.hourly.precipitation_probability[root.hour]}%`, `󰖨  UV ${Number(root.w.hourly.uv_index[root.hour].toFixed(1))}`, `󰌪  AQI ${Math.round(root.aqi)}`, `󰖜  Sunrise ${root.w.daily.sunrise[0].slice(11, 16)}`, `󰖛  Sunset ${root.w.daily.sunset[0].slice(11, 16)}`]
+            model: root.suggestions
 
-            Label {
-                required property string modelData
+            Entry {
+                required property var modelData
+                required property int index
 
-                width: parent.width / 2
-                text: modelData
+                width: parent.width
+                height: 32
+                glyph: "󰍎"
+                iconSize: 13
+                text: modelData.name
+                detail: modelData.region
+                selected: index === root.suggestionIndex
+                onHoveredChanged: if (hovered)
+                    root.suggestionIndex = index
+                onClicked: root.pickSuggestion(modelData)
             }
+        }
+    }
+
+    Item {
+        visible: !!root.now
+        width: parent.width
+        height: 20
+
+        Label {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.now ? `${Weather.describe(root.now.weather_code)}  ·  H ${Math.round(root.w.daily.temperature_2m_max[0])}°  L ${Math.round(root.w.daily.temperature_2m_min[0])}°` : ""
+            color: Theme.dim
+            font.pixelSize: Theme.smallSize
+        }
+
+        Label {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.now ? `UV ${Number(root.w.hourly.uv_index[root.hour].toFixed(1))} · AQI ${Math.round(root.aqi)} · 󰖜 ${root.w.daily.sunrise[0].slice(11, 16)} · 󰖛 ${root.w.daily.sunset[0].slice(11, 16)}` : ""
+            color: Theme.dim
+            font.pixelSize: Theme.fontCaption
         }
     }
 
     Repeater {
         model: root.alerts
 
-        Label {
+        Rectangle {
             required property string modelData
 
-            text: "󰀪  " + modelData
-            color: Theme.error
+            width: parent.width
+            height: 28
+            color: Theme.errorFill
+            border.width: 1
+            border.color: Theme.error
+
+            Label {
+                anchors {
+                    left: parent.left
+                    leftMargin: 10
+                    verticalCenter: parent.verticalCenter
+                }
+                text: "󰀪  " + parent.modelData
+                color: Theme.error
+                font.pixelSize: Theme.smallSize
+                font.bold: true
+            }
         }
     }
 
-    Heading {
-        visible: !!root.w
-        text: "Next 24 hours"
+    Label {
+        visible: !root.now
+        text: Weather.error || "Loading forecast…"
+        color: Weather.error ? Theme.error : Theme.dim
+        font.pixelSize: Theme.smallSize
     }
 
-    // Every third hour, so the day fits without scrolling
-    Row {
+    Separator {
         visible: !!root.w
+    }
+
+    Column {
+        visible: !!root.w
+        width: parent.width
+        spacing: 8
+
+        Heading {
+            text: "Next 24 Hours"
+            detail: root.now ? "Updated " + root.now.time.slice(11, 16) : ""
+        }
+
+        Row {
+            width: parent.width
+
+            Repeater {
+                model: !root.w ? [] : [0, 3, 6, 9, 12, 15, 18, 21].map(k => root.hour + k).filter(j => j < root.w.hourly.time.length)
+
+                Column {
+                    required property int modelData
+                    readonly property var h: root.w.hourly
+
+                    width: parent.width / 8
+                    spacing: 3
+
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: parent.h.time[parent.modelData].slice(11, 13) + "h"
+                        color: Theme.dim
+                        font.pixelSize: Theme.fontCaption
+                    }
+
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: Weather.icon(parent.h.weather_code[parent.modelData], parent.h.is_day[parent.modelData])
+                        font.pixelSize: 18
+                    }
+
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: Math.round(parent.h.temperature_2m[parent.modelData]) + "°"
+                        font.bold: true
+                        font.pixelSize: Theme.smallSize
+                    }
+
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: parent.h.precipitation_probability[parent.modelData] + "%"
+                        color: parent.h.precipitation_probability[parent.modelData] >= 40 ? Theme.accent : Theme.dim
+                        font.pixelSize: Theme.fontCaption
+                    }
+                }
+            }
+        }
+    }
+
+    Separator {
+        visible: !!root.w
+    }
+
+    Column {
+        visible: !!root.w
+        width: parent.width
+        spacing: 4
+
+        Heading {
+            text: "7-Day Forecast"
+        }
 
         Repeater {
-            model: !root.w ? [] : [0, 3, 6, 9, 12, 15, 18, 21].map(k => root.hour + k).filter(j => j < root.w.hourly.time.length)
+            model: root.w ? root.w.daily.time.length : 0
 
-            Column {
-                required property int modelData
-                readonly property var h: root.w.hourly
+            RowLayout {
+                id: day
 
-                width: (root.width - 2 * Theme.pad) / 8
+                required property int index
+                readonly property var d: root.w.daily
+                readonly property real low: d.temperature_2m_min[index]
+                readonly property real high: d.temperature_2m_max[index]
+                readonly property real span: Math.max(1, root.weekMax - root.weekMin)
+
+                width: parent.width
+                height: 26
+                spacing: 8
 
                 Label {
-                    width: parent.width
+                    Layout.preferredWidth: 78
+                    text: root.dayName(day.d.time[day.index], day.index)
+                    font.pixelSize: Theme.smallSize
+                    font.bold: day.index === 0
+                }
+
+                Label {
+                    Layout.preferredWidth: 24
                     horizontalAlignment: Text.AlignHCenter
-                    text: parent.h.time[parent.modelData].slice(11, 13)
+                    text: Weather.icon(day.d.weather_code[day.index])
+                    font.pixelSize: Theme.fontTitle
+                }
+
+                Label {
+                    Layout.preferredWidth: 36
+                    text: day.d.precipitation_probability_max[day.index] + "%"
+                    color: day.d.precipitation_probability_max[day.index] >= 40 ? Theme.accent : Theme.dim
+                    font.pixelSize: Theme.fontCaption
+                }
+
+                Label {
+                    Layout.preferredWidth: 32
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(day.low) + "°"
                     color: Theme.dim
                     font.pixelSize: Theme.smallSize
                 }
-
-                Label {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Weather.icon(parent.h.weather_code[parent.modelData], parent.h.is_day[parent.modelData])
-                    font.pixelSize: 18
-                }
-
-                Label {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Math.round(parent.h.temperature_2m[parent.modelData]) + "°"
-                }
-
-                Label {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: parent.h.precipitation_probability[parent.modelData] + "%"
-                    color: Theme.dim
-                    font.pixelSize: Theme.smallSize
-                }
-            }
-        }
-    }
-
-    Heading {
-        visible: !!root.w
-        text: "7 days"
-    }
-
-    Repeater {
-        model: root.w ? root.w.daily.time.length : 0
-
-        RowLayout {
-            id: day
-
-            required property int index
-            readonly property var d: root.w.daily
-            readonly property real low: d.temperature_2m_min[index]
-            readonly property real high: d.temperature_2m_max[index]
-            readonly property real span: Math.max(1, root.weekMax - root.weekMin)
-
-            width: parent.width
-            height: 26
-            spacing: Theme.pad / 2
-
-            Label {
-                Layout.preferredWidth: 80
-                text: root.dayName(day.d.time[day.index], day.index)
-            }
-
-            Label {
-                Layout.preferredWidth: 24
-                text: Weather.icon(day.d.weather_code[day.index])
-            }
-
-            Label {
-                Layout.preferredWidth: 40
-                text: day.d.precipitation_probability_max[day.index] + "%"
-                color: Theme.dim
-                font.pixelSize: Theme.smallSize
-            }
-
-            Label {
-                Layout.preferredWidth: 32
-                horizontalAlignment: Text.AlignRight
-                text: Math.round(day.low) + "°"
-                color: Theme.dim
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                height: 4
-                color: Theme.sel
 
                 Rectangle {
-                    x: parent.width * (day.low - root.weekMin) / day.span
-                    width: Math.max(4, parent.width * (day.high - day.low) / day.span)
-                    height: parent.height
-                    color: Theme.accent
-                }
-            }
+                    Layout.fillWidth: true
+                    height: 5
+                    radius: 2.5
+                    color: Theme.separator
 
-            Label {
-                Layout.preferredWidth: 32
-                text: Math.round(day.high) + "°"
+                    Rectangle {
+                        x: parent.width * (day.low - root.weekMin) / day.span
+                        width: Math.max(5, parent.width * (day.high - day.low) / day.span)
+                        height: parent.height
+                        radius: parent.radius
+                        color: Theme.accent
+                    }
+                }
+
+                Label {
+                    Layout.preferredWidth: 32
+                    text: Math.round(day.high) + "°"
+                    font.pixelSize: Theme.smallSize
+                    font.bold: true
+                }
             }
         }
     }
@@ -235,21 +558,7 @@ Panel {
         width: parent.width
         text: Weather.error
         color: Theme.error
+        font.pixelSize: Theme.smallSize
         wrapMode: Text.Wrap
-    }
-
-    Input {
-        id: city
-        width: parent.width
-        framed: true
-        prompt: "󰍎  "
-        placeholder: "City (empty for automatic)"
-        onAccepted: {
-            if (text)
-                Weather.setCity(text);
-            else
-                Weather.useAuto();
-            text = "";
-        }
     }
 }

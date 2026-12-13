@@ -21,7 +21,6 @@ PanelWindow {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
     readonly property var recorders: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink)
-    // Quickshell leaves video streams (screen sharing, webcam) untyped; their media.class needs binding
     readonly property var untyped: Pipewire.nodes.values.filter(n => n.type === PwNodeType.Untracked)
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
@@ -29,8 +28,9 @@ PanelWindow {
     readonly property bool wired: Networking.devices.values.some(d => d.type === DeviceType.Wired && d.connected)
     readonly property var battery: UPower.displayDevice
     readonly property var sharing: untyped.filter(n => n.properties["media.class"] === "Stream/Input/Video")
+    readonly property var workspaces: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
+    readonly property bool screenHasBacklight: Brightness.available && /^(eDP|LVDS|DSI)-/.test(bar.screen?.name ?? "")
 
-    // ext-workspace order: by the coordinates the compositor gives, then by name (numbers numerically)
     function workspaceOrder(a, b) {
         const ca = a.coordinates[0] ?? 0, cb = b.coordinates[0] ?? 0;
         if (ca !== cb)
@@ -43,12 +43,23 @@ PanelWindow {
         return label + ": " + nodes.map(n => n.properties["application.name"] || n.name).join(", ");
     }
 
+    function scrollWorkspaces(step) {
+        if (!workspaces.length)
+            return;
+        const idx = workspaces.findIndex(w => w.active);
+        if (idx < 0)
+            return;
+        const next = Math.max(0, Math.min(workspaces.length - 1, idx - step));
+        if (next !== idx)
+            workspaces[next].activate();
+    }
+
     anchors {
         top: true
         left: true
         right: true
     }
-    implicitHeight: Theme.barHeight
+    implicitHeight: 28
     color: Theme.bg
     WlrLayershell.namespace: "qs-bar"
 
@@ -78,17 +89,120 @@ PanelWindow {
         precision: SystemClock.Minutes
     }
 
-    component Button: Label {
+    component BarButton: Item {
         id: button
 
-        property string tip
+        property string icon: ""
+        property string text: ""
+        property string trailingIcon: ""
+        property string tip: ""
+        property string panelName: ""
+        property color color: Theme.fg
+        property int fontSize: Theme.fontSize
+        property int iconSize: Theme.fontTitle
         property bool clickable: true
+        property bool active: false
+        property bool urgent: false
+        property real itemOpacity: 1.0
+        property int horizontalPadding: 8
+        property int minWidth: 28
+
+        readonly property bool isOpen: panelName !== "" && Ui.open === panelName
+        readonly property color fgColor: urgent ? Theme.error : isOpen || active ? Theme.accent : color
 
         signal clicked(var mouse)
         signal scrolled(int step)
 
-        height: parent.height
-        opacity: clickable && area.containsMouse ? 0.7 : 1
+        implicitWidth: Math.max(minWidth, contentRow.implicitWidth + 2 * horizontalPadding)
+        height: bar.height
+
+        Rectangle {
+            anchors {
+                fill: parent
+                topMargin: 2
+                bottomMargin: 2
+            }
+            color: button.clickable && area.pressed ? Theme.alpha(Theme.fg, 0.22)
+                : button.clickable && area.containsMouse ? Theme.hoverFill
+                : button.isOpen ? Theme.normalFill : "transparent"
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.animFast
+                }
+            }
+        }
+
+        Row {
+            id: contentRow
+            anchors.centerIn: parent
+            spacing: 6
+            scale: button.clickable && area.pressed ? 0.94 : 1.0
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Theme.animNormal
+                    easing.type: Easing.Bezier
+                    easing.bezierCurve: Theme.easeOut
+                }
+            }
+
+            Glyph {
+                visible: button.icon !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(16, Math.ceil(inkWidth))
+                height: bar.height
+                text: button.icon
+                pixelSize: button.iconSize
+                color: button.fgColor
+                glyphOpacity: button.itemOpacity
+            }
+
+            Label {
+                visible: button.text !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                height: bar.height
+                text: button.text
+                font.pixelSize: button.fontSize
+                color: button.fgColor
+                opacity: button.itemOpacity
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.animFast
+                    }
+                }
+            }
+
+            Glyph {
+                visible: button.trailingIcon !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(16, Math.ceil(inkWidth))
+                height: bar.height
+                text: button.trailingIcon
+                pixelSize: button.iconSize
+                color: button.fgColor
+                glyphOpacity: button.itemOpacity
+            }
+        }
+
+        Rectangle {
+            anchors {
+                bottom: parent.bottom
+                horizontalCenter: parent.horizontalCenter
+            }
+            width: Math.max(12, contentRow.implicitWidth)
+            height: 2
+            color: button.urgent ? Theme.error : Theme.accent
+            opacity: button.isOpen ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.animNormal
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
 
         Tooltip {
             target: button
@@ -100,8 +214,12 @@ PanelWindow {
             id: area
             anchors.fill: parent
             hoverEnabled: true
+            cursorShape: button.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: mouse => button.clicked(mouse)
+            onClicked: mouse => {
+                if (button.clickable)
+                    button.clicked(mouse);
+            }
             onWheel: wheel => {
                 const step = Theme.wheelStep(wheel);
                 if (step)
@@ -113,21 +231,26 @@ PanelWindow {
     Row {
         anchors {
             left: parent.left
-            leftMargin: Theme.pad
+            leftMargin: 6
             top: parent.top
             bottom: parent.bottom
         }
+        spacing: 0
 
         Repeater {
-            model: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
+            model: bar.workspaces
 
-            Button {
+            BarButton {
                 required property var modelData
 
-                width: Math.max(24, implicitWidth + Theme.pad)
-                horizontalAlignment: Text.AlignHCenter
-                text: modelData.active ? "󱓻" : modelData.name
+                minWidth: 18
+                horizontalPadding: 4
+                text: modelData.name
+                active: modelData.active
+                urgent: modelData.urgent
+                itemOpacity: modelData.active || modelData.urgent ? 1.0 : 0.68
                 onClicked: modelData.activate()
+                onScrolled: step => bar.scrollWorkspaces(step)
             }
         }
     }
@@ -138,42 +261,67 @@ PanelWindow {
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: Theme.barSpacing
+        spacing: 4
 
-        Label {
-            height: parent.height
-            text: clock.date.toLocaleString(Qt.locale(), "MMMM dd HH:mm")
+        BarButton {
+            panelName: "clock"
+            horizontalPadding: 10
+            text: clock.date.toLocaleString(Qt.locale(), "ddd, MMM d  HH:mm")
+            tip: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d, yyyy")
+            onClicked: Ui.toggle("clock")
         }
 
-        Button {
+        BarButton {
             readonly property var now: Weather.now
 
-            text: Weather.text
-            tip: now ? `${Weather.describe(now.weather_code)}\nFeels ${Math.round(now.apparent_temperature)}°  Hum ${now.relative_humidity_2m}%  Wind ${Math.round(now.wind_speed_10m)} km/h ${Weather.compass(now.wind_direction_10m)}` : Weather.error
+            panelName: "weather"
+            horizontalPadding: 8
+            icon: now ? Weather.icon(now.weather_code, now.is_day) : "󰖐"
+            text: now ? Math.round(now.temperature_2m) + "°C" : "--°C"
+            tip: now ? `${Weather.city ? Weather.city + "\n" : ""}${Weather.describe(now.weather_code)}\nFeels ${Math.round(now.apparent_temperature)}°  Hum ${now.relative_humidity_2m}%  Wind ${Math.round(now.wind_speed_10m)} km/h ${Weather.compass(now.wind_direction_10m)}` : Weather.error
             onClicked: Ui.toggle("weather")
         }
 
-        Button {
-            text: "󰏕 " + Updates.entries.length
+        BarButton {
+            visible: Updates.entries.length > 0 || Ui.open === "updates"
+            panelName: "updates"
+            horizontalPadding: 8
+            icon: "󰏕"
+            text: String(Updates.entries.length)
+            active: Updates.entries.length > 0
             tip: Updates.entries.join("\n") || "Up to date"
             onClicked: Ui.toggle("updates")
         }
 
-        Button {
+        BarButton {
+            visible: Preferences.data.nightLight
+            minWidth: 26
+            horizontalPadding: 5
+            icon: "󰖔"
+            active: true
+            tip: `Night light (${Preferences.data.nightTemperature} K) — click to turn off`
+            onClicked: Preferences.data.nightLight = false
+        }
+
+        BarButton {
             readonly property var mics: bar.recorders.filter(n => n.type & PwNodeType.Audio)
 
             visible: mics.length > 0
             clickable: false
-            text: "󰍬"
-            color: Theme.accent
+            minWidth: 26
+            horizontalPadding: 5
+            icon: "󰍬"
+            active: true
             tip: bar.users("Microphone", mics)
         }
 
-        Button {
+        BarButton {
             visible: bar.sharing.length > 0
             clickable: false
-            text: "󰹑"
-            color: Theme.accent
+            minWidth: 26
+            horizontalPadding: 5
+            icon: "󰹑"
+            urgent: true
             tip: bar.users("Screen sharing", bar.sharing)
         }
     }
@@ -181,16 +329,17 @@ PanelWindow {
     Row {
         anchors {
             right: parent.right
-            rightMargin: Theme.pad
+            rightMargin: 6
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: Theme.barSpacing
+        spacing: 4
 
         Row {
             visible: bar.trayOpen
             height: parent.height
-            spacing: Theme.barSpacing
+            spacing: 8
+            rightPadding: 4
 
             Repeater {
                 model: SystemTray.items
@@ -201,9 +350,10 @@ PanelWindow {
                     required property var modelData
 
                     visible: modelData.status !== Status.Passive
-                    width: 14
+                    width: 18
                     height: parent.height
                     hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: mouse => {
                         if (mouse.button === Qt.LeftButton && !modelData.onlyMenu) {
@@ -215,7 +365,7 @@ PanelWindow {
 
                     IconImage {
                         anchors.centerIn: parent
-                        implicitSize: 14
+                        implicitSize: 15
                         source: trayItem.modelData.icon
                     }
 
@@ -228,44 +378,69 @@ PanelWindow {
             }
         }
 
-        Button {
+        BarButton {
             visible: SystemTray.items.values.some(i => i.status !== Status.Passive)
-            text: "\uf47d"
+            horizontalPadding: 5
+            icon: bar.trayOpen ? "󰅂" : "󰅁"
+            tip: bar.trayOpen ? "Hide system tray" : "Show system tray"
             onClicked: bar.trayOpen = !bar.trayOpen
         }
 
-        Button {
-            text: Ui.awake ? "󰅶" : "󰛊"
-            tip: Ui.awake ? "Keeping awake" : "Keep awake"
+        BarButton {
+            horizontalPadding: 5
+            icon: Ui.awake ? "󰅶" : "󰛊"
+            active: Ui.awake
+            itemOpacity: Ui.awake ? 1.0 : 0.72
+            tip: Ui.awake ? "Keeping awake (click to allow sleep)" : "Keep awake"
             onClicked: Ui.awake = !Ui.awake
         }
 
-        Button {
+        BarButton {
             readonly property var audio: bar.sink?.audio ?? null
 
-            text: (bar.source?.audio && !bar.source.audio.muted ? "󰍬  " : "") + Theme.volumeIcon(audio)
-            tip: audio ? "Volume: " + Math.round(audio.volume * 100) + "%" + (audio.muted ? " (muted)" : "") : ""
+            panelName: "audio"
+            horizontalPadding: 5
+            icon: Theme.volumeIcon(audio, bar.sink)
+            tip: audio ? (bar.sink.description || "Audio") + ": " + Math.round(audio.volume * 100) + "%" + (audio.muted ? " (muted)" : "") : "Audio"
             onClicked: mouse => {
-                if (mouse.button === Qt.RightButton)
+                if (mouse.button === Qt.RightButton && audio) {
                     audio.muted = !audio.muted;
-                else
+                    Ui.showOsd(Theme.volumeIcon(audio, bar.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
+                } else {
                     Ui.toggle("audio");
+                }
             }
-            onScrolled: step => Theme.nudgeVolume(audio, step)
+            onScrolled: step => {
+                if (!audio)
+                    return;
+                Theme.nudgeVolume(audio, step);
+                Ui.showOsd(Theme.volumeIcon(audio, bar.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
+            }
         }
 
-        Button {
-            text: Brightness.available ? Theme.brightnessIcon(Brightness.percent) : "󰍹"
-            tip: Brightness.available ? "Brightness: " + Brightness.percent + "%" : "Displays"
+        BarButton {
+            panelName: "displays"
+            horizontalPadding: 5
+            icon: Quickshell.screens.length > 1 ? "󰍺" : (bar.screenHasBacklight ? Theme.brightnessIcon(Brightness.percent) : "󰍹")
+            tip: bar.screenHasBacklight ? "Brightness: " + Brightness.percent + "% · Displays" : "Displays"
             onClicked: Ui.toggle("displays")
-            onScrolled: step => Brightness.change(step)
+            onScrolled: step => {
+                if (!bar.screenHasBacklight)
+                    return;
+                Brightness.change(step);
+                Ui.showOsd(Theme.brightnessIcon(Brightness.percent), Brightness.percent, "");
+            }
         }
 
-        Button {
+        BarButton {
             readonly property var connected: bar.adapter?.devices.values.filter(d => d.connected) ?? []
 
-            text: !bar.adapter?.enabled ? "󰂲" : connected.length ? "󰂱" : "󰂯"
-            tip: !bar.adapter?.enabled ? "Off" : connected.map(d => d.name + (d.batteryAvailable ? " | Battery: " + Math.round(d.battery * 100) + "%" : "")).join("\n") || "No devices connected"
+            visible: !!bar.adapter
+            panelName: "bluetooth"
+            horizontalPadding: 5
+            icon: !bar.adapter?.enabled ? "󰂲" : connected.length ? "󰂱" : "󰂯"
+            itemOpacity: bar.adapter?.enabled ? 1.0 : 0.65
+            tip: !bar.adapter?.enabled ? "Bluetooth off" : connected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join("\n") || "Bluetooth on"
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton && bar.adapter)
                     bar.adapter.enabled = !bar.adapter.enabled;
@@ -274,9 +449,12 @@ PanelWindow {
             }
         }
 
-        Button {
-            text: bar.wired ? "󰈀" : !Networking.wifiEnabled ? "󰤮" : bar.network ? Theme.wifiIcon(bar.network) : "󰤫"
-            tip: bar.wired ? "Ethernet" : !Networking.wifiEnabled ? "Disabled" : bar.network ? bar.network.name + "  " + Math.round(bar.network.signalStrength * 100) + "%" : "Disconnected"
+        BarButton {
+            panelName: "wifi"
+            horizontalPadding: 5
+            urgent: Ui.networkRestricted
+            icon: bar.wired ? (Ui.networkRestricted ? "󰈂" : "󰈀") : !Networking.wifiEnabled ? "󰤮" : bar.network ? (Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(bar.network)) : (bar.wifi?.connected ? (Ui.networkRestricted ? "󰤩" : "󰤨") : "󰤫")
+            tip: Ui.hasCaptivePortal ? "Sign in to network (captive portal)" : Ui.limitedAccess ? "Limited internet access" : bar.wired ? "Ethernet" : !Networking.wifiEnabled ? "Wi-Fi disabled" : bar.network ? bar.network.name + " · " + Math.round(bar.network.signalStrength * 100) + "%" : "Disconnected"
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
                     Networking.wifiEnabled = !Networking.wifiEnabled;
@@ -285,17 +463,54 @@ PanelWindow {
             }
         }
 
-        Button {
+        BarButton {
             readonly property real charge: bar.battery.percentage
             readonly property bool charging: bar.battery.state === UPowerDeviceState.Charging
             readonly property bool critical: charge <= 0.1 && !charging
             readonly property bool plugged: bar.battery.state !== UPowerDeviceState.Discharging && !charging
+            readonly property bool showPct: Preferences.data.showBatteryPercent && !plugged
 
             visible: bar.battery.isLaptopBattery
-            color: critical ? Theme.error : Theme.fg
-            tip: (charging ? "Charging: " : "Charge: ") + Math.round(charge * 100) + "%"
-            text: Theme.batteryIcon(charge, charging, plugged) + (plugged ? "" : " " + Math.round(charge * 100) + "%")
+            panelName: "system"
+            horizontalPadding: showPct ? 8 : 5
+            urgent: critical
+            tip: (charging ? "Charging: " : "Battery: ") + Math.round(charge * 100) + "% (right-click toggles %)"
+            text: showPct ? Math.round(charge * 100) + "%" : ""
+            trailingIcon: Theme.batteryIcon(charge, charging, plugged)
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    Preferences.data.showBatteryPercent = !Preferences.data.showBatteryPercent;
+                else
+                    Ui.toggle("system");
+            }
+        }
+
+        BarButton {
+            visible: !bar.battery.isLaptopBattery
+            panelName: "system"
+            horizontalPadding: 5
+            icon: "󰍛"
+            tip: "System & Power"
             onClicked: Ui.toggle("system")
+        }
+
+        BarButton {
+            readonly property int unread: NotificationHistory.unreadCount
+            readonly property bool dnd: Preferences.data.dnd
+
+            panelName: "notifications"
+            horizontalPadding: unread > 0 ? 7 : 5
+            icon: dnd ? "󰂛" : unread > 0 ? "󱅫" : "󰂚"
+            text: unread > 0 ? String(unread) : ""
+            active: unread > 0 && !dnd
+            itemOpacity: dnd ? 0.6 : 1.0
+            tip: (dnd ? "Do Not Disturb" : unread > 0 ? unread + " unread" : "Notifications") + (NotificationHistory.entries.length > 0 ? " · " + NotificationHistory.entries.length + " total" : "") + " (right-click toggles DND)"
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    Preferences.data.dnd = !Preferences.data.dnd;
+                else
+                    Ui.toggle("notifications");
+            }
         }
     }
 }

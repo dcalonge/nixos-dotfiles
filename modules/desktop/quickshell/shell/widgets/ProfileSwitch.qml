@@ -30,7 +30,8 @@ Row {
         Preferences.setProfile(profiles[(i + step + profiles.length) % profiles.length].profile);
     }
 
-    spacing: Theme.pad / 2
+    width: parent ? parent.width : implicitWidth
+    spacing: 6
 
     Repeater {
         model: root.profiles
@@ -38,7 +39,9 @@ Row {
         Action {
             required property var modelData
 
-            text: modelData.icon + "  " + modelData.text
+            width: (root.width - root.spacing * (root.profiles.length - 1)) / root.profiles.length
+            icon: modelData.icon
+            text: modelData.text
             active: PowerProfiles.profile === modelData.profile
             onClicked: Preferences.setProfile(modelData.profile)
         }

@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Re-read on every backlight uevent, so nothing polls.
 Singleton {
     id: root
 
@@ -32,7 +31,6 @@ Singleton {
         id: read
         command: ["brightnessctl", "--class=backlight", "-m"]
         running: true
-        // -m prints "device,class,current,percent%,max"
         stdout: StdioCollector {
             onStreamFinished: {
                 const percent = parseInt(text.split(",")[3]);

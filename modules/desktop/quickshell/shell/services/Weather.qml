@@ -6,7 +6,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 
-// Refreshed when online, on each new hour and when the panel opens; no polling.
 Singleton {
     id: root
 
@@ -89,7 +88,6 @@ Singleton {
     function load(lat, lon, label) {
         const at = `latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=7`;
         get(`https://api.open-meteo.com/v1/forecast?${at}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset`, json => {
-            // Keeps the last forecast when offline
             if (!json) {
                 root.error = "Could not fetch weather for " + label;
                 return;
@@ -115,7 +113,6 @@ Singleton {
     }
 
     function refresh(force) {
-        // Several events can arrive together (start, online, new hour)
         if (!force && Date.now() - fetchedAt < 60 * 1000)
             return;
         let saved = null;
@@ -150,7 +147,6 @@ Singleton {
         locate();
     }
 
-    // { lat, lon, label } of a city set in the weather menu; empty means auto
     FileView {
         id: location
         path: Quickshell.statePath("weather-location.json")

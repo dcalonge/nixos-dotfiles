@@ -2,7 +2,7 @@
   "bg": "{{colors.surface.default.hex}}",
   "fg": "{{colors.on_surface.default.hex}}",
   "dim": "{{colors.on_surface_variant.default.hex}}",
-  "sel": "{{colors.surface_variant.default.hex}}",
   "accent": "{{colors.primary.default.hex}}",
-  "error": "{{colors.error.default.hex}}"
+  "error": "{{colors.error.default.hex}}",
+  "warning": "{{colors.tertiary.default.hex}}"
 }

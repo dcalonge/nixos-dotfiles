@@ -19,7 +19,6 @@ Scope {
     readonly property bool onBattery: UPower.displayDevice.state === UPowerDeviceState.Discharging
     readonly property var prefs: Preferences.data
     readonly property int lockAfter: onBattery ? prefs.batteryLock : prefs.acLock
-    readonly property int screenAfter: onBattery ? prefs.batteryScreen : prefs.acScreen
     readonly property int suspendAfter: onBattery ? prefs.batterySuspend : prefs.acSuspend
     property string error
 
@@ -123,8 +122,8 @@ Scope {
     }
 
     IdleMonitor {
-        enabled: root.locked || root.screenAfter > 0
-        timeout: root.locked ? 60 : root.screenAfter * 60
+        enabled: root.locked
+        timeout: 60
         onIsIdleChanged: Quickshell.execDetached(["wlopm", isIdle ? "--off" : "--on", "*"])
     }
 
@@ -157,45 +156,63 @@ Scope {
             }
 
             Rectangle {
+                anchors.fill: parent
+                color: Theme.alpha(Theme.bg, 0.45)
+            }
+
+            Rectangle {
+                id: lockCard
                 anchors.centerIn: parent
-                width: 320
+                width: 340
                 height: column.height + 4 * Theme.pad
-                color: Theme.bg
-                border.color: Theme.accent
+                color: Theme.alpha(Theme.bg, 0.92)
+                border.color: root.error ? Theme.error : Theme.accent
                 border.width: Theme.border
+
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: Theme.animNormal
+                    }
+                }
 
                 Column {
                     id: column
                     anchors.centerIn: parent
                     width: parent.width - 4 * Theme.pad
-                    spacing: Theme.pad / 2
+                    spacing: 10
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: clock.date.toLocaleTimeString(Qt.locale(), "HH:mm")
                         font.pixelSize: 56
+                        font.bold: true
                     }
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d")
+                        text: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d").toUpperCase()
                         color: Theme.dim
+                        font.pixelSize: Theme.fontCaption
+                        font.bold: true
+                        font.letterSpacing: 1.4
                     }
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        bottomPadding: Theme.pad
+                        bottomPadding: 8
                         text: Weather.text
                         color: Theme.dim
+                        font.pixelSize: Theme.smallSize
                     }
 
                     Input {
                         width: parent.width
+                        height: 38
                         framed: true
                         prompt: "󰌾  "
+                        password: true
+                        revealable: true
                         placeholder: pam.active ? "Checking…" : "Password"
-                        echoMode: TextInput.Password
-                        font.letterSpacing: 4
                         readOnly: pam.active
                         text: root.password
                         onTextChanged: root.password = text
@@ -208,21 +225,23 @@ Scope {
                         visible: !!root.error
                         text: root.error
                         color: Theme.error
+                        font.pixelSize: Theme.smallSize
                     }
 
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        topPadding: Theme.pad / 2
-                        spacing: Theme.pad
+                        topPadding: 6
+                        spacing: 10
 
                         Repeater {
                             model: Ui.power.filter(o => o.command.length)
 
-                            Action {
+                            IconButton {
                                 required property var modelData
 
-                                flat: true
-                                text: modelData.icon
+                                size: 32
+                                fontSize: Theme.fontHeading
+                                icon: modelData.icon
                                 onClicked: Ui.run(modelData)
                             }
                         }

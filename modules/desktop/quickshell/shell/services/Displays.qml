@@ -7,10 +7,8 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // { name, title, enabled, modes, mode, x, y, scale, transform } per output
     property var outputs: []
     property string applied
-    // [{ name, outputs: { [output name]: settings(output) } }]
     property var profiles: []
     property string error
     readonly property bool dirty: JSON.stringify(outputs) !== applied
@@ -140,7 +138,6 @@ Singleton {
                 const best = edges.reduce((a, b) => Math.abs(b - value) < Math.abs(a - value) ? b : a, Infinity);
                 return Math.abs(best - value) < 64 ? best : value;
             };
-            // Qt's JavaScript has no Array.flatMap
             x = snap(x, [].concat(...others.map(o => [o.x - s.w, o.x, o.x + size(o).w - s.w, o.x + size(o).w])));
             y = snap(y, [].concat(...others.map(o => [o.y - s.h, o.y, o.y + size(o).h - s.h, o.y + size(o).h])));
         }
@@ -181,7 +178,6 @@ Singleton {
                     root.error = "Could not read the outputs";
                     return;
                 }
-                // ponytail: outputs that report no modes (some virtual ones) can't be configured here, so they're left out
                 root.outputs = data.filter(o => o.modes.length).map(o => {
                     const modes = o.modes.map(m => ({
                                 width: m.width,

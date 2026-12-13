@@ -14,7 +14,7 @@ Singleton {
     property string current
 
     function set(file) {
-        path = ""; // reload even when the file name is the same (bing_daily.jpg)
+        path = "";
         path = file;
         current = file;
         Quickshell.execDetached(["ln", "-sfn", file, link]);

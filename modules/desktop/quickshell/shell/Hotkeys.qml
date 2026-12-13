@@ -16,15 +16,27 @@ Scope {
     readonly property var source: Pipewire.defaultAudioSource
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
 
-    property var osd: null
+    property bool opened: false
+    property string osdIcon: ""
+    property real osdValue: -1
+    property string osdText: ""
+
+    readonly property bool hasProgress: osdValue >= 0
 
     function show(icon, value, text) {
-        osd = {
-            icon,
-            value: value ?? -1,
-            text: text ?? ""
-        };
+        osdIcon = icon ?? "";
+        osdValue = value !== undefined && value !== null ? value : -1;
+        osdText = text ?? "";
+        opened = true;
         hide.restart();
+    }
+
+    Connections {
+        target: Ui
+
+        function onOsdRequested(icon, value, text) {
+            root.show(icon, value, text);
+        }
     }
 
     PwObjectTracker {
@@ -33,72 +45,110 @@ Scope {
 
     Timer {
         id: hide
-        interval: 1000
-        onTriggered: root.osd = null
+        interval: 1200
+        onTriggered: root.opened = false
     }
 
     PanelWindow {
-        visible: root.osd !== null
+        id: osdWindow
+
+        visible: root.opened || card.opacity > 0.01
         anchors.bottom: true
-        margins.bottom: 80
+        margins.bottom: 68
         exclusiveZone: 0
-        implicitWidth: 300
-        implicitHeight: 48
+        implicitWidth: card.width
+        implicitHeight: card.height
         color: "transparent"
+        mask: Region {}
         WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "qs-osd"
 
         Rectangle {
-            anchors.fill: parent
-            color: Theme.bg
+            id: card
+
+            readonly property int pad: 16
+            readonly property int gap: 14
+            readonly property int barWidth: 148
+
+            width: 2 * Theme.border + 2 * pad + osdRow.implicitWidth
+            height: 2 * Theme.border + 2 * pad + 28
+            color: Theme.alpha(Theme.bg, 0.97)
             border.color: Theme.accent
             border.width: Theme.border
+            opacity: root.opened ? 1 : 0
+            scale: root.opened ? 1 : 0.96
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.animNormal
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Theme.animNormal
+                    easing.type: Easing.Bezier
+                    easing.bezierCurve: Theme.easeOut
+                }
+            }
 
             Row {
-                readonly property real value: root.osd?.value ?? -1
+                id: osdRow
+                anchors.centerIn: parent
+                spacing: root.hasProgress ? card.gap : 10
 
-                anchors {
-                    fill: parent
-                    leftMargin: Theme.pad
-                    rightMargin: Theme.pad
-                }
-                spacing: Theme.pad
-
-                Label {
+                Glyph {
                     width: 28
-                    height: parent.height
-                    horizontalAlignment: Text.AlignHCenter
-                    text: root.osd?.icon ?? ""
-                    font.pixelSize: 22
-                    color: Theme.accent
+                    height: 28
+                    text: root.osdIcon
+                    pixelSize: Theme.fontDisplay
+                    color: Theme.fg
                 }
 
                 Rectangle {
-                    visible: parent.value >= 0
+                    visible: root.hasProgress
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 28 - 44 - 2 * parent.spacing
-                    height: 4
-                    color: Theme.sel
+                    width: card.barWidth
+                    height: 6
+                    radius: 3
+                    color: Theme.alpha(Theme.fg, 0.25)
 
                     Rectangle {
-                        width: parent.width * Math.min((root.osd?.value ?? 0) / 100, 1)
+                        width: parent.width * Math.max(0, Math.min(1, root.osdValue / 100))
                         height: parent.height
-                        color: Theme.accent
+                        radius: parent.radius
+                        color: root.osdValue > 100 ? Theme.warning : Theme.accent
+
+                        Behavior on width {
+                            enabled: root.opened
+                            NumberAnimation {
+                                duration: Theme.animNormal
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
                 }
 
                 Label {
-                    visible: parent.value >= 0
+                    visible: root.hasProgress
                     width: 44
-                    height: parent.height
+                    height: 28
                     horizontalAlignment: Text.AlignRight
-                    text: Math.round(parent.value) + "%"
+                    text: Math.round(root.osdValue) + "%"
+                    font.pixelSize: Theme.fontTitle
+                    font.bold: true
                 }
 
                 Label {
-                    visible: parent.value < 0
-                    height: parent.height
-                    text: root.osd?.text ?? ""
+                    visible: !root.hasProgress && root.osdText !== ""
+                    height: 28
+                    width: Math.min(implicitWidth, 240)
+                    elide: Text.ElideRight
+                    text: root.osdText
+                    font.pixelSize: Theme.fontTitle
+                    font.bold: true
                 }
             }
         }
@@ -115,7 +165,7 @@ Scope {
                 audio.muted = !audio.muted;
             else
                 Theme.nudgeVolume(audio, action === "up" ? 1 : -1);
-            root.show(Theme.volumeIcon(audio), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
+            root.show(Theme.volumeIcon(audio, root.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
         }
 
         function mic(): void {
@@ -130,14 +180,14 @@ Scope {
             if (!Brightness.available)
                 return;
             Brightness.change(action === "up" ? 1 : -1);
-            root.show(Theme.brightnessIcon(Brightness.percent), Brightness.percent);
+            root.show(Theme.brightnessIcon(Brightness.percent), Brightness.percent, "");
         }
 
         function keyboardBacklight(action: string): void {
             Ui.exec(["brightnessctl", "-m", "--device=*::kbd_backlight", "set", action === "up" ? "+1" : "1-"], text => {
                 const percent = parseInt(text.split(",")[3]);
                 if (!isNaN(percent))
-                    root.show("󰥻", percent);
+                    root.show("󰥻", percent, "");
             });
         }
 
@@ -158,12 +208,19 @@ Scope {
 
         function media(action: string): void {
             const player = root.player;
-            if (action === "next" && player?.canGoNext)
+            if (!player)
+                return;
+            if (action === "next" && player.canGoNext) {
                 player.next();
-            else if (action === "previous" && player?.canGoPrevious)
+                root.show("󰒭", -1, "Next track");
+            } else if (action === "previous" && player.canGoPrevious) {
                 player.previous();
-            else if (action === "play-pause" && player?.canTogglePlaying)
+                root.show("󰒮", -1, "Previous track");
+            } else if (action === "play-pause" && player.canTogglePlaying) {
+                const willPlay = !player.isPlaying;
                 player.togglePlaying();
+                root.show(willPlay ? "󰐊" : "󰏤", -1, player.trackTitle || (willPlay ? "Playing" : "Paused"));
+            }
         }
     }
 }

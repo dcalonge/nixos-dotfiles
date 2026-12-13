@@ -5,8 +5,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 
-// The remote side can't be watched, so besides the hourly timer it checks at
-// start, when online, when flake.lock changes and when the panel opens.
 Singleton {
     id: root
 

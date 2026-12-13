@@ -38,16 +38,17 @@ Singleton {
 
             property string theme: "wallpaper"
             property int powerProfile: -1
+            property bool dnd: false
+            property bool showBatteryPercent: true
+            property int weekStart: 1
             property bool nightLight: false
             property bool nightAuto: true
             property string nightStart: "20:00"
             property string nightEnd: "07:00"
             property int nightTemperature: 4000
             property int acLock: 10
-            property int acScreen: 15
             property int acSuspend: 0
             property int batteryLock: 5
-            property int batteryScreen: 7
             property int batterySuspend: 15
         }
     }

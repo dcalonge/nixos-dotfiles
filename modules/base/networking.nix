@@ -10,6 +10,12 @@
         match-device = "type:ethernet";
         "ipv4.dhcp-client-id" = "none";
       };
+      # Native captive portal detection for Quickshell's Wi-Fi panel
+      settings.connectivity = {
+        uri = "http://nmcheck.gnome.org/check_network_status.txt";
+        response = "NetworkManager is online";
+        interval = 300;
+      };
     };
     users.users.${config.username}.extraGroups = [ "networkmanager" ];
 
