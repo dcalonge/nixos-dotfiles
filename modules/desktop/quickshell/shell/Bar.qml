@@ -15,7 +15,6 @@ PanelWindow {
 
     property Item tipTarget: null
     property string tipText: ""
-    property real tipX: 0
 
     readonly property var workspaces: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
     readonly property bool screenHasBacklight: Brightness.available && /^(eDP|LVDS|DSI)-/.test(bar.screen?.name ?? "")
@@ -60,39 +59,10 @@ PanelWindow {
     LazyLoader {
         active: bar.tipTarget !== null && bar.tipText !== "" && Ui.open === ""
 
-        PanelWindow {
-            screen: bar.screen
-            anchors {
-                top: true
-                left: true
-            }
-            margins {
-                top: Theme.gapsOut
-                left: Math.max(Theme.gapsOut, Math.min(bar.width - implicitWidth - Theme.gapsOut, Math.round(bar.tipX - implicitWidth / 2)))
-            }
-            exclusiveZone: 0
-            implicitWidth: Math.ceil(tipLabel.implicitWidth) + 20
-            implicitHeight: Math.ceil(tipLabel.implicitHeight) + 12
-            color: "transparent"
-            mask: Region {}
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            WlrLayershell.namespace: "qs-tooltip"
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theme.bg
-                border.color: Theme.accent
-                border.width: 1
-
-                Label {
-                    id: tipLabel
-                    x: 10
-                    y: 6
-                    text: bar.tipText
-                    font.pixelSize: Theme.smallSize
-                }
-            }
+        Tooltip {
+            target: bar.tipTarget
+            text: bar.tipText
+            shown: true
         }
     }
 
@@ -238,7 +208,6 @@ PanelWindow {
             onContainsMouseChanged: {
                 if (containsMouse && button.tip !== "") {
                     bar.tipTarget = button;
-                    bar.tipX = button.mapToItem(null, button.width / 2, 0).x;
                     bar.tipText = button.tip;
                 } else if (bar.tipTarget === button) {
                     bar.tipTarget = null;
