@@ -366,12 +366,13 @@ PanelWindow {
         spacing: 4
 
         BarButton {
+            id: trayButton
             visible: SystemTray.items.values.some(i => i.status !== Status.Passive)
             panelName: "tray"
             horizontalPadding: 5
             icon: Ui.open === "tray" ? "󰅃" : "󰅀"
             tip: "System tray"
-            onClicked: Ui.toggle("tray")
+            onClicked: Ui.toggle("tray", trayButton.mapToItem(null, trayButton.width / 2, 0).x)
         }
 
         BarButton {

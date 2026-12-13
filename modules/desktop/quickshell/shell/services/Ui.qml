@@ -11,6 +11,7 @@ Singleton {
 
     property string open: ""
     property string back: ""
+    property real anchorX: -1
     property bool awake: false
     property bool locked: false
     readonly property bool connectivityChecksEnabled: Networking.backend === NetworkBackendType.NetworkManager
@@ -68,14 +69,20 @@ Singleton {
         onTriggered: root.limitedSettled = true
     }
 
-    function toggle(name) {
-        open = open === name ? "" : name;
+    function toggle(name, x) {
+        if (open === name) {
+            close();
+            return;
+        }
+        anchorX = x !== undefined ? x : -1;
+        open = name;
         back = "";
     }
 
     function close() {
         open = "";
         back = "";
+        anchorX = -1;
     }
 
     function push(name) {

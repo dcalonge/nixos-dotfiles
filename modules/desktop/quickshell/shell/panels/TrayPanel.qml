@@ -222,7 +222,7 @@ Item {
     Rectangle {
         id: gridCard
 
-        anchors.right: parent.right
+        anchors.horizontalCenter: parent.horizontalCenter
         y: 0
         width: iconGrid.implicitWidth + 2 * (Theme.border + root.gridPad)
         height: iconGrid.implicitHeight + 2 * (Theme.border + root.gridPad)
@@ -344,7 +344,7 @@ Item {
         id: menuCard
 
         visible: root.activeItem !== null
-        anchors.right: parent.right
+        anchors.horizontalCenter: parent.horizontalCenter
         y: gridCard.height + Theme.gapsOut
         width: 244
         height: menuBody.implicitHeight + 2 * (Theme.border + 6)

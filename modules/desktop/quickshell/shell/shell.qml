@@ -99,16 +99,21 @@ ShellRoot {
 
             readonly property var current: root.popups[Ui.open] ?? null
             property var activePopup: null
+            property real activeAnchorX: -1
             readonly property string place: activePopup?.[1] ?? ""
             readonly property bool isOverlay: place === "overlay"
             readonly property bool isCentered: place === "middle"
             readonly property bool isRight: place === "right" || place === "right-bare"
             readonly property bool hasFrame: !isOverlay && place !== "right-bare"
 
-            Component.onCompleted: if (current)
-                activePopup = current
-            onCurrentChanged: if (current)
-                activePopup = current
+            Component.onCompleted: if (current) {
+                activePopup = current;
+                activeAnchorX = Ui.anchorX;
+            }
+            onCurrentChanged: if (current) {
+                activePopup = current;
+                activeAnchorX = Ui.anchorX;
+            }
 
             anchors {
                 top: true
@@ -128,7 +133,10 @@ ShellRoot {
             }
 
             Item {
-                x: popup.isOverlay ? 0 : popup.isRight ? parent.width - width - Theme.gapsOut : Math.round((parent.width - width) / 2)
+                x: popup.isOverlay ? 0
+                    : popup.activeAnchorX >= 0 ? Math.max(Theme.gapsOut, Math.min(parent.width - width - Theme.gapsOut, Math.round(popup.activeAnchorX - width / 2)))
+                    : popup.isRight ? parent.width - width - Theme.gapsOut
+                    : Math.round((parent.width - width) / 2)
                 y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut
                 width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + (popup.hasFrame ? 2 * Theme.border : 0))
                 height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + (popup.hasFrame ? 2 * Theme.border : 0))
