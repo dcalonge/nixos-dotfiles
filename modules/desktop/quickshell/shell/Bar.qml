@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Networking
@@ -16,7 +15,6 @@ import qs.widgets
 PanelWindow {
     id: bar
 
-    property bool trayOpen: false
     property Item tipTarget: null
     property string tipText: ""
 
@@ -67,20 +65,6 @@ PanelWindow {
 
     PwObjectTracker {
         objects: [bar.sink, bar.source].concat(bar.recorders, bar.untyped)
-    }
-
-    HoverHandler {
-        id: hover
-        onHoveredChanged: if (!hovered && Ui.open !== "tray")
-            bar.trayOpen = false
-    }
-
-    Connections {
-        target: Ui
-        function onOpenChanged() {
-            if (Ui.open !== "tray" && !hover.hovered)
-                bar.trayOpen = false;
-        }
     }
 
     IdleInhibitor {
@@ -381,137 +365,13 @@ PanelWindow {
         }
         spacing: 4
 
-        Row {
-            visible: bar.trayOpen
-            height: parent.height
-            spacing: 2
-            rightPadding: 2
-
-            Repeater {
-                model: SystemTray.items
-
-                Item {
-                    id: trayItem
-
-                    required property var modelData
-                    readonly property bool isOpen: Ui.open === "tray" && Ui.trayItem === modelData
-
-                    visible: modelData.status !== Status.Passive
-                    width: 26
-                    height: parent.height
-
-                    Rectangle {
-                        anchors {
-                            fill: parent
-                            topMargin: 2
-                            bottomMargin: 2
-                        }
-                        color: trayArea.pressed ? Theme.alpha(Theme.fg, 0.22)
-                            : trayArea.containsMouse ? Theme.hoverFill
-                            : trayItem.isOpen ? Theme.normalFill : "transparent"
-
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Theme.animFast
-                            }
-                        }
-                    }
-
-                    Item {
-                        readonly property bool symbolic: String(trayItem.modelData.icon || "").split("?")[0].endsWith("-symbolic")
-
-                        anchors.centerIn: parent
-                        width: 15
-                        height: 15
-                        scale: trayArea.pressed ? 0.94 : 1.0
-
-                        Behavior on scale {
-                            NumberAnimation {
-                                duration: Theme.animNormal
-                                easing.type: Easing.Bezier
-                                easing.bezierCurve: Theme.easeOut
-                            }
-                        }
-
-                        Image {
-                            id: trayImg
-                            anchors.fill: parent
-                            fillMode: Image.PreserveAspectFit
-                            sourceSize.width: Math.round(width * Screen.devicePixelRatio)
-                            sourceSize.height: Math.round(height * Screen.devicePixelRatio)
-                            source: trayItem.modelData.icon
-                            visible: !parent.symbolic
-                            layer.enabled: parent.symbolic
-                        }
-
-                        Rectangle {
-                            anchors.fill: trayImg
-                            color: trayItem.isOpen ? Theme.accent : Theme.fg
-                            visible: parent.symbolic
-                            layer.enabled: parent.symbolic
-                            layer.effect: MultiEffect {
-                                maskEnabled: true
-                                maskSource: trayImg
-                                maskThresholdMin: 0.5
-                                maskSpreadAtMin: 1.0
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors {
-                            bottom: parent.bottom
-                            horizontalCenter: parent.horizontalCenter
-                        }
-                        width: 14
-                        height: 2
-                        color: Theme.accent
-                        opacity: trayItem.isOpen ? 1 : 0
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: Theme.animNormal
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: trayArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        onContainsMouseChanged: {
-                            const tip = trayItem.modelData.tooltipTitle || trayItem.modelData.title || "";
-                            if (containsMouse && tip !== "") {
-                                bar.tipTarget = trayItem;
-                                bar.tipText = tip;
-                            } else if (bar.tipTarget === trayItem) {
-                                bar.tipTarget = null;
-                                bar.tipText = "";
-                            }
-                        }
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.MiddleButton) {
-                                trayItem.modelData.secondaryActivate();
-                            } else if (mouse.button === Qt.LeftButton && !trayItem.modelData.onlyMenu) {
-                                trayItem.modelData.activate();
-                            } else if (trayItem.modelData.hasMenu) {
-                                Ui.openTray(trayItem.modelData);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         BarButton {
             visible: SystemTray.items.values.some(i => i.status !== Status.Passive)
+            panelName: "tray"
             horizontalPadding: 5
-            icon: bar.trayOpen ? "󰅂" : "󰅁"
-            tip: bar.trayOpen ? "Hide system tray" : "Show system tray"
-            onClicked: bar.trayOpen = !bar.trayOpen
+            icon: Ui.open === "tray" ? "󰅃" : "󰅀"
+            tip: "System tray"
+            onClicked: Ui.toggle("tray")
         }
 
         BarButton {

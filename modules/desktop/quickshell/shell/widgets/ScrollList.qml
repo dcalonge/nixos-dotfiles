@@ -14,10 +14,10 @@ Flickable {
 
     function ensureVisible(item) {
         const y = item.mapToItem(column, 0, 0).y;
-        if (y < contentY)
-            contentY = y;
-        else if (y + item.height > contentY + height)
-            contentY = y + item.height - height;
+        if (y - 2 < contentY)
+            contentY = Math.max(0, y - 2);
+        else if (y + item.height + 2 > contentY + height)
+            contentY = Math.min(Math.max(0, contentHeight - height), y + item.height + 2 - height);
     }
 
     Column {

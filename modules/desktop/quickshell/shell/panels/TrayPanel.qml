@@ -1,22 +1,30 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.SystemTray
 import qs.services
 import qs.widgets
 
-Panel {
+Item {
     id: root
 
+    property var activeItem: null
     property var subStack: []
     property int selected: -1
-    property bool loading: true
+    property bool loading: false
     property bool settling: false
+    property Item tipTarget: null
+    property var tipItem: null
+    property string tipText: ""
 
-    readonly property var item: Ui.trayItem
-    readonly property bool itemAlive: !!item && SystemTray.items.values.includes(item)
-    readonly property string appTitle: item?.tooltipTitle || item?.title || item?.id || "Tray"
+    readonly property var items: SystemTray.items.values.filter(i => i.status !== Status.Passive)
+    readonly property bool activeAlive: !activeItem || items.includes(activeItem)
+    readonly property int cols: Math.min(4, Math.max(1, items.length))
+    readonly property int cellSize: 38
+    readonly property int cellGap: 4
+    readonly property int gridPad: 8
     readonly property var currentOpener: subStack.length > 0 ? subStack[subStack.length - 1].opener : rootOpener
     readonly property var rawEntries: currentOpener.children?.values ?? []
     readonly property var entries: {
@@ -53,9 +61,23 @@ Panel {
             old[i].opener.destroy();
     }
 
-    function reset() {
+    function clearMenu() {
         scroller.contentY = 0;
         clearSubmenus();
+        activeItem = null;
+        selected = -1;
+        loading = false;
+        loadTimer.stop();
+    }
+
+    function selectItem(item) {
+        if (activeItem === item) {
+            clearMenu();
+            return;
+        }
+        scroller.contentY = 0;
+        clearSubmenus();
+        activeItem = item;
         selected = -1;
         loading = entries.length === 0;
         if (loading)
@@ -104,8 +126,10 @@ Panel {
     }
 
     function popSubmenu() {
-        if (subStack.length === 0)
+        if (subStack.length === 0) {
+            clearMenu();
             return;
+        }
         scroller.contentY = 0;
         const next = subStack.slice();
         const top = next.pop();
@@ -117,6 +141,8 @@ Panel {
     }
 
     function handleKey(event) {
+        if (!activeItem)
+            return false;
         const [dx, dy] = Theme.direction(event);
         if (dy)
             step(dy);
@@ -131,18 +157,16 @@ Panel {
         return true;
     }
 
-    icon: "󰀻"
-    iconSource: item?.icon ?? ""
-    title: subStack.length > 0 ? subStack[subStack.length - 1].title : appTitle
-    meta: subStack.length > 0 ? [appTitle].concat(subStack.slice(0, -1).map(s => s.title)).join(" · ") : "System tray"
-    width: 360
-    keys: [["↑↓ / j k", "navigate"], ["Enter / Space", "activate"], ["→ / l", "open submenu"], ["← / h / Backspace", "back"]]
+    focus: true
+    width: Math.max(gridCard.width, menuCard.visible ? menuCard.width : 0)
+    height: gridCard.height + (menuCard.visible ? Theme.gapsOut + menuCard.height : 0)
     Keys.onPressed: event => event.accepted = handleKey(event)
 
-    onItemAliveChanged: if (!itemAlive)
+    onItemsChanged: if (items.length === 0)
         Ui.close()
 
-    onItemChanged: reset()
+    onActiveAliveChanged: if (!activeAlive)
+        clearMenu()
 
     onEntriesChanged: {
         if (entries.length > 0) {
@@ -153,29 +177,10 @@ Panel {
             selected = -1;
     }
 
-    Component.onCompleted: {
-        if (!itemAlive)
-            Ui.close();
-        else
-            reset();
-    }
+    Component.onCompleted: if (items.length === 0)
+        Ui.close()
 
     Component.onDestruction: clearSubmenus()
-
-    actions: [
-        Spinner {
-            anchors.verticalCenter: parent.verticalCenter
-            running: root.loading
-        },
-        IconButton {
-            visible: root.subStack.length > 0
-            anchors.verticalCenter: parent.verticalCenter
-            icon: "󰅁"
-            tip: "Back"
-            onClicked: if (!root.settling)
-                root.popSubmenu()
-        }
-    ]
 
     Component {
         id: subOpenerComponent
@@ -200,69 +205,273 @@ Panel {
 
     QsMenuOpener {
         id: rootOpener
-        menu: root.item?.menu ?? null
+        menu: root.activeItem?.menu ?? null
     }
 
-    Label {
-        visible: root.entries.length === 0
-        text: root.loading ? "Loading menu…" : "No menu items"
-        color: Theme.dim
-        font.pixelSize: Theme.smallSize
+    LazyLoader {
+        active: root.tipTarget !== null && root.tipText !== "" && root.tipItem !== root.activeItem
+
+        Tooltip {
+            target: root.tipTarget
+            text: root.tipText
+            shown: true
+            inPopup: true
+        }
     }
 
-    ScrollList {
-        id: scroller
-        visible: root.entries.length > 0
-        maxHeight: 420
+    Rectangle {
+        id: gridCard
 
-        Column {
-            id: listColumn
-            width: parent.width
-            spacing: 2
+        anchors.right: parent.right
+        y: 0
+        width: iconGrid.implicitWidth + 2 * (Theme.border + root.gridPad)
+        height: iconGrid.implicitHeight + 2 * (Theme.border + root.gridPad)
+        color: Theme.bg
+        border.color: Theme.accent
+        border.width: Theme.border
+
+        MouseArea {
+            anchors.fill: parent
+        }
+
+        Grid {
+            id: iconGrid
+
+            x: Theme.border + root.gridPad
+            y: Theme.border + root.gridPad
+            columns: root.cols
+            spacing: root.cellGap
 
             Repeater {
-                model: root.entries
+                model: root.items
 
-                Item {
-                    id: row
+                Rectangle {
+                    id: cell
 
                     required property var modelData
-                    required property int index
+                    readonly property bool isSelected: root.activeItem === modelData
+                    readonly property bool symbolic: String(modelData.icon || "").split("?")[0].endsWith("-symbolic")
 
-                    width: listColumn.width
-                    height: modelData.isSeparator ? 11 : entryItem.implicitHeight
+                    width: root.cellSize
+                    height: root.cellSize
+                    color: cellArea.pressed ? Theme.alpha(Theme.fg, 0.22)
+                        : isSelected ? Theme.selectedFill
+                        : cellArea.containsMouse ? Theme.hoverFill : "transparent"
+                    border.width: isSelected || cellArea.containsMouse ? 1 : 0
+                    border.color: isSelected ? Theme.accent : Theme.hoverBorder
 
-                    Separator {
-                        visible: row.modelData.isSeparator
-                        anchors.centerIn: parent
-                        width: parent.width - 12
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animFast
+                        }
                     }
 
-                    Entry {
-                        id: entryItem
+                    Item {
+                        anchors.centerIn: parent
+                        width: 20
+                        height: 20
+                        scale: cellArea.pressed ? 0.92 : 1.0
 
-                        visible: !row.modelData.isSeparator
-                        width: parent.width
-                        clickable: row.modelData.enabled
-                        opacity: row.modelData.enabled ? 1.0 : 0.45
-                        icon: row.modelData.buttonType === QsMenuButtonType.None ? row.modelData.icon : ""
-                        glyph: root.mark(row.modelData)
-                        text: row.modelData.text
-                        active: row.modelData.buttonType !== QsMenuButtonType.None && row.modelData.checkState === Qt.Checked
-                        selected: row.modelData.enabled && root.selected === row.index
-                        onHoveredChanged: if (hovered && row.modelData.enabled)
-                            root.selected = row.index
-                        onClicked: if (!root.settling)
-                            root.activate(row.modelData)
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Theme.animNormal
+                                easing.type: Easing.Bezier
+                                easing.bezierCurve: Theme.easeOut
+                            }
+                        }
 
-                        Glyph {
-                            visible: row.modelData.hasChildren
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 16
-                            height: 16
-                            text: "󰅂"
-                            pixelSize: Theme.fontTitle
-                            color: entryItem.selected || entryItem.active ? Theme.accent : Theme.dim
+                        Image {
+                            id: cellImg
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize.width: Math.round(width * Screen.devicePixelRatio)
+                            sourceSize.height: Math.round(height * Screen.devicePixelRatio)
+                            source: cell.modelData.icon
+                            visible: !cell.symbolic
+                            layer.enabled: cell.symbolic
+                        }
+
+                        Rectangle {
+                            anchors.fill: cellImg
+                            color: cell.isSelected ? Theme.accent : Theme.fg
+                            visible: cell.symbolic
+                            layer.enabled: cell.symbolic
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: cellImg
+                                maskThresholdMin: 0.5
+                                maskSpreadAtMin: 1.0
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: cellArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onContainsMouseChanged: {
+                            const tip = cell.modelData.tooltipTitle || cell.modelData.title || cell.modelData.id || "";
+                            if (containsMouse && tip !== "") {
+                                root.tipTarget = cell;
+                                root.tipItem = cell.modelData;
+                                root.tipText = tip;
+                            } else if (root.tipTarget === cell) {
+                                root.tipTarget = null;
+                                root.tipItem = null;
+                                root.tipText = "";
+                            }
+                        }
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.MiddleButton) {
+                                cell.modelData.secondaryActivate();
+                                Ui.close();
+                            } else if (cell.modelData.hasMenu) {
+                                root.selectItem(cell.modelData);
+                            } else {
+                                cell.modelData.activate();
+                                Ui.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: menuCard
+
+        visible: root.activeItem !== null
+        anchors.right: parent.right
+        y: gridCard.height + Theme.gapsOut
+        width: 244
+        height: menuBody.implicitHeight + 2 * (Theme.border + 6)
+        color: Theme.bg
+        border.color: Theme.accent
+        border.width: Theme.border
+
+        MouseArea {
+            anchors.fill: parent
+        }
+
+        Column {
+            id: menuBody
+
+            x: Theme.border + 6
+            y: Theme.border + 6
+            width: parent.width - 2 * (Theme.border + 6)
+            spacing: 4
+
+            Column {
+                visible: root.subStack.length > 0
+                width: parent.width
+                spacing: 4
+
+                Entry {
+                    width: parent.width
+                    height: 30
+                    glyph: "󰅁"
+                    iconSize: Theme.fontTitle
+                    text: root.subStack.length > 0 ? root.subStack[root.subStack.length - 1].title : ""
+                    selected: hovered
+                    onClicked: if (!root.settling)
+                        root.popSubmenu()
+                }
+
+                Separator {
+                    x: 6
+                    width: parent.width - 12
+                }
+            }
+
+            Row {
+                visible: root.entries.length === 0
+                height: 30
+                leftPadding: 8
+                spacing: 8
+
+                Spinner {
+                    visible: root.loading
+                    anchors.verticalCenter: parent.verticalCenter
+                    running: root.loading
+                }
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.loading ? "Loading…" : "No menu items"
+                    color: Theme.dim
+                    font.pixelSize: Theme.smallSize
+                }
+            }
+
+            ScrollList {
+                id: scroller
+
+                visible: root.entries.length > 0
+                maxHeight: 380
+
+                Column {
+                    id: listColumn
+
+                    width: parent.width
+                    topPadding: 2
+                    bottomPadding: 2
+                    leftPadding: 2
+                    rightPadding: 2
+                    spacing: 2
+
+                    Repeater {
+                        model: root.entries
+
+                        Item {
+                            id: row
+
+                            required property var modelData
+                            required property int index
+
+                            width: listColumn.width - 4
+                            height: modelData.isSeparator ? 9 : 30
+
+                            Separator {
+                                visible: row.modelData.isSeparator
+                                anchors.centerIn: parent
+                                width: parent.width - 12
+                            }
+
+                            Entry {
+                                id: entryItem
+
+                                visible: !row.modelData.isSeparator
+                                anchors.fill: parent
+                                iconSize: 15
+                                clickable: row.modelData.enabled
+                                opacity: row.modelData.enabled ? 1.0 : 0.45
+                                icon: row.modelData.buttonType === QsMenuButtonType.None ? row.modelData.icon : ""
+                                glyph: root.mark(row.modelData)
+                                text: row.modelData.text
+                                active: row.modelData.buttonType !== QsMenuButtonType.None && row.modelData.checkState === Qt.Checked
+                                selected: row.modelData.enabled && root.selected === row.index
+                                onHoveredChanged: {
+                                    if (hovered && row.modelData.enabled)
+                                        root.selected = row.index;
+                                    else if (!hovered && root.selected === row.index)
+                                        root.selected = -1;
+                                }
+                                onClicked: if (!root.settling)
+                                    root.activate(row.modelData)
+
+                                Glyph {
+                                    visible: row.modelData.hasChildren
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 14
+                                    height: 14
+                                    text: "󰅂"
+                                    pixelSize: Theme.fontTitle
+                                    color: entryItem.selected || entryItem.active ? Theme.accent : Theme.dim
+                                }
+                            }
                         }
                     }
                 }

@@ -1,15 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.services
 
 Column {
     id: root
 
-    property string icon: ""
-    property string iconSource: ""
+    property string icon
     property string title
     property string meta: ""
     property color iconColor: Theme.fg
@@ -34,11 +32,10 @@ Column {
     Item {
         visible: root.heroVisible
         width: parent.width
-        height: visible ? Math.max(Theme.heroIconSlot, heroLabels.implicitHeight, actions.implicitHeight) + 2 * Theme.pad : 0
+        height: visible ? Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, actions.implicitHeight) + 2 * Theme.pad : 0
 
         Glyph {
             id: heroIcon
-            visible: root.iconSource === ""
             x: Theme.pad
             width: Theme.heroIconSlot
             height: Theme.heroIconSlot
@@ -47,41 +44,6 @@ Column {
             color: root.iconColor
             glyphOpacity: root.iconOpacity
             pixelSize: Theme.fontDisplay
-        }
-
-        Item {
-            readonly property bool symbolic: String(root.iconSource || "").split("?")[0].endsWith("-symbolic")
-
-            visible: root.iconSource !== ""
-            x: Theme.pad
-            width: Theme.heroIconSlot
-            height: Theme.heroIconSlot
-            anchors.verticalCenter: parent.verticalCenter
-            opacity: root.iconOpacity
-
-            Image {
-                id: heroImg
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectFit
-                sourceSize.width: Math.round(width * Screen.devicePixelRatio)
-                sourceSize.height: Math.round(height * Screen.devicePixelRatio)
-                source: root.iconSource
-                visible: !parent.symbolic
-                layer.enabled: parent.symbolic
-            }
-
-            Rectangle {
-                anchors.fill: heroImg
-                color: root.iconColor
-                visible: parent.symbolic
-                layer.enabled: parent.symbolic
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: heroImg
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                }
-            }
         }
 
         Column {

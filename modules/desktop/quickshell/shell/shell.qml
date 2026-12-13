@@ -16,7 +16,7 @@ ShellRoot {
             power: ["panels/PowerPanel.qml", "right"],
             system: ["panels/SystemPanel.qml", "right"],
             displays: ["panels/DisplaysPanel.qml", "right"],
-            tray: ["panels/TrayPanel.qml", "right"],
+            tray: ["panels/TrayPanel.qml", "right-bare"],
             clock: ["panels/ClockPanel.qml", "top"],
             weather: ["panels/WeatherPanel.qml", "top"],
             updates: ["panels/UpdatesPanel.qml", "top"],
@@ -102,6 +102,8 @@ ShellRoot {
             readonly property string place: activePopup?.[1] ?? ""
             readonly property bool isOverlay: place === "overlay"
             readonly property bool isCentered: place === "middle"
+            readonly property bool isRight: place === "right" || place === "right-bare"
+            readonly property bool hasFrame: !isOverlay && place !== "right-bare"
 
             Component.onCompleted: if (current)
                 activePopup = current
@@ -126,13 +128,13 @@ ShellRoot {
             }
 
             Item {
-                x: popup.isOverlay ? 0 : popup.place === "right" ? parent.width - width - Theme.gapsOut : Math.round((parent.width - width) / 2)
+                x: popup.isOverlay ? 0 : popup.isRight ? parent.width - width - Theme.gapsOut : Math.round((parent.width - width) / 2)
                 y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut
-                width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + 2 * Theme.border)
-                height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + 2 * Theme.border)
+                width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + (popup.hasFrame ? 2 * Theme.border : 0))
+                height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + (popup.hasFrame ? 2 * Theme.border : 0))
 
                 Rectangle {
-                    visible: !popup.isOverlay
+                    visible: popup.hasFrame
                     anchors.fill: parent
                     color: Theme.bg
                     border.color: Theme.accent
@@ -140,14 +142,14 @@ ShellRoot {
                 }
 
                 MouseArea {
-                    visible: !popup.isOverlay
+                    visible: popup.hasFrame
                     anchors.fill: parent
                 }
 
                 Loader {
                     id: content
-                    x: popup.isOverlay ? 0 : Theme.border
-                    y: popup.isOverlay ? 0 : Theme.border
+                    x: popup.hasFrame ? Theme.border : 0
+                    y: popup.hasFrame ? Theme.border : 0
                     width: popup.isOverlay ? parent.width : undefined
                     height: popup.isOverlay ? parent.height : undefined
                     focus: true
