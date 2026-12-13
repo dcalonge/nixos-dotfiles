@@ -18,7 +18,7 @@ Column {
     property alias actions: actions.data
     property var keys: []
     property bool helping: false
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property real padPx: Theme.px(Theme.pad, dpr)
 
     function toggleHelp() {
@@ -40,7 +40,7 @@ Column {
         Glyph {
             id: heroIcon
             x: root.padPx
-            y: Theme.px((parent.height - height) / 2, root.dpr)
+            y: Theme.center(parent.height, height, root.dpr)
             width: Theme.heroIconSlot
             height: Theme.heroIconSlot
             text: root.icon
@@ -57,7 +57,7 @@ Column {
                 right: actions.left
                 rightMargin: actions.width > 0 ? Theme.px(12, root.dpr) : root.padPx
             }
-            y: Theme.px((parent.height - height) / 2, root.dpr)
+            y: Theme.center(parent.height, height, root.dpr)
             spacing: Theme.px(2, root.dpr)
 
             Label {
@@ -83,7 +83,7 @@ Column {
         Row {
             id: actions
             x: Theme.px(parent.width - width - root.padPx, root.dpr)
-            y: Theme.px((parent.height - height) / 2, root.dpr)
+            y: Theme.center(parent.height, height, root.dpr)
             spacing: Theme.px(8, root.dpr)
         }
     }

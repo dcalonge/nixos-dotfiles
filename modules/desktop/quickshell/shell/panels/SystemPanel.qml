@@ -15,7 +15,7 @@ Panel {
     readonly property bool charging: battery.state === UPowerDeviceState.Charging
     readonly property bool discharging: battery.state === UPowerDeviceState.Discharging
     readonly property bool fullyCharged: battery.state === UPowerDeviceState.FullyCharged
-    readonly property real charge: Math.max(0, Math.min(1, battery.percentage))
+    readonly property real charge: Theme.clamp(battery.percentage, 0, 1)
 
     property var batSys: ({})
     property real cpu: 0
@@ -77,7 +77,7 @@ Panel {
 
     function stepIdle(key, dir) {
         const i = Math.max(0, idleSteps.indexOf(Preferences.data[key]));
-        Preferences.data[key] = idleSteps[Math.max(0, Math.min(idleSteps.length - 1, i + dir))];
+        Preferences.data[key] = idleSteps[Theme.clamp(i + dir, 0, idleSteps.length - 1)];
     }
 
     function heroStatus() {
@@ -671,7 +671,7 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
             color: Theme.separator
 
             Rectangle {
-                width: parent.width * Math.max(0, Math.min(1, meter.value))
+                width: parent.width * Theme.clamp(meter.value, 0, 1)
                 height: parent.height
                 radius: parent.radius
                 color: meter.value > 0.85 ? Theme.error : Theme.accent

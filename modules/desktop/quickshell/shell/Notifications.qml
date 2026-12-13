@@ -94,7 +94,7 @@ Scope {
         id: card
 
         required property var notification
-        readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+        readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
         readonly property real borderPx: Theme.px(Theme.border, dpr)
         readonly property bool critical: notification.urgency === NotificationUrgency.Critical
         readonly property int totalMs: root.durationFor(notification)
@@ -308,12 +308,10 @@ Scope {
                         width: parent.width / card.deedCount
                         height: parent.height
 
-                        Rectangle {
+                        Separator {
+                            vertical: true
                             visible: actionSeg.index > 0 || card.otpCode !== ""
                             anchors.left: parent.left
-                            width: Theme.hairline(card.dpr)
-                            height: parent.height
-                            color: Theme.separator
                         }
 
                         Rectangle {
@@ -354,7 +352,7 @@ Scope {
                 color: Theme.separator
 
                 Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, card.progress))
+                    width: parent.width * Theme.clamp(card.progress, 0, 1)
                     height: parent.height
                     color: card.critical ? Theme.error : Theme.accent
                 }

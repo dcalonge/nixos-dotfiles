@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Networking
 
 Singleton {
     id: root
@@ -16,7 +15,7 @@ Singleton {
     property real fetchedAt: 0
     property int pending: 0
     readonly property bool busy: pending > 0
-    readonly property bool online: Networking.devices.values.some(d => d.connected)
+    readonly property bool online: Ui.hasActiveNetwork
 
     readonly property var now: forecast?.current ?? null
 

@@ -16,7 +16,7 @@ Singleton {
     }
 
     function set(value) {
-        percent = Math.round(Math.max(1, Math.min(100, value)));
+        percent = Math.round(Theme.clamp(value, 1, 100));
         Quickshell.execDetached(["brightnessctl", "--class=backlight", "set", percent + "%"]);
     }
 

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import Quickshell.Services.Pipewire
 import qs.services
 import qs.widgets
@@ -261,7 +260,7 @@ Panel {
 
                             Rectangle {
                                 height: parent.height
-                                width: parent.width * Math.max(0, Math.min(1, inputPeakMonitor.peak))
+                                width: parent.width * Theme.clamp(inputPeakMonitor.peak, 0, 1)
                                 radius: parent.radius
                                 color: Theme.accent
 

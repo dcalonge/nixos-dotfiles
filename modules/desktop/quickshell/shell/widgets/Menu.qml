@@ -16,7 +16,7 @@ Column {
     property int maxVisibleRows: 10
     property bool deletable: false
     property alias headerActions: headerExtra.data
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property real rowPx: Theme.px(rowHeight, dpr)
     readonly property real gapPx: Theme.px(3, dpr)
 

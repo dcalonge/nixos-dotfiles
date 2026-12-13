@@ -44,8 +44,21 @@ Singleton {
 
     readonly property real maxVolume: 1.5
 
+    function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    function scrollTo(item) {
+        for (let p = item?.parent; p; p = p.parent) {
+            if (p.ensureVisible) {
+                p.ensureVisible(item);
+                return;
+            }
+        }
+    }
+
     function alpha(c, a) {
-        return Qt.rgba(c.r, c.g, c.b, Math.max(0, Math.min(1, a)));
+        return Qt.rgba(c.r, c.g, c.b, clamp(a, 0, 1));
     }
 
     // Smallest whole logical step that maps to an integer physical pixel under
@@ -84,9 +97,18 @@ Singleton {
         return Math.ceil(value * s - 0.001) / s;
     }
 
+    function center(outer, inner, dpr) {
+        return px((outer - inner) / 2, dpr);
+    }
+
     function hairline(dpr) {
         const s = dpr > 0 ? dpr : 1;
         return 1 / s;
+    }
+
+    function textureSize(width, height, dpr) {
+        const s = dpr > 0 ? dpr : 1;
+        return Qt.size(Math.max(1, Math.ceil(width * s)), Math.max(1, Math.ceil(height * s)));
     }
 
     // Matches Qt's QQuickPixmap::isScalableImageFormat: Qt multiplies sourceSize
@@ -102,14 +124,14 @@ Singleton {
         return path.endsWith(".svg") || path.endsWith(".svgz") || path.endsWith(".pdf");
     }
 
-    function imageLoadSize(url, size, dpr) {
+    function sourceSize(url, width, height, dpr) {
         const s = dpr > 0 ? dpr : 1;
-        const raw = scalesWithWindow(url) ? size : size * s;
-        return Math.max(1, Math.ceil(raw));
+        const k = scalesWithWindow(url) ? 1 : s;
+        return Qt.size(Math.max(1, Math.ceil(width * k)), Math.max(1, Math.ceil(height * k)));
     }
 
     function level(icons, fraction) {
-        return icons[Math.max(0, Math.min(icons.length - 1, Math.floor(fraction * icons.length)))];
+        return icons[clamp(Math.floor(fraction * icons.length), 0, icons.length - 1)];
     }
 
     function iconPath(icon) {
@@ -175,7 +197,7 @@ Singleton {
     function nudgeVolume(audio, step) {
         if (!audio)
             return;
-        audio.volume = Math.max(0, Math.min(maxVolume, audio.volume + step * 0.05));
+        audio.volume = clamp(audio.volume + step * 0.05, 0, maxVolume);
     }
 
     function direction(event) {
@@ -197,7 +219,7 @@ Singleton {
 
     function pick(list, current, step) {
         const i = list.indexOf(current);
-        return list[Math.max(0, Math.min(list.length - 1, i < 0 ? 0 : i + step))] ?? null;
+        return list[clamp(i < 0 ? 0 : i + step, 0, list.length - 1)] ?? null;
     }
 
     function copyText(value) {

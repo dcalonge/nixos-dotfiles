@@ -108,9 +108,9 @@ ShellRoot {
 
             Item {
                 x: popup.isOverlay ? 0
-                    : !popup.isCentered && popup.activeAnchorX >= 0 ? Theme.px(Math.max(popup.gapPx, Math.min(parent.width - width - popup.gapPx, popup.activeAnchorX - width / 2)), popup.dpr)
+                    : !popup.isCentered && popup.activeAnchorX >= 0 ? Theme.px(Theme.clamp(popup.activeAnchorX - width / 2, popup.gapPx, parent.width - width - popup.gapPx), popup.dpr)
                     : popup.isRight ? Theme.px(parent.width - width - popup.gapPx, popup.dpr)
-                    : Theme.px((parent.width - width) / 2, popup.dpr)
+                    : Theme.center(parent.width, width, popup.dpr)
                 y: popup.isOverlay ? 0 : popup.isCentered ? Theme.px(Math.max(popup.gapPx, (parent.height - height) / 2), popup.dpr) : popup.gapPx
                 width: popup.isOverlay ? parent.width : Theme.pxCeil(Math.min(parent.width - 2 * popup.gapPx, content.width + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
                 height: popup.isOverlay ? parent.height : Theme.pxCeil(Math.min(parent.height - 2 * popup.gapPx, content.height + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
@@ -180,8 +180,8 @@ ShellRoot {
             }
 
             Rectangle {
-                x: Theme.px((parent.width - width) / 2, polkitWindow.dpr)
-                y: Theme.px((parent.height - height) / 2, polkitWindow.dpr)
+                x: Theme.center(parent.width, width, polkitWindow.dpr)
+                y: Theme.center(parent.height, height, polkitWindow.dpr)
                 width: Theme.pxCeil(polkitLoader.width + 2 * polkitWindow.borderPx, polkitWindow.dpr)
                 height: Theme.pxCeil(polkitLoader.height + 2 * polkitWindow.borderPx, polkitWindow.dpr)
                 color: Theme.bg

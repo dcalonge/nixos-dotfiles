@@ -13,7 +13,7 @@ Item {
     property int size: 40
     property int letterSize: Theme.fontHeading
 
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property bool hasImage: image !== ""
     readonly property bool hasIcon: !hasImage && icon !== ""
     readonly property bool hasMonogram: !hasImage && !hasIcon && allowMonogram
@@ -23,12 +23,10 @@ Item {
     height: size
 
     Image {
-        readonly property int loadSize: Theme.imageLoadSize(source, root.size, root.dpr)
-
         visible: root.hasImage
         anchors.fill: parent
         source: root.image
-        sourceSize: Qt.size(loadSize, loadSize)
+        sourceSize: Theme.sourceSize(source, root.size, root.size, root.dpr)
         fillMode: Image.PreserveAspectCrop
         smooth: true
         mipmap: true
@@ -36,12 +34,10 @@ Item {
     }
 
     Image {
-        readonly property int loadSize: Theme.imageLoadSize(source, root.size, root.dpr)
-
         visible: root.hasIcon
         anchors.fill: parent
         source: root.icon
-        sourceSize: Qt.size(loadSize, loadSize)
+        sourceSize: Theme.sourceSize(source, root.size, root.size, root.dpr)
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true

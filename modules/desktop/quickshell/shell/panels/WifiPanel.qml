@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import qs.services
@@ -474,12 +473,10 @@ printf 'iface\\t%s\\ngw\\t%s\\nip\\t%s\\nmac\\t%s\\nrx\\t%s\\ntx\\t%s\\nspeed\\t
                     color: "#ffffff"
 
                     Image {
-                        readonly property int loadSize: Theme.imageLoadSize(source, 116, root.dpr)
-
                         anchors.fill: parent
                         anchors.margins: 4
                         source: root.qrSvg
-                        sourceSize: Qt.size(loadSize, loadSize)
+                        sourceSize: Theme.sourceSize(source, 116, 116, root.dpr)
                         fillMode: Image.PreserveAspectFit
                         smooth: false
                     }

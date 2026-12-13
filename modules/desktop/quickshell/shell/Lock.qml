@@ -207,7 +207,7 @@ Scope {
             }
 
             Column {
-                x: Theme.px((parent.width - width) / 2, surface.dpr)
+                x: Theme.center(parent.width, width, surface.dpr)
                 anchors {
                     bottom: inputBox.top
                     bottomMargin: Theme.px(44, surface.dpr)
@@ -275,7 +275,7 @@ Scope {
                     ? Math.min(1, (passwordInput.width - 6) / dotMetrics.advanceWidth)
                     : 1
 
-                x: Theme.px((parent.width - width) / 2, surface.dpr)
+                x: Theme.center(parent.width, width, surface.dpr)
                 y: Theme.px((parent.height - height) / 2 + 20, surface.dpr)
                 width: Theme.px(380, surface.dpr)
                 height: Theme.px(62, surface.dpr)
@@ -392,7 +392,7 @@ Scope {
             }
 
             Row {
-                x: Theme.px((parent.width - width) / 2, surface.dpr)
+                x: Theme.center(parent.width, width, surface.dpr)
                 anchors {
                     bottom: parent.bottom
                     bottomMargin: Theme.px(44, surface.dpr)

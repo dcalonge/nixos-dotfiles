@@ -51,7 +51,7 @@ Column {
     function move(delta) {
         if (!matches.length)
             return;
-        selected = Math.max(0, Math.min(matches.length - 1, selected + delta));
+        selected = Theme.clamp(selected + delta, 0, matches.length - 1);
         grid.positionViewAtIndex(currentIndex, GridView.Contain);
     }
 

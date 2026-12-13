@@ -11,7 +11,7 @@ Rectangle {
     property bool active: false
     property bool urgent: false
     property int fontSize: Theme.smallSize
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property bool hot: area.containsMouse && enabled
     readonly property color tone: urgent ? Theme.error : primary ? Theme.accent : Theme.fg
 
@@ -49,8 +49,8 @@ Rectangle {
 
     Row {
         id: contentRow
-        x: Theme.px((parent.width - width) / 2, root.dpr)
-        y: Theme.px((parent.height - height) / 2, root.dpr)
+        x: Theme.center(parent.width, width, root.dpr)
+        y: Theme.center(parent.height, height, root.dpr)
         spacing: Theme.px(6, root.dpr)
 
         Label {

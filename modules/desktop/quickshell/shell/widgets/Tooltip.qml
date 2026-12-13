@@ -28,9 +28,9 @@ PopupWindow {
                 return;
             const step = Theme.deviceStep(root.dpr);
             const pt = root.hostWindow.contentItem.mapFromItem(root.target, root.target.width / 2, root.target.height);
-            const rawX = Math.max(4, Math.min(root.hostWindow.width - box.width - 4, pt.x - box.width / 2));
+            const rawX = Theme.clamp(pt.x - box.width / 2, 4, root.hostWindow.width - box.width - 4);
             const maxX = Math.max(0, Math.floor((root.hostWindow.width - root.implicitWidth) / step) * step);
-            root.anchor.rect.x = Math.max(0, Math.min(maxX, Theme.surfacePos(rawX, root.dpr)));
+            root.anchor.rect.x = Theme.clamp(Theme.surfacePos(rawX, root.dpr), 0, maxX);
             root.anchor.rect.y = step <= 8 ? Math.ceil((pt.y + 4) / step) * step : Math.round(pt.y + 4);
         }
     }
@@ -48,12 +48,11 @@ PopupWindow {
         color: Theme.bg
         border.color: Theme.normalBorder
         border.width: 1
-        onWidthChanged: root.anchor.updateAnchor()
 
         Label {
             id: label
-            x: Theme.px((parent.width - width) / 2, root.dpr)
-            y: Theme.px((parent.height - height) / 2, root.dpr)
+            x: Theme.center(parent.width, width, root.dpr)
+            y: Theme.center(parent.height, height, root.dpr)
             text: root.text
             textFormat: Text.PlainText
             font.pixelSize: Theme.smallSize

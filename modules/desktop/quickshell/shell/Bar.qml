@@ -13,13 +13,10 @@ import qs.widgets
 PanelWindow {
     id: bar
 
-    property Item tipTarget: null
-    property string tipText: ""
-
     readonly property real dpr: devicePixelRatio || 1
     readonly property int barStep: Theme.deviceStep(dpr)
     readonly property var workspaces: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
-    readonly property bool screenHasBacklight: Brightness.available && /^(eDP|LVDS|DSI)-/.test(bar.screen?.name ?? "")
+    readonly property bool screenHasBacklight: Brightness.available && Displays.isBuiltIn(bar.screen?.name)
 
     Component.onCompleted: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
     onDevicePixelRatioChanged: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
@@ -43,7 +40,7 @@ PanelWindow {
         const idx = workspaces.findIndex(w => w.active);
         if (idx < 0)
             return;
-        const next = Math.max(0, Math.min(workspaces.length - 1, idx - step));
+        const next = Theme.clamp(idx - step, 0, workspaces.length - 1);
         if (next !== idx)
             workspaces[next].activate();
     }
@@ -60,16 +57,6 @@ PanelWindow {
     IdleInhibitor {
         window: bar
         enabled: Ui.awake && !Ui.locked
-    }
-
-    LazyLoader {
-        active: bar.tipTarget !== null && bar.tipText !== "" && Ui.open === ""
-
-        Tooltip {
-            target: bar.tipTarget
-            text: bar.tipText
-            shown: true
-        }
     }
 
     component BarButton: Item {
@@ -101,9 +88,6 @@ PanelWindow {
                 Ui.toggle(panelName, button.mapToItem(null, button.width / 2, 0).x);
         }
 
-        onTipChanged: if (area.containsMouse && bar.tipTarget === button)
-            bar.tipText = tip
-
         signal clicked(var mouse)
         signal scrolled(int step)
 
@@ -127,8 +111,8 @@ PanelWindow {
 
         Row {
             id: contentRow
-            x: Theme.px((parent.width - width) / 2, bar.dpr)
-            y: Theme.px((parent.height - height) / 2, bar.dpr)
+            x: Theme.center(parent.width, width, bar.dpr)
+            y: Theme.center(parent.height, height, bar.dpr)
             spacing: Theme.px(6, bar.dpr)
             scale: button.clickable && area.pressed ? 0.94 : 1.0
 
@@ -189,7 +173,7 @@ PanelWindow {
 
         Rectangle {
             anchors.bottom: parent.bottom
-            x: Theme.px((parent.width - width) / 2, bar.dpr)
+            x: Theme.center(parent.width, width, bar.dpr)
             width: Theme.px(Math.max(18, contentRow.implicitWidth), bar.dpr)
             height: Theme.px(2, bar.dpr)
             color: button.urgent ? Theme.error : Theme.accent
@@ -209,15 +193,6 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: button.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onContainsMouseChanged: {
-                if (containsMouse && button.tip !== "") {
-                    bar.tipTarget = button;
-                    bar.tipText = button.tip;
-                } else if (bar.tipTarget === button) {
-                    bar.tipTarget = null;
-                    bar.tipText = "";
-                }
-            }
             onClicked: mouse => {
                 if (button.clickable)
                     button.clicked(mouse);
@@ -226,6 +201,16 @@ PanelWindow {
                 const step = Theme.wheelStep(wheel);
                 if (step)
                     button.scrolled(step);
+            }
+        }
+
+        Loader {
+            active: button.tip !== "" && area.containsMouse && Ui.open === ""
+
+            sourceComponent: Tooltip {
+                target: button
+                text: button.tip
+                shown: true
             }
         }
     }
@@ -259,7 +244,7 @@ PanelWindow {
     }
 
     Row {
-        x: Theme.px((parent.width - width) / 2, bar.dpr)
+        x: Theme.center(parent.width, width, bar.dpr)
         anchors {
             top: parent.top
             bottom: parent.bottom

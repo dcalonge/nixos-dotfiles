@@ -14,7 +14,7 @@ Panel {
     property bool showNightSettings: false
     readonly property var choices: choosing === "mode" ? selected?.modes ?? [] : choosing === "profile" ? Displays.profiles : []
     readonly property var night: Preferences.data
-    readonly property bool isBuiltIn: /^(eDP|LVDS|DSI)-/.test(selected?.name ?? "")
+    readonly property bool isBuiltIn: Displays.isBuiltIn(selected?.name)
     readonly property bool hasBacklight: Brightness.available && isBuiltIn
     readonly property var scalePresets: [1, 1.25, 1.5, 1.75, 2]
 
@@ -57,7 +57,7 @@ Panel {
     function choiceKey(event) {
         const [, dy] = Theme.direction(event);
         if (dy)
-            choiceIndex = Math.max(0, Math.min(choices.length - 1, choiceIndex + dy));
+            choiceIndex = Theme.clamp(choiceIndex + dy, 0, choices.length - 1);
         else if (Theme.activates(event))
             pick(choiceIndex);
         else if (choosing === "profile" && event.key === Qt.Key_D)
@@ -84,7 +84,7 @@ Panel {
         if (!choices[choiceIndex])
             return;
         Displays.deleteProfile(choices[choiceIndex].name);
-        choiceIndex = Math.max(0, Math.min(choiceIndex, Displays.profiles.length - 1));
+        choiceIndex = Theme.clamp(choiceIndex, 0, Displays.profiles.length - 1);
     }
 
     function layoutKey(event) {
@@ -142,7 +142,7 @@ Panel {
                 IconButton {
                     required property var modelData
 
-                    icon: /^(eDP|LVDS|DSI)-/.test(modelData.name) ? "󰌢" : "󰍹"
+                    icon: Displays.isBuiltIn(modelData.name) ? "󰌢" : "󰍹"
                     active: modelData.name === root.selected?.name
                     opacity: modelData.enabled ? 1.0 : 0.45
                     tip: modelData.title + " · " + modelData.name + (modelData.enabled ? "" : " (off)")
@@ -668,8 +668,6 @@ Panel {
                 selected: index === root.choiceIndex
                 onHoveredChanged: if (hovered)
                     root.choiceIndex = index
-                onSelectedChanged: if (selected)
-                    list.ensureVisible(this)
                 onClicked: root.pick(index)
             }
         }

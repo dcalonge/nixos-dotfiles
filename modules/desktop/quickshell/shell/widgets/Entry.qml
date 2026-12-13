@@ -17,7 +17,7 @@ Rectangle {
     property bool active: false
     property bool clickable: true
     readonly property alias hovered: hover.hovered
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     default property alias trailing: extra.data
 
     signal clicked
@@ -33,14 +33,8 @@ Rectangle {
         }
     }
 
-    onSelectedChanged: {
-        for (let p = parent; selected && p; p = p.parent) {
-            if (p.ensureVisible) {
-                p.ensureVisible(this);
-                break;
-            }
-        }
-    }
+    onSelectedChanged: if (selected)
+        Theme.scrollTo(this)
 
     HoverHandler {
         id: hover
@@ -56,8 +50,6 @@ Rectangle {
     IconImage {
         id: iconImage
 
-        readonly property int loadSize: Theme.imageLoadSize(source, root.iconSize, root.dpr)
-
         visible: root.icon !== ""
         anchors {
             left: parent.left
@@ -69,7 +61,7 @@ Rectangle {
         asynchronous: true
         mipmap: true
         backer.smooth: true
-        backer.sourceSize: Qt.size(loadSize, loadSize)
+        backer.sourceSize: Theme.sourceSize(source, root.iconSize, root.iconSize, root.dpr)
     }
 
     Glyph {

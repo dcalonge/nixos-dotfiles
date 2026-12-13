@@ -14,7 +14,7 @@ FocusScope {
     property alias text: field.text
     property alias font: field.font
 
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property bool masked: password && !revealed
 
     signal accepted

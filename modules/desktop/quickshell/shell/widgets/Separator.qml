@@ -3,11 +3,13 @@ import Quickshell
 import qs.services
 
 Rectangle {
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    property bool vertical: false
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
+    readonly property real thickness: Theme.hairline(dpr)
 
-    width: parent ? parent.width : 100
-    implicitWidth: 100
-    implicitHeight: Theme.hairline(dpr)
-    height: Theme.hairline(dpr)
+    width: vertical ? thickness : (parent ? parent.width : 100)
+    height: vertical ? (parent ? parent.height : 100) : thickness
+    implicitWidth: vertical ? thickness : 100
+    implicitHeight: vertical ? 100 : thickness
     color: Theme.separator
 }

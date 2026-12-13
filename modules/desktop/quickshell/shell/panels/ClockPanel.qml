@@ -389,10 +389,9 @@ Panel {
             }
         }
 
-        Rectangle {
-            width: Theme.hairline(root.dpr)
+        Separator {
+            vertical: true
             height: calCol.implicitHeight
-            color: Theme.separator
         }
 
         Column {

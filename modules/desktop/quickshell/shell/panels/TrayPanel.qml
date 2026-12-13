@@ -15,11 +15,8 @@ Item {
     property int selected: -1
     property bool loading: false
     property bool settling: false
-    property Item tipTarget: null
-    property var tipItem: null
-    property string tipText: ""
 
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property real borderPx: Theme.px(Theme.border, dpr)
     readonly property real gapPx: Theme.px(Theme.gapsOut, dpr)
     readonly property var items: SystemTray.items.values.filter(i => i.status !== Status.Passive)
@@ -211,21 +208,10 @@ Item {
         menu: root.activeItem?.menu ?? null
     }
 
-    LazyLoader {
-        active: root.tipTarget !== null && root.tipText !== "" && root.tipItem !== root.activeItem
-
-        Tooltip {
-            target: root.tipTarget
-            text: root.tipText
-            shown: true
-            inPopup: true
-        }
-    }
-
     Rectangle {
         id: gridCard
 
-        x: Theme.px((parent.width - width) / 2, root.dpr)
+        x: Theme.center(parent.width, width, root.dpr)
         y: 0
         width: Theme.pxCeil(iconGrid.implicitWidth + 2 * (root.borderPx + root.gridPad), root.dpr)
         height: Theme.pxCeil(iconGrid.implicitHeight + 2 * (root.borderPx + root.gridPad), root.dpr)
@@ -254,6 +240,7 @@ Item {
                     required property var modelData
                     readonly property bool isSelected: root.activeItem === modelData
                     readonly property bool symbolic: String(modelData.icon || "").split("?")[0].endsWith("-symbolic")
+                    readonly property string tip: modelData.tooltipTitle || modelData.title || modelData.id || ""
 
                     width: root.cellSize
                     height: root.cellSize
@@ -270,8 +257,8 @@ Item {
                     }
 
                     Item {
-                        x: Theme.px((parent.width - width) / 2, root.dpr)
-                        y: Theme.px((parent.height - height) / 2, root.dpr)
+                        x: Theme.center(parent.width, width, root.dpr)
+                        y: Theme.center(parent.height, height, root.dpr)
                         width: 20
                         height: 20
                         scale: cellArea.pressed ? 0.92 : 1.0
@@ -287,18 +274,16 @@ Item {
                         Image {
                             id: cellImg
 
-                            readonly property int loadSize: Theme.imageLoadSize(source, 20, root.dpr)
-
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectFit
-                            sourceSize: Qt.size(loadSize, loadSize)
+                            sourceSize: Theme.sourceSize(source, 20, 20, root.dpr)
                             source: cell.modelData.icon
                             smooth: true
                             mipmap: true
                             visible: !cell.symbolic
                             layer.enabled: cell.symbolic
                             layer.smooth: true
-                            layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
+                            layer.textureSize: Theme.textureSize(width, height, root.dpr)
                         }
 
                         Rectangle {
@@ -307,7 +292,7 @@ Item {
                             visible: cell.symbolic
                             layer.enabled: cell.symbolic
                             layer.smooth: true
-                            layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
+                            layer.textureSize: Theme.textureSize(width, height, root.dpr)
                             layer.effect: MultiEffect {
                                 maskEnabled: true
                                 maskSource: cellImg
@@ -323,18 +308,6 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        onContainsMouseChanged: {
-                            const tip = cell.modelData.tooltipTitle || cell.modelData.title || cell.modelData.id || "";
-                            if (containsMouse && tip !== "") {
-                                root.tipTarget = cell;
-                                root.tipItem = cell.modelData;
-                                root.tipText = tip;
-                            } else if (root.tipTarget === cell) {
-                                root.tipTarget = null;
-                                root.tipItem = null;
-                                root.tipText = "";
-                            }
-                        }
                         onClicked: mouse => {
                             if (mouse.button === Qt.MiddleButton) {
                                 cell.modelData.secondaryActivate();
@@ -345,6 +318,17 @@ Item {
                                 cell.modelData.activate();
                                 Ui.close();
                             }
+                        }
+                    }
+
+                    Loader {
+                        active: cell.tip !== "" && cellArea.containsMouse && !cell.isSelected
+
+                        sourceComponent: Tooltip {
+                            target: cell
+                            text: cell.tip
+                            shown: true
+                            inPopup: true
                         }
                     }
                 }
@@ -358,7 +342,7 @@ Item {
         readonly property real menuPad: Theme.px(6, root.dpr)
 
         visible: root.activeItem !== null
-        x: Theme.px((parent.width - width) / 2, root.dpr)
+        x: Theme.center(parent.width, width, root.dpr)
         y: gridCard.height + root.gapPx
         width: 244
         height: Theme.pxCeil(menuBody.implicitHeight + 2 * (root.borderPx + menuPad), root.dpr)

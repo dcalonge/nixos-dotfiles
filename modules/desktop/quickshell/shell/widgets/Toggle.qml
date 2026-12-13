@@ -9,7 +9,7 @@ Item {
     property bool compact: false
     property string tip: ""
 
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property int trackHeight: compact ? 15 : 20
     readonly property int trackWidth: Math.round(trackHeight * 1.9)
     readonly property real trackWidthPx: Theme.px(trackWidth, dpr)
@@ -34,8 +34,8 @@ Item {
         id: track
         width: root.trackWidthPx
         height: root.trackHeightPx
-        x: Theme.px((parent.width - width) / 2, root.dpr)
-        y: Theme.px((parent.height - height) / 2, root.dpr)
+        x: Theme.center(parent.width, width, root.dpr)
+        y: Theme.center(parent.height, height, root.dpr)
         color: root.checked ? Theme.selectedFill : Theme.normalFill
         border.width: 1
         border.color: root.checked ? Theme.accent : Theme.normalBorder

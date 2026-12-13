@@ -12,7 +12,7 @@ Rectangle {
     property bool active: false
     property bool clickable: true
     property bool selected: false
-    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
     readonly property alias hovered: hover.hovered
     readonly property bool hot: selected || (clickable && hover.hovered)
     default property alias trailing: side.data
@@ -30,14 +30,8 @@ Rectangle {
         }
     }
 
-    onSelectedChanged: {
-        for (let p = parent; selected && p; p = p.parent) {
-            if (p.ensureVisible) {
-                p.ensureVisible(this);
-                break;
-            }
-        }
-    }
+    onSelectedChanged: if (selected)
+        Theme.scrollTo(this)
 
     HoverHandler {
         id: hover

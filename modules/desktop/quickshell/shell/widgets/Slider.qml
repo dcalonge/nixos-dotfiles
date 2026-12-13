@@ -12,7 +12,7 @@ Item {
     property real liveValue: value
 
     readonly property real range: Math.max(0.0001, to - from)
-    readonly property real fraction: Math.max(0, Math.min(1, (liveValue - from) / range))
+    readonly property real fraction: Theme.clamp((liveValue - from) / range, 0, 1)
     readonly property int trackHeight: 4
     readonly property int knobSize: 14
     readonly property bool hot: area.containsMouse || dragging
@@ -27,13 +27,13 @@ Item {
 
     function clampAndSnap(raw) {
         const snapped = stepSize ? Math.round(raw / stepSize) * stepSize : raw;
-        return Math.max(from, Math.min(to, Number(snapped.toFixed(6))));
+        return Theme.clamp(Number(snapped.toFixed(6)), from, to);
     }
 
     function valueAt(x) {
         if (trackRect.width <= 0)
             return from;
-        const f = Math.max(0, Math.min(1, (x - trackRect.x) / trackRect.width));
+        const f = Theme.clamp((x - trackRect.x) / trackRect.width, 0, 1);
         return clampAndSnap(from + f * range);
     }
 

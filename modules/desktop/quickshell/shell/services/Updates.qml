@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Networking
 
 Singleton {
     id: root
@@ -12,7 +11,7 @@ Singleton {
     property bool stale: false
     property real checkedAt: 0
     readonly property bool busy: proc.running
-    readonly property bool online: Networking.devices.values.some(d => d.connected)
+    readonly property bool online: Ui.hasActiveNetwork
 
     function refresh() {
         if (proc.running)
