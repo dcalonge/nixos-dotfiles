@@ -31,19 +31,10 @@ Rectangle {
         : hot ? Theme.alpha(tone, 0.45)
         : active ? Theme.alpha(Theme.fg, 0.45)
         : Theme.normalBorder
-    scale: area.pressed ? 0.97 : 1
 
     Behavior on color {
         ColorAnimation {
             duration: Theme.animNormal
-        }
-    }
-
-    Behavior on scale {
-        NumberAnimation {
-            duration: Theme.animNormal
-            easing.type: Easing.Bezier
-            easing.bezierCurve: Theme.easeOut
         }
     }
 
@@ -52,6 +43,15 @@ Rectangle {
         x: Theme.center(parent.width, width, root.dpr)
         y: Theme.center(parent.height, height, root.dpr)
         spacing: Theme.px(6, root.dpr)
+        scale: area.pressed ? 0.96 : 1
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.animNormal
+                easing.type: Easing.Bezier
+                easing.bezierCurve: Theme.easeOut
+            }
+        }
 
         Label {
             visible: root.icon !== ""

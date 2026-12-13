@@ -34,9 +34,25 @@ PanelWindow {
         return label + ": " + nodes.map(n => n.properties["application.name"] || n.name).join(", ");
     }
 
-    function scrollWorkspaces(step) {
-        if (!workspaces.length)
+    property real wsWheelDelta: 0
+    property real wsWheelEventAt: 0
+    property real wsWheelStepAt: 0
+
+    function scrollWorkspaces(delta) {
+        if (!workspaces.length || !delta)
             return;
+        const now = Date.now();
+        if (now - wsWheelEventAt > 300 || (wsWheelDelta !== 0 && (wsWheelDelta > 0) !== (delta > 0)))
+            wsWheelDelta = 0;
+        wsWheelEventAt = now;
+        if (now - wsWheelStepAt < 150)
+            return;
+        wsWheelDelta += delta;
+        if (Math.abs(wsWheelDelta) < 120)
+            return;
+        const step = wsWheelDelta > 0 ? 1 : -1;
+        wsWheelDelta = 0;
+        wsWheelStepAt = now;
         const idx = workspaces.findIndex(w => w.active);
         if (idx < 0)
             return;
@@ -89,7 +105,7 @@ PanelWindow {
         }
 
         signal clicked(var mouse)
-        signal scrolled(int step)
+        signal scrolled(int step, real delta)
 
         implicitWidth: Theme.pxCeil(Math.max(minWidth, contentRow.implicitWidth + 2 * horizontalPadding), bar.dpr)
         height: bar.height
@@ -200,7 +216,7 @@ PanelWindow {
             onWheel: wheel => {
                 const step = Theme.wheelStep(wheel);
                 if (step)
-                    button.scrolled(step);
+                    button.scrolled(step, (wheel.inverted ? -1 : 1) * wheel.angleDelta.y);
             }
         }
 
@@ -238,7 +254,7 @@ PanelWindow {
                 underlined: modelData.active
                 itemOpacity: modelData.active || modelData.urgent ? 1.0 : 0.68
                 onClicked: modelData.activate()
-                onScrolled: step => bar.scrollWorkspaces(step)
+                onScrolled: (step, delta) => bar.scrollWorkspaces(delta)
             }
         }
     }

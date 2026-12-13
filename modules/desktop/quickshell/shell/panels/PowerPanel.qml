@@ -61,7 +61,6 @@ Panel {
                 color: selected ? (destructive ? Theme.errorFill : Theme.selectedFill) : Theme.normalFill
                 border.color: selected ? (destructive ? Theme.error : Theme.accent) : Theme.normalBorder
                 border.width: 1
-                scale: area.pressed ? 0.96 : 1
 
                 Behavior on color {
                     ColorAnimation {
@@ -69,17 +68,18 @@ Panel {
                     }
                 }
 
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: Theme.animNormal
-                        easing.type: Easing.Bezier
-                        easing.bezierCurve: Theme.easeOut
-                    }
-                }
-
                 Column {
                     anchors.centerIn: parent
                     spacing: 6
+                    scale: area.pressed ? 0.95 : 1
+
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: Theme.animNormal
+                            easing.type: Easing.Bezier
+                            easing.bezierCurve: Theme.easeOut
+                        }
+                    }
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
