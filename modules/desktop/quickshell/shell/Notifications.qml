@@ -61,7 +61,7 @@ Scope {
             }
             exclusiveZone: 0
             implicitWidth: 380
-            implicitHeight: column.implicitHeight
+            implicitHeight: Math.ceil(column.implicitHeight / 4) * 4
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "qs-notifications"

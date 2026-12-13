@@ -49,8 +49,8 @@ Scope {
             anchors.bottom: true
             margins.bottom: 68
             exclusiveZone: 0
-            implicitWidth: Math.max(120, Math.ceil(card.width))
-            implicitHeight: Math.max(56, Math.ceil(card.height))
+            implicitWidth: Math.ceil(Math.max(120, card.implicitWidth) / 4) * 4
+            implicitHeight: Math.ceil(Math.max(56, card.implicitHeight) / 4) * 4
             color: "transparent"
             mask: Region {}
             WlrLayershell.layer: WlrLayer.Overlay
@@ -64,9 +64,9 @@ Scope {
                 readonly property int gap: 14
                 readonly property int barWidth: 148
 
-                anchors.centerIn: parent
-                width: 2 * Theme.border + 2 * pad + osdRow.implicitWidth
-                height: 2 * Theme.border + 2 * pad + 28
+                anchors.fill: parent
+                implicitWidth: 2 * Theme.border + 2 * pad + osdRow.implicitWidth
+                implicitHeight: 2 * Theme.border + 2 * pad + 28
                 color: Theme.alpha(Theme.bg, 0.97)
                 border.color: Theme.accent
                 border.width: Theme.border

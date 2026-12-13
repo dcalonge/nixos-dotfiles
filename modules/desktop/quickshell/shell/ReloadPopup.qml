@@ -48,7 +48,7 @@ Scope {
             }
             exclusiveZone: 0
             implicitWidth: root.failed ? 380 : 240
-            implicitHeight: card.implicitHeight
+            implicitHeight: Math.ceil(card.implicitHeight / 4) * 4
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -67,6 +67,7 @@ Scope {
                 }
 
                 width: parent.width
+                height: implicitHeight
                 implicitHeight: innerCol.implicitHeight + 2 * Theme.border
                 color: Theme.bg
                 border.color: root.failed ? Theme.error : Theme.accent
@@ -97,7 +98,7 @@ Scope {
 
                     Item {
                         width: parent.width
-                        implicitHeight: headerRow.implicitHeight + 22
+                        implicitHeight: headerRow.implicitHeight + 24
 
                         MouseArea {
                             anchors.fill: parent
@@ -109,7 +110,7 @@ Scope {
                         Row {
                             id: headerRow
                             x: 12
-                            y: 11
+                            y: 12
                             width: parent.width - 24
                             spacing: 10
 
