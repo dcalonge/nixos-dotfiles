@@ -19,7 +19,6 @@
         pkgs.wlopm
         pkgs.qrencode
         pkgs.wlsunset
-        pkgs.wl-mirror
         pkgs.swaybg
       ];
 
@@ -32,6 +31,7 @@
             "QS_FLAKE_DIR=${flakeDir}"
             "QS_ICON_THEME=${config.gtk.iconTheme.name}"
             "QSG_RENDER_LOOP=basic"
+            "MALLOC_ARENA_MAX=2"
           ];
           UnsetEnvironment = [ "QT_QPA_PLATFORMTHEME" ];
         };

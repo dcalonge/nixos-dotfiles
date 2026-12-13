@@ -324,21 +324,6 @@ PanelWindow {
         }
 
         BarButton {
-            visible: Displays.mirroring
-            minWidth: 26
-            horizontalPadding: 5
-            icon: Displays.mirrorFrozen ? "󰏤" : "󰍺"
-            active: true
-            tip: `Mirroring ${Displays.mirrorSource} → ${Displays.mirrorTarget}${Displays.mirrorFrozen ? " (frozen)" : ""}\nClick to stop · Right-click to ${Displays.mirrorFrozen ? "unfreeze" : "freeze"}`
-            onClicked: mouse => {
-                if (mouse.button === Qt.RightButton)
-                    Displays.toggleMirrorFreeze();
-                else
-                    Displays.stopMirror();
-            }
-        }
-
-        BarButton {
             visible: Ui.mics.length > 0
             clickable: false
             minWidth: 26
@@ -404,7 +389,7 @@ PanelWindow {
             panelName: "displays"
             horizontalPadding: 5
             icon: Quickshell.screens.length > 1 ? "󰍺" : (bar.screenHasBacklight ? Theme.brightnessIcon(Brightness.percent) : "󰍹")
-            tip: (bar.screenHasBacklight ? "Brightness: " + Brightness.percent + "% · Displays" : "Displays") + (Displays.mirroring ? `\nMirroring ${Displays.mirrorSource} → ${Displays.mirrorTarget}` : "")
+            tip: bar.screenHasBacklight ? "Brightness: " + Brightness.percent + "% · Displays" : "Displays"
             onClicked: openPanel()
             onScrolled: step => {
                 if (!bar.screenHasBacklight)

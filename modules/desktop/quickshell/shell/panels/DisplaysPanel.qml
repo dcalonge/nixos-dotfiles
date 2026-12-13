@@ -117,8 +117,6 @@ Panel {
             Displays.apply();
         else if (event.key === Qt.Key_U)
             Displays.revert();
-        else if (event.key === Qt.Key_F && Displays.mirroring)
-            Displays.toggleMirrorFreeze();
         else
             return false;
         return true;
@@ -128,7 +126,7 @@ Panel {
     title: selected ? (isBuiltIn ? "Built-in Display" : selected.title) : "Displays"
     meta: specsText(selected)
     width: 430
-    keys: [["Tab / Shift+Tab", "next / previous display"], ["←↓↑→ / h j k l", "move display (Shift: 10×)"], ["m", "modes (↑↓, Enter)"], ["p", "profiles (↑↓, Enter; s save, d delete)"], ["[ ]", "scale"], ["r", "rotate"], ["- +", "brightness"], ["o / Space / Enter", "enable / disable"], ["f", "freeze / unfreeze mirror"], ["n", "night light"], ["a", "apply"], ["u", "revert"], ["Ctrl+R", "reload"]]
+    keys: [["Tab / Shift+Tab", "next / previous display"], ["←↓↑→ / h j k l", "move display (Shift: 10×)"], ["m", "modes (↑↓, Enter)"], ["p", "profiles (↑↓, Enter; s save, d delete)"], ["[ ]", "scale"], ["r", "rotate"], ["- +", "brightness"], ["o / Space / Enter", "enable / disable"], ["n", "night light"], ["a", "apply"], ["u", "revert"], ["Ctrl+R", "reload"]]
     Keys.onPressed: event => event.accepted = choosing ? choiceKey(event) : layoutKey(event)
     Component.onCompleted: Displays.reload()
 
@@ -376,8 +374,8 @@ Panel {
 
                                 Label {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: Displays.mirroring && Displays.mirrorTarget === screen.modelData.name ? "󰍺 " + Displays.mirrorSource : screen.modelData.mode.width + "×" + screen.modelData.mode.height
-                                    color: Displays.mirroring && Displays.mirrorTarget === screen.modelData.name ? Theme.accent : Theme.dim
+                                    text: screen.modelData.mode.width + "×" + screen.modelData.mode.height
+                                    color: Theme.dim
                                     font.pixelSize: Theme.fontCaption
                                 }
                             }
@@ -432,98 +430,6 @@ Panel {
                                 }
                             }
                         }
-                    }
-                }
-            }
-
-            Separator {
-                visible: Displays.enabled.length > 1
-            }
-
-            Column {
-                id: mirrorSection
-
-                readonly property var source: root.selected?.enabled ? root.selected : Displays.enabled[0] ?? null
-                readonly property var others: source ? Displays.enabled.filter(o => o.name !== source.name) : []
-
-                visible: Displays.enabled.length > 1
-                width: parent.width
-                spacing: 8
-
-                Heading {
-                    text: "Mirror"
-                    detail: Displays.mirroring ? `${Displays.mirrorSource} → ${Displays.mirrorTarget}${Displays.mirrorFrozen ? " · Frozen" : ""}` : "Off"
-                }
-
-                Row {
-                    visible: !Displays.mirroring && mirrorSection.others.length === 1 && !!mirrorSection.source
-                    width: parent.width
-                    spacing: 6
-
-                    Action {
-                        width: (parent.width - 6) / 2
-                        icon: "󰍺"
-                        text: mirrorSection.source && mirrorSection.others.length ? `${mirrorSection.source.name} → ${mirrorSection.others[0].name}` : ""
-                        onClicked: Displays.startMirror(mirrorSection.source.name, mirrorSection.others[0].name)
-                    }
-
-                    Action {
-                        width: (parent.width - 6) / 2
-                        icon: "󰍺"
-                        text: mirrorSection.source && mirrorSection.others.length ? `${mirrorSection.others[0].name} → ${mirrorSection.source.name}` : ""
-                        onClicked: Displays.startMirror(mirrorSection.others[0].name, mirrorSection.source.name)
-                    }
-                }
-
-                Flow {
-                    visible: !Displays.mirroring && mirrorSection.others.length > 1 && !!mirrorSection.source
-                    width: parent.width
-                    spacing: 6
-
-                    Repeater {
-                        model: mirrorSection.others
-
-                        Action {
-                            required property var modelData
-
-                            icon: "󰍺"
-                            text: mirrorSection.source ? `${mirrorSection.source.name} → ${modelData.name}` : ""
-                            onClicked: Displays.startMirror(mirrorSection.source.name, modelData.name)
-                        }
-                    }
-                }
-
-                Row {
-                    visible: Displays.mirroring
-                    width: parent.width
-                    spacing: 6
-
-                    Action {
-                        width: (parent.width - 18) / 4
-                        text: Displays.mirrorScaling === "fit" ? "Fit" : "Cover"
-                        onClicked: Displays.setMirrorScaling(Displays.mirrorScaling === "fit" ? "cover" : "fit")
-                    }
-
-                    Action {
-                        width: (parent.width - 18) / 4
-                        icon: Displays.mirrorFrozen ? "󰐊" : "󰏤"
-                        text: Displays.mirrorFrozen ? "Resume" : "Freeze"
-                        active: Displays.mirrorFrozen
-                        onClicked: Displays.toggleMirrorFreeze()
-                    }
-
-                    Action {
-                        width: (parent.width - 18) / 4
-                        icon: "󰓡"
-                        text: "Swap"
-                        onClicked: Displays.swapMirror()
-                    }
-
-                    Action {
-                        width: (parent.width - 18) / 4
-                        urgent: true
-                        text: "Stop"
-                        onClicked: Displays.stopMirror()
                     }
                 }
             }

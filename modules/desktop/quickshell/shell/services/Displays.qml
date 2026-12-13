@@ -11,16 +11,6 @@ Singleton {
     property string applied
     property var profiles: []
     property string error
-    property string mirrorSource: ""
-    property string mirrorTarget: ""
-    property bool mirrorFrozen: false
-    property string mirrorScaling: "fit"
-    property bool stoppingMirror: false
-    property var pendingMirror: null
-    property var postApplyMirror: undefined
-    property var pendingRestore: null
-    property string mirrorErrLine: ""
-    readonly property bool mirroring: mirrorProc.running && mirrorSource !== "" && mirrorTarget !== ""
     readonly property bool dirty: JSON.stringify(outputs) !== applied
     readonly property var enabled: outputs.filter(o => o.enabled)
     readonly property string activeProfile: profiles.find(p => matches(p, JSON.parse(applied || "[]")))?.name ?? ""
@@ -46,26 +36,10 @@ Singleton {
         };
     }
 
-    function currentMirror() {
-        return mirroring ? {
-            source: mirrorSource,
-            target: mirrorTarget,
-            scaling: mirrorScaling
-        } : null;
-    }
-
-    function saveMirrorState() {
-        mirrorState.setText(JSON.stringify(currentMirror()));
-    }
-
     function matches(profile, live) {
         const known = live.filter(o => profile.outputs[o.name]);
         const key = value => JSON.stringify(value, (k, v) => typeof v === "number" ? Math.round(v * 100) / 100 : v);
-        if (known.length === 0 || !known.every(o => key(profile.outputs[o.name]) === key(settings(o))))
-            return false;
-        const pm = profile.mirror ?? null;
-        const cm = currentMirror();
-        return (!pm && !cm) || (!!pm && !!cm && pm.source === cm.source && pm.target === cm.target && (pm.scaling || "fit") === cm.scaling);
+        return known.length > 0 && known.every(o => key(profile.outputs[o.name]) === key(settings(o)));
     }
 
     function saveProfile(name) {
@@ -73,8 +47,7 @@ Singleton {
             name,
             outputs: outputs.reduce((all, o) => Object.assign(all, {
                     [o.name]: settings(o)
-                }), {}),
-            mirror: currentMirror()
+                }), {})
         };
         const exists = profiles.some(p => p.name === name);
         storeProfiles(exists ? profiles.map(p => p.name === name ? profile : p) : profiles.concat([profile]));
@@ -152,82 +125,10 @@ Singleton {
                 x: Math.max(0, ...enabled.map(e => e.x + size(e).w)),
                 y: 0
             });
-        else if (enabled.length > 1) {
-            if (mirroring && (name === mirrorSource || name === mirrorTarget))
-                stopMirror();
+        else if (enabled.length > 1)
             edit(name, {
                 enabled: false
             });
-        }
-    }
-
-    function launchMirror(source, target) {
-        error = "";
-        mirrorSource = source;
-        mirrorTarget = target;
-        mirrorFrozen = false;
-        stoppingMirror = false;
-        mirrorErrLine = "";
-        mirrorProc.command = ["wl-mirror", "-S", "--fullscreen-output", target, "--scaling", mirrorScaling, "--title", `Mirror ${source} → ${target}`, source];
-        mirrorProc.running = true;
-    }
-
-    function startMirror(source, target) {
-        if (!source || !target || source === target)
-            return;
-        if (!get(source)?.enabled || !get(target)?.enabled)
-            return;
-        if (mirrorProc.running) {
-            if (mirrorTarget === target) {
-                mirrorSource = source;
-                mirrorProc.write(`${source}\n--scaling ${mirrorScaling}\n`);
-                saveMirrorState();
-                return;
-            }
-            pendingMirror = {
-                source,
-                target
-            };
-            stoppingMirror = true;
-            mirrorProc.running = false;
-            return;
-        }
-        launchMirror(source, target);
-    }
-
-    function stopMirror() {
-        pendingMirror = null;
-        if (mirrorProc.running) {
-            stoppingMirror = true;
-            mirrorProc.running = false;
-        }
-        mirrorSource = "";
-        mirrorTarget = "";
-        mirrorFrozen = false;
-        saveMirrorState();
-    }
-
-    function swapMirror() {
-        if (!mirroring)
-            return;
-        startMirror(mirrorTarget, mirrorSource);
-    }
-
-    function toggleMirrorFreeze() {
-        if (!mirroring)
-            return;
-        mirrorFrozen = !mirrorFrozen;
-        mirrorProc.write(mirrorFrozen ? "--freeze\n" : "--unfreeze\n");
-    }
-
-    function setMirrorScaling(mode) {
-        if (mode !== "fit" && mode !== "cover")
-            return;
-        mirrorScaling = mode;
-        if (mirroring) {
-            mirrorProc.write("--scaling " + mode + "\n");
-            saveMirrorState();
-        }
     }
 
     function overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
@@ -345,20 +246,10 @@ Singleton {
         change.running = true;
     }
 
-    function applyMirrorSpec(spec) {
-        if (spec && spec.source && spec.target && spec.source !== spec.target && get(spec.source)?.enabled && get(spec.target)?.enabled) {
-            mirrorScaling = spec.scaling === "cover" ? "cover" : "fit";
-            startMirror(spec.source, spec.target);
-        } else {
-            stopMirror();
-        }
-    }
-
     function applyProfile(name) {
         const profile = profiles.find(p => p.name === name);
         if (!profile)
             return;
-        postApplyMirror = profile.mirror ?? null;
         outputs = outputs.map(o => profile.outputs[o.name] ? Object.assign({}, o, profile.outputs[o.name]) : o);
         apply();
     }
@@ -373,8 +264,6 @@ Singleton {
                     data = JSON.parse(text);
                 } catch (e) {
                     root.error = "Could not read the outputs";
-                    root.postApplyMirror = undefined;
-                    root.pendingRestore = null;
                     return;
                 }
                 root.outputs = data.filter(o => o.modes.length).map(o => {
@@ -398,76 +287,7 @@ Singleton {
                     };
                 });
                 root.applied = JSON.stringify(root.outputs);
-                if (root.postApplyMirror !== undefined) {
-                    const spec = root.postApplyMirror;
-                    root.postApplyMirror = undefined;
-                    root.applyMirrorSpec(spec);
-                } else if (root.pendingRestore !== null) {
-                    const saved = root.pendingRestore;
-                    root.pendingRestore = null;
-                    root.applyMirrorSpec(saved);
-                } else if (root.mirroring && (!root.get(root.mirrorSource)?.enabled || !root.get(root.mirrorTarget)?.enabled)) {
-                    root.stopMirror();
-                }
             }
-        }
-    }
-
-    Process {
-        id: mirrorProc
-
-        stdinEnabled: true
-        onStarted: root.saveMirrorState()
-        onRunningChanged: if (!running && root.mirrorSource !== "" && !root.stoppingMirror && !root.pendingMirror) {
-            root.mirrorSource = "";
-            root.mirrorTarget = "";
-            root.mirrorFrozen = false;
-            root.error = "Could not start wl-mirror";
-        }
-        stderr: SplitParser {
-            onRead: data => {
-                const line = data.trim();
-                if (line)
-                    root.mirrorErrLine = line;
-            }
-        }
-        onExited: code => {
-            const wasStopping = root.stoppingMirror;
-            const next = root.pendingMirror;
-            root.stoppingMirror = false;
-            root.pendingMirror = null;
-            if (next) {
-                root.launchMirror(next.source, next.target);
-                return;
-            }
-            root.mirrorSource = "";
-            root.mirrorTarget = "";
-            root.mirrorFrozen = false;
-            if (!wasStopping && code === 0)
-                root.saveMirrorState();
-            else if (!wasStopping && code !== 0)
-                root.error = root.mirrorErrLine || "Could not start screen mirroring";
-        }
-    }
-
-    FileView {
-        id: mirrorState
-        path: Quickshell.statePath("display-mirror.json")
-        printErrors: false
-        onLoaded: {
-            try {
-                const parsed = JSON.parse(text());
-                if (parsed && parsed.source && parsed.target) {
-                    root.pendingRestore = parsed;
-                    if (root.outputs.length > 0) {
-                        const saved = root.pendingRestore;
-                        root.pendingRestore = null;
-                        root.applyMirrorSpec(saved);
-                    } else {
-                        root.reload();
-                    }
-                }
-            } catch (e) {}
         }
     }
 
@@ -494,12 +314,10 @@ Singleton {
     Process {
         id: change
         onExited: code => {
-            if (code === 0) {
+            if (code === 0)
                 root.saveRules();
-            } else {
+            else
                 root.error = "Could not apply the layout";
-                root.postApplyMirror = undefined;
-            }
             root.reload();
         }
     }

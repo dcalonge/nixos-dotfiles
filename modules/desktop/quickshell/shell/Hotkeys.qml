@@ -11,8 +11,6 @@ import qs.widgets
 Scope {
     id: root
 
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
-
     property bool opened: false
     property string osdIcon: ""
     property real osdValue: -1
@@ -201,7 +199,7 @@ Scope {
         }
 
         function media(action: string): void {
-            const player = root.player;
+            const player = Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null;
             if (!player)
                 return;
             if (action === "next" && player.canGoNext) {

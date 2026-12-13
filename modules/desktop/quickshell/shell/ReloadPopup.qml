@@ -10,12 +10,10 @@ Scope {
     property bool opened: false
     property bool failed: false
     property string errorText: ""
-    property bool copied: false
 
     function show(isFailed, msg) {
         failed = isFailed;
         errorText = (msg || "").trim();
-        copied = false;
         opened = false;
         opened = true;
     }
@@ -32,12 +30,6 @@ Scope {
             Quickshell.inhibitReloadPopup();
             root.show(true, errorString);
         }
-    }
-
-    Timer {
-        id: copiedTimer
-        interval: 1400
-        onTriggered: root.copied = false
     }
 
     LazyLoader {
@@ -66,6 +58,13 @@ Scope {
                 id: card
 
                 property real progress: 1.0
+                property bool copied: false
+
+                Timer {
+                    id: copiedTimer
+                    interval: 1400
+                    onTriggered: card.copied = false
+                }
 
                 width: parent.width
                 implicitHeight: innerCol.implicitHeight + 2 * Theme.border
@@ -163,10 +162,10 @@ Scope {
 
                             Label {
                                 anchors.centerIn: parent
-                                text: root.copied ? "󰄬  Copied" : "󰆏  Copy error"
+                                text: card.copied ? "󰄬  Copied" : "󰆏  Copy error"
                                 font.pixelSize: Theme.smallSize
                                 font.bold: true
-                                color: root.copied ? Theme.accent : Theme.fg
+                                color: card.copied ? Theme.accent : Theme.fg
                             }
 
                             MouseArea {
@@ -176,7 +175,7 @@ Scope {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     Theme.copyText(root.errorText);
-                                    root.copied = true;
+                                    card.copied = true;
                                     copiedTimer.restart();
                                 }
                             }
