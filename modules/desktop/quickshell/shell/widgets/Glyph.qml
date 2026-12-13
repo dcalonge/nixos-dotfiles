@@ -10,10 +10,9 @@ Item {
     property real glyphOpacity: 1.0
 
     readonly property real inkWidth: Math.max(0, metrics.tightBoundingRect.width)
-    readonly property real inkHeight: Math.max(0, metrics.tightBoundingRect.height)
 
     implicitWidth: Math.max(pixelSize, Math.ceil(inkWidth))
-    implicitHeight: Math.max(pixelSize, Math.ceil(inkHeight))
+    implicitHeight: Math.max(pixelSize, Math.ceil(Math.max(0, metrics.tightBoundingRect.height)))
 
     TextMetrics {
         id: metrics

@@ -19,6 +19,8 @@
         pkgs.wlopm
         pkgs.qrencode
         pkgs.wlsunset
+        pkgs.wl-mirror
+        pkgs.swaybg
       ];
 
       systemd.user.services.quickshell = {
@@ -29,6 +31,7 @@
           Environment = [
             "QS_FLAKE_DIR=${flakeDir}"
             "QS_ICON_THEME=${config.gtk.iconTheme.name}"
+            "QSG_RENDER_LOOP=basic"
           ];
           UnsetEnvironment = [ "QT_QPA_PLATFORMTHEME" ];
         };

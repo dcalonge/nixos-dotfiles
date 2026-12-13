@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
-import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import qs.services
 import qs.widgets
@@ -12,8 +11,6 @@ import qs.widgets
 Scope {
     id: root
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var source: Pipewire.defaultAudioSource
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
 
     property bool opened: false
@@ -39,10 +36,6 @@ Scope {
         }
     }
 
-    PwObjectTracker {
-        objects: [root.sink, root.source]
-    }
-
     Timer {
         id: hide
         interval: 1200
@@ -51,6 +44,8 @@ Scope {
 
     LazyLoader {
         active: root.opened
+        onActiveChanged: if (!active)
+            Ui.collectGarbage()
 
         PanelWindow {
             anchors.bottom: true
@@ -142,18 +137,18 @@ Scope {
         target: "keys"
 
         function volume(action: string): void {
-            const audio = root.sink?.audio;
+            const audio = Ui.sink?.audio;
             if (!audio)
                 return;
             if (action === "mute")
                 audio.muted = !audio.muted;
             else
                 Theme.nudgeVolume(audio, action === "up" ? 1 : -1);
-            root.show(Theme.volumeIcon(audio, root.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
+            root.show(Theme.volumeIcon(audio, Ui.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
         }
 
         function mic(): void {
-            const audio = root.source?.audio;
+            const audio = Ui.source?.audio;
             if (!audio)
                 return;
             audio.muted = !audio.muted;

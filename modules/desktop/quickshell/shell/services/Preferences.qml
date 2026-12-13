@@ -56,6 +56,12 @@ Singleton {
     FileView {
         path: root.themesDir + "/index.json"
         printErrors: false
-        onLoaded: root.themes = JSON.parse(text())
+        onLoaded: {
+            try {
+                root.themes = JSON.parse(text());
+            } catch (e) {
+                root.themes = [];
+            }
+        }
     }
 }

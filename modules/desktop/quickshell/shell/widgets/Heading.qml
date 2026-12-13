@@ -7,14 +7,12 @@ Item {
     property string text: ""
     property string detail: ""
     property color detailColor: Theme.dim
-    property int topPadding: 0
 
     width: parent ? parent.width : titleLabel.implicitWidth
-    implicitHeight: Math.max(titleLabel.implicitHeight, detailLabel.implicitHeight) + topPadding
+    implicitHeight: Math.max(titleLabel.implicitHeight, detailLabel.implicitHeight)
 
     Label {
         id: titleLabel
-        y: root.topPadding
         anchors.left: parent.left
         text: root.text.toUpperCase()
         color: Theme.dim
@@ -27,7 +25,6 @@ Item {
     Label {
         id: detailLabel
         visible: root.detail !== ""
-        y: root.topPadding
         anchors.right: parent.right
         text: root.detail
         color: root.detailColor

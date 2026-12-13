@@ -19,7 +19,6 @@ Singleton {
     readonly property bool online: Networking.devices.values.some(d => d.connected)
 
     readonly property var now: forecast?.current ?? null
-    readonly property string text: now ? icon(now.weather_code, now.is_day) + " " + Math.round(now.temperature_2m) + "°C" : "󰖐 --°C"
 
     readonly property var codes: ({
             0: ["󰖙", "󰖔", "Clear sky"],

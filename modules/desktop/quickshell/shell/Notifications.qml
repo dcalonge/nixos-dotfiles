@@ -47,6 +47,8 @@ Scope {
 
     LazyLoader {
         active: server.trackedNotifications.values.length > 0
+        onActiveChanged: if (!active)
+            Ui.collectGarbage()
 
         PanelWindow {
             anchors {
@@ -89,7 +91,7 @@ Scope {
         required property var notification
         readonly property bool critical: notification.urgency === NotificationUrgency.Critical
         readonly property int totalMs: root.durationFor(notification)
-        property int remainingMs: totalMs
+        property real progress: 1.0
         readonly property bool hovered: cardHover.hovered
         readonly property string iconUrl: Theme.iconPath(notification.appIcon)
         readonly property string otpCode: NotificationHistory.extractOtp(notification.summary, notification.body)
@@ -108,15 +110,16 @@ Scope {
             id: cardHover
         }
 
-        Timer {
-            running: card.totalMs > 0 && !card.hovered
-            interval: 100
-            repeat: true
-            onTriggered: {
-                card.remainingMs -= 100;
-                if (card.remainingMs <= 0)
-                    card.notification.expire();
-            }
+        NumberAnimation {
+            target: card
+            property: "progress"
+            from: 1.0
+            to: 0.0
+            duration: card.totalMs
+            running: card.totalMs > 0
+            paused: running && card.hovered
+            onFinished: if (card.progress <= 0 && card.notification)
+                card.notification.expire()
         }
 
         Timer {
@@ -344,15 +347,9 @@ Scope {
                 color: Theme.separator
 
                 Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, card.remainingMs / Math.max(1, card.totalMs)))
+                    width: parent.width * Math.max(0, Math.min(1, card.progress))
                     height: parent.height
                     color: card.critical ? Theme.error : Theme.accent
-
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: 100
-                        }
-                    }
                 }
             }
         }

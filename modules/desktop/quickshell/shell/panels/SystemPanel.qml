@@ -34,6 +34,28 @@ Panel {
     property bool showIdle: false
 
     readonly property var idleSteps: [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120]
+    readonly property var powerProfiles: [
+        {
+            profile: PowerProfile.PowerSaver,
+            icon: "󰾆",
+            text: "Saver"
+        },
+        {
+            profile: PowerProfile.Balanced,
+            icon: "󰾅",
+            text: "Balanced"
+        },
+        {
+            profile: PowerProfile.Performance,
+            icon: "󰓅",
+            text: "Performance"
+        }
+    ].filter(p => p.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
+
+    function cycleProfile(step) {
+        const i = powerProfiles.findIndex(p => p.profile === PowerProfiles.profile);
+        Preferences.setProfile(powerProfiles[(i + step + powerProfiles.length) % powerProfiles.length].profile);
+    }
 
     function gb(value, unit) {
         return (value / unit).toFixed(1);
@@ -80,7 +102,7 @@ Panel {
     function handleKey(event) {
         const [dx] = Theme.direction(event);
         if (dx)
-            profiles.cycle(dx);
+            cycleProfile(dx);
         else if (event.key === Qt.Key_A)
             Ui.awake = !Ui.awake;
         else if (event.key === Qt.Key_I)
@@ -161,7 +183,12 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
         command: ["cat", "/proc/stat", "/proc/meminfo"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const ticks = text.match(/^cpu\s+(.*)$/m)[1].trim().split(/\s+/).slice(0, 8).map(Number);
+                const cpuMatch = text.match(/^cpu\s+(.*)$/m);
+                const totalMatch = text.match(/^MemTotal:\s+(\d+)/m);
+                const availMatch = text.match(/^MemAvailable:\s+(\d+)/m);
+                if (!cpuMatch || !totalMatch || !availMatch)
+                    return;
+                const ticks = cpuMatch[1].trim().split(/\s+/).slice(0, 8).map(Number);
                 const now = {
                     idle: ticks[3] + ticks[4],
                     total: ticks.reduce((a, b) => a + b, 0)
@@ -169,10 +196,11 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
                 if (root.lastCpu && now.total > root.lastCpu.total)
                     root.cpu = 1 - (now.idle - root.lastCpu.idle) / (now.total - root.lastCpu.total);
                 root.lastCpu = now;
-                const kib = key => parseInt(text.match(new RegExp(`^${key}:\\s+(\\d+)`, "m"))[1]);
+                const total = parseInt(totalMatch[1]);
+                const avail = parseInt(availMatch[1]);
                 root.memory = {
-                    total: kib("MemTotal") / 1024,
-                    used: (kib("MemTotal") - kib("MemAvailable")) / 1024
+                    total: total / 1024,
+                    used: (total - avail) / 1024
                 };
             }
         }
@@ -186,10 +214,12 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
                 const sample = text.split(/^top - /m).pop();
                 const lines = sample.split("\n");
                 const header = lines.findIndex(l => /^\s*PID\s/.test(l));
+                if (header < 0)
+                    return;
                 root.processes = lines.slice(header + 1).map(l => l.trim().split(/\s+/)).filter(f => f.length >= 12).map(f => ({
                             name: f.slice(11).join(" "),
-                            cpu: parseFloat(f[8]),
-                            mem: parseFloat(f[5])
+                            cpu: parseFloat(f[8]) || 0,
+                            mem: parseFloat(f[5]) || 0
                         }));
             }
         }
@@ -382,9 +412,23 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
             text: "Power Profile"
         }
 
-        ProfileSwitch {
-            id: profiles
+        Row {
             width: parent.width
+            spacing: 6
+
+            Repeater {
+                model: root.powerProfiles
+
+                Action {
+                    required property var modelData
+
+                    width: (parent.width - 6 * (root.powerProfiles.length - 1)) / root.powerProfiles.length
+                    icon: modelData.icon
+                    text: modelData.text
+                    active: PowerProfiles.profile === modelData.profile
+                    onClicked: Preferences.setProfile(modelData.profile)
+                }
+            }
         }
     }
 
@@ -426,7 +470,7 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
         FoldHeader {
             expanded: root.showIdle
             title: "Idle timeouts"
-            summary: Ui.awake ? "· Keeping awake" : `· Lock ${root.idleLabel(Preferences.data.acLock)}`
+            summary: Ui.awake ? "· Keeping awake" : `· Lock ${root.idleLabel(root.discharging ? Preferences.data.batteryLock : Preferences.data.acLock)}`
             onToggled: root.showIdle = !root.showIdle
 
             IconButton {

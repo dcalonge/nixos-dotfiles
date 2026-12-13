@@ -214,7 +214,13 @@ Column {
 
     Download {
         url: "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.5.0/glyphnames.json"
-        onLoaded: root.glyphs = Object.entries(JSON.parse(text())).filter(([name]) => name !== "METADATA").map(([name, glyph]) => root.entry(glyph.char, name, "icon"))
+        onLoaded: {
+            try {
+                root.glyphs = Object.entries(JSON.parse(text())).filter(([name]) => name !== "METADATA").map(([name, glyph]) => root.entry(glyph.char, name, "icon"));
+            } catch (e) {
+                root.glyphs = [];
+            }
+        }
     }
 
     component Download: FileView {

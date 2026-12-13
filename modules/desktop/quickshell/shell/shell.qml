@@ -26,40 +26,15 @@ ShellRoot {
             emoji: ["panels/EmojiMenu.qml", "middle"]
         })
 
+    Component.onCompleted: void Wallpaper.path
+
     Variants {
         model: Quickshell.screens
 
-        Scope {
-            id: output
-
+        Bar {
             required property var modelData
 
-            Bar {
-                screen: output.modelData
-            }
-
-            PanelWindow {
-                screen: output.modelData
-                anchors {
-                    top: true
-                    bottom: true
-                    left: true
-                    right: true
-                }
-                exclusionMode: ExclusionMode.Ignore
-                color: Theme.bg
-                WlrLayershell.layer: WlrLayer.Background
-                WlrLayershell.namespace: "qs-wallpaper"
-
-                Image {
-                    anchors.fill: parent
-                    source: Wallpaper.path ? "file://" + Wallpaper.path : ""
-                    sourceSize: Qt.size(width * output.modelData.devicePixelRatio, height * output.modelData.devicePixelRatio)
-                    fillMode: Image.PreserveAspectCrop
-                    cache: false
-                    asynchronous: true
-                }
-            }
+            screen: modelData
         }
     }
 
@@ -70,12 +45,6 @@ ShellRoot {
     Hotkeys {}
 
     NightLight {}
-
-    Timer {
-        id: collect
-        interval: 1000
-        onTriggered: gc()
-    }
 
     IpcHandler {
         target: "ui"
@@ -92,7 +61,7 @@ ShellRoot {
     LazyLoader {
         active: (root.popups[Ui.open] ?? null) !== null
         onActiveChanged: if (!active)
-            collect.restart()
+            Ui.collectGarbage()
 
         PanelWindow {
             id: popup
@@ -179,7 +148,7 @@ ShellRoot {
     LazyLoader {
         active: Ui.polkitActive
         onActiveChanged: if (!active)
-            collect.restart()
+            Ui.collectGarbage()
 
         PanelWindow {
             anchors {

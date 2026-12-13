@@ -1,27 +1,50 @@
 import QtQuick
+import QtQuick.Shapes
 import qs.services
 
-Label {
+Item {
     id: root
 
-    property bool running
-    property bool stoppable
+    property bool running: false
+    property bool stoppable: false
 
     signal stop
 
     visible: running
-    width: Math.max(height, implicitWidth + Theme.pad * 1.5)
-    height: 26
-    horizontalAlignment: Text.AlignHCenter
-    text: "\uf110"
-    color: stoppable && area.containsMouse ? Theme.accent : Theme.dim
+    implicitWidth: 24
+    implicitHeight: 24
 
-    RotationAnimator on rotation {
-        running: root.running
-        from: 0
-        to: 360
-        duration: 1000
-        loops: Animation.Infinite
+    Shape {
+        id: ring
+
+        anchors.centerIn: parent
+        width: 12
+        height: 12
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: root.stoppable && area.containsMouse ? Theme.accent : Theme.dim
+            strokeWidth: 1.6
+            capStyle: ShapePath.RoundCap
+
+            PathAngleArc {
+                centerX: ring.width / 2
+                centerY: ring.height / 2
+                radiusX: (ring.width - 2) / 2
+                radiusY: (ring.height - 2) / 2
+                startAngle: -90
+                sweepAngle: 270
+            }
+        }
+
+        RotationAnimator on rotation {
+            running: root.running
+            from: 0
+            to: 360
+            duration: 900
+            loops: Animation.Infinite
+        }
     }
 
     MouseArea {

@@ -2,9 +2,12 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Networking
+import Quickshell.Services.Pipewire
 import Quickshell.Services.Polkit
+import Quickshell.Services.UPower
 
 Singleton {
     id: root
@@ -14,6 +17,18 @@ Singleton {
     property real anchorX: -1
     property bool awake: false
     property bool locked: false
+    readonly property alias now: clock.date
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var source: Pipewire.defaultAudioSource
+    readonly property var recorders: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink)
+    readonly property var mics: recorders.filter(n => n.type & PwNodeType.Audio)
+    readonly property var untyped: Pipewire.nodes.values.filter(n => n.type === PwNodeType.Untracked)
+    readonly property var sharing: untyped.filter(n => n.properties["media.class"] === "Stream/Input/Video")
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var network: wifi?.networks.values.find(n => n.connected) ?? null
+    readonly property bool wired: Networking.devices.values.some(d => d.type === DeviceType.Wired && d.connected)
+    readonly property var battery: UPower.displayDevice
     readonly property bool connectivityChecksEnabled: Networking.backend === NetworkBackendType.NetworkManager
         && Networking.canCheckConnectivity && Networking.connectivityCheckEnabled
     readonly property bool hasActiveNetwork: Networking.devices.values.some(d => d.connected)
@@ -61,6 +76,25 @@ Singleton {
 
     function showOsd(icon, value, text) {
         osdRequested(icon, value ?? -1, text ?? "");
+    }
+
+    function collectGarbage() {
+        gcTimer.restart();
+    }
+
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
+
+    PwObjectTracker {
+        objects: [root.sink, root.source].concat(root.recorders, root.untyped)
+    }
+
+    Timer {
+        id: gcTimer
+        interval: 1000
+        onTriggered: gc()
     }
 
     Timer {

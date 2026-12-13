@@ -55,7 +55,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
             font.pixelSize: root.fontSize + 2
-            color: root.urgent ? Theme.error : root.primary ? Theme.accent : Theme.fg
+            color: root.tone
         }
 
         Label {
@@ -64,7 +64,7 @@ Rectangle {
             text: root.text
             font.pixelSize: root.fontSize
             font.bold: root.active || root.primary || root.urgent
-            color: root.urgent ? Theme.error : root.primary ? Theme.accent : Theme.fg
+            color: root.tone
         }
     }
 

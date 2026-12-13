@@ -7,7 +7,6 @@ Item {
     property bool expanded: false
     property string title: ""
     property string summary: ""
-    property string trailingText: ""
     default property alias trailing: extra.data
 
     signal toggled
@@ -66,13 +65,5 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         spacing: 4
-
-        Label {
-            visible: root.trailingText !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.trailingText
-            color: Theme.alpha(Theme.dim, 0.75)
-            font.pixelSize: Theme.fontCaption
-        }
     }
 }

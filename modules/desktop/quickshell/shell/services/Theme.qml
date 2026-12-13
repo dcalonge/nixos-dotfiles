@@ -40,7 +40,6 @@ Singleton {
 
     readonly property int animFast: 80
     readonly property int animNormal: 140
-    readonly property int animSlow: 180
     readonly property var easeOut: [0.23, 1.0, 0.32, 1.0, 1.0, 1.0]
 
     readonly property real maxVolume: 1.5

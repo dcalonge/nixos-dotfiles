@@ -298,7 +298,7 @@ Item {
 
                     Behavior on x {
                         NumberAnimation {
-                            duration: Theme.animSlow
+                            duration: 180
                             easing.type: Easing.Bezier
                             easing.bezierCurve: Theme.easeOut
                         }

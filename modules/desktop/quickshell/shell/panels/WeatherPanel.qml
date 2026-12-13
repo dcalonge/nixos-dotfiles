@@ -217,8 +217,7 @@ Panel {
 
                     IconButton {
                         visible: !Weather.busy
-                        size: 22
-                        fontSize: Theme.smallSize
+                        anchors.verticalCenter: parent.verticalCenter
                         icon: "󰑓"
                         tip: "Refresh weather"
                         onClicked: Weather.refresh(true)

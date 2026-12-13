@@ -47,7 +47,7 @@ Singleton {
 
     Process {
         command: ["udevadm", "monitor", "--udev", "--subsystem-match=backlight"]
-        running: true
+        running: root.available
         stdout: SplitParser {
             onRead: line => {
                 if (line.includes("(backlight)"))

@@ -52,6 +52,7 @@ Scope {
         } else {
             afterLock = [];
             Quickshell.execDetached(["wlopm", "--on", "*"]);
+            Ui.collectGarbage();
         }
     }
 
@@ -61,12 +62,6 @@ Scope {
         function onLockRequested(then) {
             root.lock(then);
         }
-    }
-
-    SystemClock {
-        id: clock
-        enabled: root.locked
-        precision: SystemClock.Minutes
     }
 
     PamContext {
@@ -182,7 +177,7 @@ Scope {
                 id: lockWallpaper
                 anchors.fill: parent
                 source: Wallpaper.path ? "file://" + Wallpaper.path : ""
-                sourceSize: Qt.size(width * (surface.screen?.devicePixelRatio ?? 1), height * (surface.screen?.devicePixelRatio ?? 1))
+                sourceSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
                 fillMode: Image.PreserveAspectCrop
                 cache: false
                 asynchronous: true
@@ -194,7 +189,7 @@ Scope {
                 autoPaddingEnabled: false
                 blurEnabled: lockWallpaper.status === Image.Ready
                 blur: 1.0
-                blurMax: 96
+                blurMax: 64
                 blurMultiplier: 1.2
                 contrast: -0.08
             }
@@ -219,7 +214,7 @@ Scope {
 
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: clock.date.toLocaleTimeString(Qt.locale(), "HH:mm")
+                    text: Ui.now.toLocaleTimeString(Qt.locale(), "HH:mm")
                     font.pixelSize: 72
                     font.bold: true
                     style: Text.Outline
@@ -228,7 +223,7 @@ Scope {
 
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d").toUpperCase()
+                    text: Ui.now.toLocaleDateString(Qt.locale(), "dddd, MMMM d").toUpperCase()
                     color: Theme.dim
                     font.pixelSize: Theme.fontSize
                     font.bold: true

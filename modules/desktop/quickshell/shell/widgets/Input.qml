@@ -11,7 +11,6 @@ FocusScope {
     property bool revealable: false
     property bool revealed: false
     property alias text: field.text
-    property alias readOnly: field.readOnly
     property alias font: field.font
 
     readonly property bool masked: password && !revealed

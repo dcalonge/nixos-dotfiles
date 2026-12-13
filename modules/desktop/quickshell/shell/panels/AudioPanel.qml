@@ -103,7 +103,7 @@ Panel {
             Theme.nudgeVolume(audio, dx);
         else if (audio && (event.key === Qt.Key_M || Theme.activates(event)))
             audio.muted = !audio.muted;
-        else if (!audio && Theme.activates(event))
+        else if (!audio && current && typeof current === "object" && Theme.activates(event))
             setDefault(current);
         else
             return false;
@@ -177,6 +177,8 @@ Panel {
                         }
 
                         Tile {
+                            id: sinkTile
+
                             required property var modelData
                             readonly property bool isDefault: modelData === root.defaultSink
 
@@ -188,7 +190,7 @@ Panel {
                             onClicked: root.setDefault(modelData)
 
                             Label {
-                                visible: parent.isDefault
+                                visible: sinkTile.isDefault
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "󰄬"
                                 color: Theme.accent
@@ -283,6 +285,8 @@ Panel {
                         }
 
                         Tile {
+                            id: sourceTile
+
                             required property var modelData
                             readonly property bool isDefault: modelData === root.defaultSource
 
@@ -294,7 +298,7 @@ Panel {
                             onClicked: root.setDefault(modelData)
 
                             Label {
-                                visible: parent.isDefault
+                                visible: sourceTile.isDefault
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "󰄬"
                                 color: Theme.accent

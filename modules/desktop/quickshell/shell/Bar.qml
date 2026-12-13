@@ -2,9 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Networking
-import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Wayland
@@ -18,16 +16,6 @@ PanelWindow {
     property Item tipTarget: null
     property string tipText: ""
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var source: Pipewire.defaultAudioSource
-    readonly property var recorders: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink)
-    readonly property var untyped: Pipewire.nodes.values.filter(n => n.type === PwNodeType.Untracked)
-    readonly property var adapter: Bluetooth.defaultAdapter
-    readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
-    readonly property var network: wifi?.networks.values.find(n => n.connected) ?? null
-    readonly property bool wired: Networking.devices.values.some(d => d.type === DeviceType.Wired && d.connected)
-    readonly property var battery: UPower.displayDevice
-    readonly property var sharing: untyped.filter(n => n.properties["media.class"] === "Stream/Input/Video")
     readonly property var workspaces: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
     readonly property bool screenHasBacklight: Brightness.available && /^(eDP|LVDS|DSI)-/.test(bar.screen?.name ?? "")
 
@@ -63,10 +51,6 @@ PanelWindow {
     color: Theme.bg
     WlrLayershell.namespace: "qs-bar"
 
-    PwObjectTracker {
-        objects: [bar.sink, bar.source].concat(bar.recorders, bar.untyped)
-    }
-
     IdleInhibitor {
         window: bar
         enabled: Ui.awake && !Ui.locked
@@ -80,11 +64,6 @@ PanelWindow {
             text: bar.tipText
             shown: true
         }
-    }
-
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
     }
 
     component BarButton: Item {
@@ -156,15 +135,18 @@ PanelWindow {
                 }
             }
 
-            Glyph {
-                visible: button.icon !== ""
+            Loader {
+                active: button.icon !== ""
+                visible: active
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(16, Math.ceil(inkWidth))
-                height: bar.height
-                text: button.icon
-                pixelSize: button.iconSize
-                color: button.fgColor
-                glyphOpacity: button.itemOpacity
+                sourceComponent: Glyph {
+                    width: Math.max(16, Math.ceil(inkWidth))
+                    height: bar.height
+                    text: button.icon
+                    pixelSize: button.iconSize
+                    color: button.fgColor
+                    glyphOpacity: button.itemOpacity
+                }
             }
 
             Label {
@@ -184,15 +166,18 @@ PanelWindow {
                 }
             }
 
-            Glyph {
-                visible: button.trailingIcon !== ""
+            Loader {
+                active: button.trailingIcon !== ""
+                visible: active
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(16, Math.ceil(inkWidth))
-                height: bar.height
-                text: button.trailingIcon
-                pixelSize: button.iconSize
-                color: button.trailingColor
-                glyphOpacity: button.itemOpacity
+                sourceComponent: Glyph {
+                    width: Math.max(16, Math.ceil(inkWidth))
+                    height: bar.height
+                    text: button.trailingIcon
+                    pixelSize: button.iconSize
+                    color: button.trailingColor
+                    glyphOpacity: button.itemOpacity
+                }
             }
         }
 
@@ -284,10 +269,10 @@ PanelWindow {
 
             panelName: "clock"
             horizontalPadding: 10
-            text: clock.date.toLocaleString(Qt.locale(), "ddd, MMM d  HH:mm")
+            text: Ui.now.toLocaleString(Qt.locale(), "ddd, MMM d  HH:mm")
             trailingIcon: dnd ? "󰂛" : unread > 0 ? "󱅫" : ""
             trailingColor: dnd ? Theme.dim : Theme.accent
-            tip: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d, yyyy") + (dnd ? "\nDo Not Disturb" : unread > 0 ? "\n" + unread + (unread === 1 ? " unread notification" : " unread notifications") : "") + "\nRight-click toggles DND"
+            tip: Ui.now.toLocaleDateString(Qt.locale(), "dddd, MMMM d, yyyy") + (dnd ? "\nDo Not Disturb" : unread > 0 ? "\n" + unread + (unread === 1 ? " unread notification" : " unread notifications") : "") + "\nRight-click toggles DND"
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
                     Preferences.data.dnd = !Preferences.data.dnd;
@@ -339,25 +324,38 @@ PanelWindow {
         }
 
         BarButton {
-            readonly property var mics: bar.recorders.filter(n => n.type & PwNodeType.Audio)
+            visible: Displays.mirroring
+            minWidth: 26
+            horizontalPadding: 5
+            icon: Displays.mirrorFrozen ? "󰏤" : "󰍺"
+            active: true
+            tip: `Mirroring ${Displays.mirrorSource} → ${Displays.mirrorTarget}${Displays.mirrorFrozen ? " (frozen)" : ""}\nClick to stop · Right-click to ${Displays.mirrorFrozen ? "unfreeze" : "freeze"}`
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    Displays.toggleMirrorFreeze();
+                else
+                    Displays.stopMirror();
+            }
+        }
 
-            visible: mics.length > 0
+        BarButton {
+            visible: Ui.mics.length > 0
             clickable: false
             minWidth: 26
             horizontalPadding: 5
             icon: "󰍬"
             active: true
-            tip: bar.users("Microphone", mics)
+            tip: bar.users("Microphone", Ui.mics)
         }
 
         BarButton {
-            visible: bar.sharing.length > 0
+            visible: Ui.sharing.length > 0
             clickable: false
             minWidth: 26
             horizontalPadding: 5
             icon: "󰹑"
             urgent: true
-            tip: bar.users("Screen sharing", bar.sharing)
+            tip: bar.users("Screen sharing", Ui.sharing)
         }
     }
 
@@ -380,16 +378,16 @@ PanelWindow {
         }
 
         BarButton {
-            readonly property var audio: bar.sink?.audio ?? null
+            readonly property var audio: Ui.sink?.audio ?? null
 
             panelName: "audio"
             horizontalPadding: 5
-            icon: Theme.volumeIcon(audio, bar.sink)
-            tip: audio ? (bar.sink.description || "Audio") + ": " + Math.round(audio.volume * 100) + "%" + (audio.muted ? " (muted)" : "") : "Audio"
+            icon: Theme.volumeIcon(audio, Ui.sink)
+            tip: audio ? (Ui.sink.description || "Audio") + ": " + Math.round(audio.volume * 100) + "%" + (audio.muted ? " (muted)" : "") : "Audio"
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton && audio) {
                     audio.muted = !audio.muted;
-                    Ui.showOsd(Theme.volumeIcon(audio, bar.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
+                    Ui.showOsd(Theme.volumeIcon(audio, Ui.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
                 } else {
                     openPanel();
                 }
@@ -398,7 +396,7 @@ PanelWindow {
                 if (!audio)
                     return;
                 Theme.nudgeVolume(audio, step);
-                Ui.showOsd(Theme.volumeIcon(audio, bar.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
+                Ui.showOsd(Theme.volumeIcon(audio, Ui.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
             }
         }
 
@@ -406,7 +404,7 @@ PanelWindow {
             panelName: "displays"
             horizontalPadding: 5
             icon: Quickshell.screens.length > 1 ? "󰍺" : (bar.screenHasBacklight ? Theme.brightnessIcon(Brightness.percent) : "󰍹")
-            tip: bar.screenHasBacklight ? "Brightness: " + Brightness.percent + "% · Displays" : "Displays"
+            tip: (bar.screenHasBacklight ? "Brightness: " + Brightness.percent + "% · Displays" : "Displays") + (Displays.mirroring ? `\nMirroring ${Displays.mirrorSource} → ${Displays.mirrorTarget}` : "")
             onClicked: openPanel()
             onScrolled: step => {
                 if (!bar.screenHasBacklight)
@@ -417,17 +415,17 @@ PanelWindow {
         }
 
         BarButton {
-            readonly property var connected: bar.adapter?.devices.values.filter(d => d.connected) ?? []
+            readonly property var connected: Ui.adapter?.devices.values.filter(d => d.connected) ?? []
 
-            visible: !!bar.adapter
+            visible: !!Ui.adapter
             panelName: "bluetooth"
             horizontalPadding: 5
-            icon: !bar.adapter?.enabled ? "󰂲" : connected.length ? "󰂱" : "󰂯"
-            itemOpacity: bar.adapter?.enabled ? 1.0 : 0.65
-            tip: !bar.adapter?.enabled ? "Bluetooth off" : connected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join("\n") || "Bluetooth on"
+            icon: !Ui.adapter?.enabled ? "󰂲" : connected.length ? "󰂱" : "󰂯"
+            itemOpacity: Ui.adapter?.enabled ? 1.0 : 0.65
+            tip: !Ui.adapter?.enabled ? "Bluetooth off" : connected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join("\n") || "Bluetooth on"
             onClicked: mouse => {
-                if (mouse.button === Qt.RightButton && bar.adapter)
-                    bar.adapter.enabled = !bar.adapter.enabled;
+                if (mouse.button === Qt.RightButton && Ui.adapter)
+                    Ui.adapter.enabled = !Ui.adapter.enabled;
                 else
                     openPanel();
             }
@@ -437,8 +435,8 @@ PanelWindow {
             panelName: "wifi"
             horizontalPadding: 5
             urgent: Ui.networkRestricted
-            icon: bar.wired ? (Ui.networkRestricted ? "󰈂" : "󰈀") : !Networking.wifiEnabled ? "󰤮" : bar.network ? (Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(bar.network, false)) : (bar.wifi?.connected ? (Ui.networkRestricted ? "󰤩" : "󰤨") : "󰤫")
-            tip: Ui.hasCaptivePortal ? "Sign in to network (captive portal)" : Ui.limitedAccess ? "Limited internet access" : bar.wired ? "Ethernet" : !Networking.wifiEnabled ? "Wi-Fi disabled" : bar.network ? bar.network.name + " · " + Math.round(bar.network.signalStrength * 100) + "%" : "Disconnected"
+            icon: Ui.wired ? (Ui.networkRestricted ? "󰈂" : "󰈀") : !Networking.wifiEnabled ? "󰤮" : Ui.network ? (Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(Ui.network, false)) : (Ui.wifi?.connected ? (Ui.networkRestricted ? "󰤩" : "󰤨") : "󰤫")
+            tip: Ui.hasCaptivePortal ? "Sign in to network (captive portal)" : Ui.limitedAccess ? "Limited internet access" : Ui.wired ? "Ethernet" : !Networking.wifiEnabled ? "Wi-Fi disabled" : Ui.network ? Ui.network.name + " · " + Math.round(Ui.network.signalStrength * 100) + "%" : "Disconnected"
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
                     Networking.wifiEnabled = !Networking.wifiEnabled;
@@ -448,13 +446,13 @@ PanelWindow {
         }
 
         BarButton {
-            readonly property real charge: bar.battery.percentage
-            readonly property bool charging: bar.battery.state === UPowerDeviceState.Charging
+            readonly property real charge: Ui.battery.percentage
+            readonly property bool charging: Ui.battery.state === UPowerDeviceState.Charging
             readonly property bool critical: charge <= 0.1 && !charging
-            readonly property bool plugged: bar.battery.state !== UPowerDeviceState.Discharging && !charging
+            readonly property bool plugged: Ui.battery.state !== UPowerDeviceState.Discharging && !charging
             readonly property bool showPct: Preferences.data.showBatteryPercent && !plugged
 
-            visible: bar.battery.isLaptopBattery
+            visible: Ui.battery.isLaptopBattery
             panelName: "system"
             horizontalPadding: showPct ? 8 : 5
             urgent: critical
@@ -470,7 +468,7 @@ PanelWindow {
         }
 
         BarButton {
-            visible: !bar.battery.isLaptopBattery
+            visible: !Ui.battery.isLaptopBattery
             panelName: "system"
             horizontalPadding: 5
             icon: "󰍛"
