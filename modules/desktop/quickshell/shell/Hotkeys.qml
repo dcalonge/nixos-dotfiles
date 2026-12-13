@@ -47,10 +47,10 @@ Scope {
 
         PanelWindow {
             anchors.bottom: true
-            margins.bottom: 68
+            margins.bottom: 48
             exclusiveZone: 0
-            implicitWidth: Math.ceil(Math.max(120, card.implicitWidth) / 4) * 4
-            implicitHeight: Math.ceil(Math.max(56, card.implicitHeight) / 4) * 4
+            implicitWidth: Math.ceil(Math.max(96, card.implicitWidth) / 4) * 4
+            implicitHeight: Math.ceil(Math.max(40, card.implicitHeight) / 4) * 4
             color: "transparent"
             mask: Region {}
             WlrLayershell.layer: WlrLayer.Overlay
@@ -60,13 +60,9 @@ Scope {
             Rectangle {
                 id: card
 
-                readonly property int pad: 16
-                readonly property int gap: 14
-                readonly property int barWidth: 148
-
                 anchors.fill: parent
-                implicitWidth: 2 * Theme.border + 2 * pad + osdRow.implicitWidth
-                implicitHeight: 2 * Theme.border + 2 * pad + 28
+                implicitWidth: 2 * Theme.border + 24 + osdRow.implicitWidth
+                implicitHeight: 2 * Theme.border + 16 + 20
                 color: Theme.alpha(Theme.bg, 0.97)
                 border.color: Theme.accent
                 border.width: Theme.border
@@ -74,22 +70,22 @@ Scope {
                 Row {
                     id: osdRow
                     anchors.centerIn: parent
-                    spacing: root.hasProgress ? card.gap : 10
+                    spacing: root.hasProgress ? 10 : 8
 
                     Glyph {
-                        width: 28
-                        height: 28
+                        width: 20
+                        height: 20
                         text: root.osdIcon
-                        pixelSize: Theme.fontDisplay
+                        pixelSize: Theme.fontHeading
                         color: Theme.fg
                     }
 
                     Rectangle {
                         visible: root.hasProgress
                         anchors.verticalCenter: parent.verticalCenter
-                        width: card.barWidth
-                        height: 6
-                        radius: 3
+                        width: 112
+                        height: 4
+                        radius: 2
                         color: Theme.alpha(Theme.fg, 0.25)
 
                         Rectangle {
@@ -109,21 +105,21 @@ Scope {
 
                     Label {
                         visible: root.hasProgress
-                        width: 44
-                        height: 28
+                        width: 36
+                        height: 20
                         horizontalAlignment: Text.AlignRight
                         text: Math.round(root.osdValue) + "%"
-                        font.pixelSize: Theme.fontTitle
+                        font.pixelSize: Theme.fontSize
                         font.bold: true
                     }
 
                     Label {
                         visible: !root.hasProgress && root.osdText !== ""
-                        height: 28
-                        width: Math.min(implicitWidth, 240)
+                        height: 20
+                        width: Math.min(implicitWidth, 180)
                         elide: Text.ElideRight
                         text: root.osdText
-                        font.pixelSize: Theme.fontTitle
+                        font.pixelSize: Theme.fontSize
                         font.bold: true
                     }
                 }
