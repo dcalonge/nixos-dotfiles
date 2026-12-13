@@ -56,8 +56,8 @@ Scope {
         anchors.bottom: true
         margins.bottom: 68
         exclusiveZone: 0
-        implicitWidth: card.width
-        implicitHeight: card.height
+        implicitWidth: Math.max(120, Math.ceil(card.width))
+        implicitHeight: Math.max(56, Math.ceil(card.height))
         color: "transparent"
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Overlay
@@ -71,6 +71,7 @@ Scope {
             readonly property int gap: 14
             readonly property int barWidth: 148
 
+            anchors.centerIn: parent
             width: 2 * Theme.border + 2 * pad + osdRow.implicitWidth
             height: 2 * Theme.border + 2 * pad + 28
             color: Theme.alpha(Theme.bg, 0.97)
@@ -192,17 +193,32 @@ Scope {
         }
 
         function capsLock(): void {
-            Ui.exec(["bash", "-c", "sleep 0.2; cat /sys/class/leds/input*::capslock/brightness"], text => {
+            Ui.exec(["bash", "-c", "sleep 0.2; cat /sys/class/leds/input*::capslock/brightness 2>/dev/null"], text => {
                 const on = text.includes("1");
                 root.show(on ? "󰬈" : "󰯫", -1, on ? "Caps Lock on" : "Caps Lock off");
             });
         }
 
+        function numLock(): void {
+            Ui.exec(["bash", "-c", "sleep 0.2; cat /sys/class/leds/input*::numlock/brightness 2>/dev/null"], text => {
+                const on = text.includes("1");
+                root.show(on ? "󰎤" : "󰎦", -1, on ? "Num Lock on" : "Num Lock off");
+            });
+        }
+
         function layout(): void {
-            Ui.exec(["bash", "-c", "mmsg dispatch switch_keyboard_layout && sleep 0.1 && mmsg get keyboardlayout"], text => {
+            Ui.exec(["bash", "-c", "mmsg dispatch switch_keyboard_layout >/dev/null && sleep 0.1 && mmsg get keyboardlayout"], text => {
+                const lines = text.trim().split("\n").filter(l => l);
+                const last = lines[lines.length - 1] ?? "";
                 try {
-                    root.show("󰌌", -1, JSON.parse(text).layout);
-                } catch (e) {}
+                    const data = JSON.parse(last);
+                    const name = data.layout || data.keyboardlayout || "";
+                    if (name)
+                        root.show("󰌌", -1, name);
+                } catch (e) {
+                    if (last)
+                        root.show("󰌌", -1, last);
+                }
             });
         }
 

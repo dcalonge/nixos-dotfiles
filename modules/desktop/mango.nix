@@ -165,6 +165,7 @@
             "SUPER,w,spawn,${ui} wifi"
             "SUPER,v,spawn,${ui} clipboard"
             "SUPER,l,spawn,${ui} power"
+            "SUPER,o,spawn,${ui} system"
             "SUPER,u,spawn,${ui} updates"
             "SUPER+SHIFT,w,spawn,${ui} wallpaper"
             "SUPER+SHIFT,e,spawn,${ui} emoji"
@@ -174,6 +175,7 @@
 
             "NONE,XF86Calculator,spawn,${qalculate}"
             "NONE,caps_lock,spawn,${qs} keys capsLock"
+            "NONE,num_lock,spawn,${qs} keys numLock"
           ]
           ++ map (n: "CTRL+ALT,F${n},chvt,${n}") vts;
 

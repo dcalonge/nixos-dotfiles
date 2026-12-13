@@ -74,13 +74,15 @@ Panel {
 
     heroVisible: false
     width: 410
-    keys: [["←→ / h l", "power profile"], ["i", "show / hide idle timeouts"], ["p", "show / hide processes"], ["s", "sort processes by CPU / RAM"], ["o", "session power menu"]]
+    keys: [["←→ / h l", "power profile"], ["a", "keep awake"], ["i", "show / hide idle timeouts"], ["p", "show / hide processes"], ["s", "sort processes by CPU / RAM"], ["o", "session power menu"]]
     Keys.onPressed: event => event.accepted = handleKey(event)
 
     function handleKey(event) {
         const [dx] = Theme.direction(event);
         if (dx)
             profiles.cycle(dx);
+        else if (event.key === Qt.Key_A)
+            Ui.awake = !Ui.awake;
         else if (event.key === Qt.Key_I)
             showIdle = !showIdle;
         else if (event.key === Qt.Key_P)
@@ -424,8 +426,30 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
         FoldHeader {
             expanded: root.showIdle
             title: "Idle timeouts"
-            trailingText: `Lock ${root.idleLabel(Preferences.data.acLock)}`
+            summary: Ui.awake ? "· Keeping awake" : `· Lock ${root.idleLabel(Preferences.data.acLock)}`
             onToggled: root.showIdle = !root.showIdle
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+
+                Glyph {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14
+                    height: 14
+                    text: Ui.awake ? "󰅶" : "󰛊"
+                    pixelSize: 13
+                    color: Ui.awake ? Theme.accent : Theme.dim
+                }
+
+                Toggle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    compact: true
+                    checked: Ui.awake
+                    tip: Ui.awake ? "Keeping awake (click to allow sleep)" : "Keep awake"
+                    onToggled: Ui.awake = !Ui.awake
+                }
+            }
         }
 
         Column {

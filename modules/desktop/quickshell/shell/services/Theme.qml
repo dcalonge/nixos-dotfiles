@@ -67,10 +67,10 @@ Singleton {
         return n.security === WifiSecurityType.Open || n.security === WifiSecurityType.Owe;
     }
 
-    function wifiIcon(n) {
+    function wifiIcon(n, showLock) {
         const s = Math.round((n.signalStrength ?? 0) * 100);
         const idx = s >= 60 ? 4 : s >= 50 ? 3 : s >= 40 ? 2 : s >= 15 ? 1 : 0;
-        const icons = wifiOpen(n) ? ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"] : ["󰤬", "󰤡", "󰤤", "󰤧", "󰤪"];
+        const icons = (!showLock || wifiOpen(n)) ? ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"] : ["󰤬", "󰤡", "󰤤", "󰤧", "󰤪"];
         return icons[idx];
     }
 

@@ -16,15 +16,13 @@ ShellRoot {
             power: ["panels/PowerPanel.qml", "right"],
             system: ["panels/SystemPanel.qml", "right"],
             displays: ["panels/DisplaysPanel.qml", "right"],
-            notifications: ["panels/NotificationsPanel.qml", "right"],
             clock: ["panels/ClockPanel.qml", "top"],
             weather: ["panels/WeatherPanel.qml", "top"],
             updates: ["panels/UpdatesPanel.qml", "top"],
             wallpaper: ["panels/WallpaperPanel.qml", "overlay"],
             apps: ["panels/AppsMenu.qml", "middle"],
             clipboard: ["panels/ClipboardMenu.qml", "middle"],
-            emoji: ["panels/EmojiMenu.qml", "middle"],
-            polkit: ["panels/PolkitPanel.qml", "middle"]
+            emoji: ["panels/EmojiMenu.qml", "middle"]
         })
 
     Variants {
@@ -177,6 +175,51 @@ ShellRoot {
                         return;
                     event.accepted = true;
                 }
+            }
+        }
+    }
+
+    PanelWindow {
+        visible: Ui.polkitActive
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        exclusiveZone: 0
+        color: Theme.alpha(Theme.bg, 0.55)
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "qs-polkit"
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: if (Ui.polkitFlow && !Ui.polkitFlow.isCompleted)
+                Ui.polkitFlow.cancelAuthenticationRequest()
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: polkitLoader.width + 2 * Theme.border
+            height: polkitLoader.height + 2 * Theme.border
+            color: Theme.bg
+            border.color: Theme.accent
+            border.width: Theme.border
+
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            Loader {
+                id: polkitLoader
+                x: Theme.border
+                y: Theme.border
+                focus: true
+                active: Ui.polkitActive
+                source: "panels/PolkitPanel.qml"
+                Keys.onEscapePressed: if (Ui.polkitFlow && !Ui.polkitFlow.isCompleted)
+                    Ui.polkitFlow.cancelAuthenticationRequest()
             }
         }
     }

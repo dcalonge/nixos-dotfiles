@@ -53,6 +53,7 @@ Singleton {
         }
     ]
     readonly property var polkitFlow: polkit.flow
+    readonly property bool polkitActive: polkit.isActive
 
     signal lockRequested(var then)
     signal osdRequested(string icon, real value, string text)
@@ -129,8 +130,5 @@ Singleton {
 
     PolkitAgent {
         id: polkit
-        onAuthenticationRequestStarted: root.open = "polkit"
-        onIsActiveChanged: if (!isActive && root.open === "polkit")
-            root.close()
     }
 }

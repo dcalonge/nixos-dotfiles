@@ -90,7 +90,8 @@ Panel {
 
         Action {
             text: "Cancel"
-            onClicked: Ui.close()
+            onClicked: if (root.flow && !root.flow.isCompleted)
+                root.flow.cancelAuthenticationRequest()
         }
 
         Action {

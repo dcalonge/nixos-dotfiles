@@ -24,7 +24,7 @@ Scope {
         imageSupported: true
         actionsSupported: true
         onNotification: n => {
-            NotificationHistory.record(n, Ui.open === "notifications");
+            NotificationHistory.record(n, Ui.open === "clock");
             if (Preferences.data.dnd && n.urgency !== NotificationUrgency.Critical)
                 return;
             n.tracked = true;

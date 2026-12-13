@@ -95,6 +95,7 @@ PanelWindow {
         property string icon: ""
         property string text: ""
         property string trailingIcon: ""
+        property color trailingColor: fgColor
         property string tip: ""
         property string panelName: ""
         property color color: Theme.fg
@@ -181,7 +182,7 @@ PanelWindow {
                 height: bar.height
                 text: button.trailingIcon
                 pixelSize: button.iconSize
-                color: button.fgColor
+                color: button.trailingColor
                 glyphOpacity: button.itemOpacity
             }
         }
@@ -264,11 +265,21 @@ PanelWindow {
         spacing: 4
 
         BarButton {
+            readonly property int unread: NotificationHistory.unreadCount
+            readonly property bool dnd: Preferences.data.dnd
+
             panelName: "clock"
             horizontalPadding: 10
             text: clock.date.toLocaleString(Qt.locale(), "ddd, MMM d  HH:mm")
-            tip: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d, yyyy")
-            onClicked: Ui.toggle("clock")
+            trailingIcon: dnd ? "󰂛" : unread > 0 ? "󱅫" : ""
+            trailingColor: dnd ? Theme.dim : Theme.accent
+            tip: clock.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d, yyyy") + (dnd ? "\nDo Not Disturb" : unread > 0 ? "\n" + unread + (unread === 1 ? " unread notification" : " unread notifications") : "") + "\nRight-click toggles DND"
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    Preferences.data.dnd = !Preferences.data.dnd;
+                else
+                    Ui.toggle("clock");
+            }
         }
 
         BarButton {
@@ -301,6 +312,16 @@ PanelWindow {
             active: true
             tip: `Night light (${Preferences.data.nightTemperature} K) — click to turn off`
             onClicked: Preferences.data.nightLight = false
+        }
+
+        BarButton {
+            visible: Ui.awake
+            minWidth: 26
+            horizontalPadding: 5
+            icon: "󰅶"
+            active: true
+            tip: "Keeping awake — click to allow sleep"
+            onClicked: Ui.awake = false
         }
 
         BarButton {
@@ -387,15 +408,6 @@ PanelWindow {
         }
 
         BarButton {
-            horizontalPadding: 5
-            icon: Ui.awake ? "󰅶" : "󰛊"
-            active: Ui.awake
-            itemOpacity: Ui.awake ? 1.0 : 0.72
-            tip: Ui.awake ? "Keeping awake (click to allow sleep)" : "Keep awake"
-            onClicked: Ui.awake = !Ui.awake
-        }
-
-        BarButton {
             readonly property var audio: bar.sink?.audio ?? null
 
             panelName: "audio"
@@ -453,7 +465,7 @@ PanelWindow {
             panelName: "wifi"
             horizontalPadding: 5
             urgent: Ui.networkRestricted
-            icon: bar.wired ? (Ui.networkRestricted ? "󰈂" : "󰈀") : !Networking.wifiEnabled ? "󰤮" : bar.network ? (Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(bar.network)) : (bar.wifi?.connected ? (Ui.networkRestricted ? "󰤩" : "󰤨") : "󰤫")
+            icon: bar.wired ? (Ui.networkRestricted ? "󰈂" : "󰈀") : !Networking.wifiEnabled ? "󰤮" : bar.network ? (Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(bar.network, false)) : (bar.wifi?.connected ? (Ui.networkRestricted ? "󰤩" : "󰤨") : "󰤫")
             tip: Ui.hasCaptivePortal ? "Sign in to network (captive portal)" : Ui.limitedAccess ? "Limited internet access" : bar.wired ? "Ethernet" : !Networking.wifiEnabled ? "Wi-Fi disabled" : bar.network ? bar.network.name + " · " + Math.round(bar.network.signalStrength * 100) + "%" : "Disconnected"
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
@@ -492,25 +504,6 @@ PanelWindow {
             icon: "󰍛"
             tip: "System & Power"
             onClicked: Ui.toggle("system")
-        }
-
-        BarButton {
-            readonly property int unread: NotificationHistory.unreadCount
-            readonly property bool dnd: Preferences.data.dnd
-
-            panelName: "notifications"
-            horizontalPadding: unread > 0 ? 7 : 5
-            icon: dnd ? "󰂛" : unread > 0 ? "󱅫" : "󰂚"
-            text: unread > 0 ? String(unread) : ""
-            active: unread > 0 && !dnd
-            itemOpacity: dnd ? 0.6 : 1.0
-            tip: (dnd ? "Do Not Disturb" : unread > 0 ? unread + " unread" : "Notifications") + (NotificationHistory.entries.length > 0 ? " · " + NotificationHistory.entries.length + " total" : "") + " (right-click toggles DND)"
-            onClicked: mouse => {
-                if (mouse.button === Qt.RightButton)
-                    Preferences.data.dnd = !Preferences.data.dnd;
-                else
-                    Ui.toggle("notifications");
-            }
         }
     }
 }

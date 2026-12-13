@@ -126,24 +126,30 @@ Panel {
     }
 
     function revealSecrets(conn) {
-        if (!conn?.uuid)
+        if (!conn)
             return;
-        if (revealed?.uuid === conn.uuid) {
+        const key = conn.uuid || conn.name;
+        if (!key)
+            return;
+        if (revealed && (revealed.uuid === key || revealed.ssid === key)) {
             hideSecrets();
             return;
         }
         hideSecrets();
         qrError = "";
         secretsProc.connection = conn;
+        secretsProc.usedPkexec = false;
+        const target = conn.uuid ? ["uuid", conn.uuid] : ["id", conn.name];
+        secretsProc.command = ["nmcli", "-s", "-g", "802-11-wireless.ssid,802-11-wireless-security.psk", "connection", "show"].concat(target);
         secretsProc.running = true;
     }
 
     function revealCurrentWifi() {
         if (!connectedNet)
             return;
-        const match = savedConnections.find(c => c.name === connectedNet.name) ?? (activeUuid ? { name: connectedNet.name, uuid: activeUuid } : null);
-        if (match)
-            revealSecrets(match);
+        const match = savedConnections.find(c => c.name === connectedNet.name)
+            ?? { name: connectedNet.name, uuid: activeUuid || "" };
+        revealSecrets(match);
     }
 
     function hideSecrets() {
@@ -173,7 +179,7 @@ Panel {
             savedProc.running = true;
     }
 
-    icon: kind === "ethernet" ? (Ui.networkRestricted ? "󰈂" : "󰈀") : !Networking.wifiEnabled ? "󰤮" : connectedNet ? (Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(connectedNet)) : "󰤫"
+    icon: kind === "ethernet" ? (Ui.networkRestricted ? "󰈂" : "󰈀") : !Networking.wifiEnabled ? "󰤮" : connectedNet ? (Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(connectedNet, true)) : "󰤫"
     iconColor: Ui.networkRestricted ? Theme.error : Theme.fg
     iconOpacity: Networking.wifiEnabled || kind === "ethernet" ? 1.0 : 0.55
     title: kind === "ethernet" ? "Ethernet" : connectedNet ? connectedNet.name : kind === "wifi" ? (info.ssid || "Wi-Fi") : !Networking.wifiEnabled ? "Wi-Fi" : "Disconnected"
@@ -364,17 +370,18 @@ printf 'iface\\t%s\\ngw\\t%s\\nip\\t%s\\nmac\\t%s\\nrx\\t%s\\ntx\\t%s\\nspeed\\t
         id: secretsProc
 
         property var connection
+        property bool usedPkexec: false
 
-        command: ["pkexec", "nmcli", "-s", "-g", "802-11-wireless.ssid,802-11-wireless-security.psk", "connection", "show", "uuid", connection?.uuid ?? ""]
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = text.split("\n").filter(l => l.length > 0);
-                const ssid = lines[0] ?? secretsProc.connection?.name ?? "";
-                const password = lines[1] ?? "";
+                const lines = text.split("\n");
+                const unesc = s => (s || "").replace(/\\:/g, ":").trim();
+                const ssid = unesc(lines[0]) || secretsProc.connection?.name || "";
+                const password = unesc(lines[1]);
                 if (!ssid)
                     return;
                 root.revealed = {
-                    uuid: secretsProc.connection.uuid,
+                    uuid: secretsProc.connection?.uuid || ssid,
                     ssid,
                     password
                 };
@@ -383,8 +390,16 @@ printf 'iface\\t%s\\ngw\\t%s\\nip\\t%s\\nmac\\t%s\\nrx\\t%s\\ntx\\t%s\\nspeed\\t
             }
         }
         onExited: code => {
-            if (code !== 0)
-                root.qrError = "Authentication failed or cancelled";
+            if (code === 0)
+                return;
+            if (!usedPkexec && connection) {
+                usedPkexec = true;
+                const target = connection.uuid ? ["uuid", connection.uuid] : ["id", connection.name];
+                command = ["pkexec", "nmcli", "-s", "-g", "802-11-wireless.ssid,802-11-wireless-security.psk", "connection", "show"].concat(target);
+                running = true;
+            } else {
+                root.qrError = "Could not read Wi-Fi credentials";
+            }
         }
     }
 
@@ -631,7 +646,7 @@ printf 'iface\\t%s\\ngw\\t%s\\nip\\t%s\\nmac\\t%s\\nrx\\t%s\\ntx\\t%s\\nspeed\\t
                     Tile {
                         id: netTile
                         width: parent.width
-                        icon: entry.n.connected && Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(entry.n)
+                        icon: entry.n.connected && Ui.networkRestricted ? "󰤩" : Theme.wifiIcon(entry.n, true)
                         text: entry.n.name
                         detail: root.statusText(entry.n)
                         detailColor: (root.failure?.network === entry.n || (entry.n.connected && Ui.hasCaptivePortal)) ? Theme.error : Theme.dim
