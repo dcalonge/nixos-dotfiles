@@ -40,6 +40,8 @@ ShellRoot {
 
     Notifications {}
 
+    ReloadPopup {}
+
     Lock {}
 
     Hotkeys {}

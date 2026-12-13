@@ -1,0 +1,201 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.services
+import qs.widgets
+
+Scope {
+    id: root
+
+    property bool opened: false
+    property bool failed: false
+    property string errorText: ""
+    property bool copied: false
+
+    function show(isFailed, msg) {
+        failed = isFailed;
+        errorText = (msg || "").trim();
+        copied = false;
+        opened = false;
+        opened = true;
+    }
+
+    Connections {
+        target: Quickshell
+
+        function onReloadCompleted() {
+            Quickshell.inhibitReloadPopup();
+            root.show(false, "");
+        }
+
+        function onReloadFailed(errorString) {
+            Quickshell.inhibitReloadPopup();
+            root.show(true, errorString);
+        }
+    }
+
+    Timer {
+        id: copiedTimer
+        interval: 1400
+        onTriggered: root.copied = false
+    }
+
+    LazyLoader {
+        active: root.opened
+        onActiveChanged: if (!active)
+            Ui.collectGarbage()
+
+        PanelWindow {
+            anchors {
+                top: true
+                left: true
+            }
+            margins {
+                top: Theme.gapsOut
+                left: Theme.gapsOut
+            }
+            exclusiveZone: 0
+            implicitWidth: root.failed ? 380 : 240
+            implicitHeight: card.implicitHeight
+            color: "transparent"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "qs-reload"
+
+            Rectangle {
+                id: card
+
+                property real progress: 1.0
+
+                width: parent.width
+                implicitHeight: innerCol.implicitHeight + 2 * Theme.border
+                color: Theme.bg
+                border.color: root.failed ? Theme.error : Theme.accent
+                border.width: Theme.border
+                clip: true
+
+                HoverHandler {
+                    id: cardHover
+                }
+
+                NumberAnimation {
+                    target: card
+                    property: "progress"
+                    from: 1.0
+                    to: 0.0
+                    duration: root.failed ? 8000 : 1800
+                    running: root.opened
+                    paused: running && cardHover.hovered
+                    onFinished: if (card.progress <= 0)
+                        root.opened = false
+                }
+
+                Column {
+                    id: innerCol
+                    x: Theme.border
+                    y: Theme.border
+                    width: parent.width - 2 * Theme.border
+
+                    Item {
+                        width: parent.width
+                        implicitHeight: headerRow.implicitHeight + 22
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.opened = false
+                        }
+
+                        Row {
+                            id: headerRow
+                            x: 12
+                            y: 11
+                            width: parent.width - 24
+                            spacing: 10
+
+                            Glyph {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18
+                                height: 18
+                                text: root.failed ? "󰀪" : "󰄬"
+                                pixelSize: Theme.fontHeading
+                                color: root.failed ? Theme.error : Theme.accent
+                            }
+
+                            Label {
+                                width: parent.width - 28
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.failed ? "Reload failed" : "Config reloaded"
+                                font.pixelSize: Theme.fontTitle
+                                font.bold: true
+                                color: root.failed ? Theme.error : Theme.fg
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    Column {
+                        visible: root.failed && root.errorText !== ""
+                        width: parent.width
+
+                        ScrollList {
+                            x: 12
+                            width: parent.width - 24
+                            maxHeight: 180
+
+                            Label {
+                                width: parent.width
+                                bottomPadding: 12
+                                text: root.errorText
+                                color: Theme.dim
+                                font.pixelSize: Theme.smallSize
+                                wrapMode: Text.WrapAnywhere
+                            }
+                        }
+
+                        Separator {}
+
+                        Rectangle {
+                            width: parent.width
+                            height: 32
+                            color: copyArea.containsMouse ? Theme.hoverFill : "transparent"
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: root.copied ? "󰄬  Copied" : "󰆏  Copy error"
+                                font.pixelSize: Theme.smallSize
+                                font.bold: true
+                                color: root.copied ? Theme.accent : Theme.fg
+                            }
+
+                            MouseArea {
+                                id: copyArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Theme.copyText(root.errorText);
+                                    root.copied = true;
+                                    copiedTimer.restart();
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: 2
+                        color: Theme.separator
+
+                        Rectangle {
+                            width: parent.width * card.progress
+                            height: parent.height
+                            color: root.failed ? Theme.error : Theme.accent
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
