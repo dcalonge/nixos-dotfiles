@@ -164,7 +164,6 @@
           '';
           bookmarks = [
             "file://${config.home.homeDirectory}/Pictures Pictures"
-            "file://${config.home.homeDirectory}/mis_repos mis_repos"
             "file://${config.home.homeDirectory}/Downloads Downloads"
             "file:///media media"
           ];
