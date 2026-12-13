@@ -33,7 +33,7 @@ Singleton {
     readonly property int fontDisplay: 24
 
     readonly property int border: 2
-    readonly property int gapsOut: 8
+    readonly property int gapsOut: 4
     readonly property int pad: 14
     readonly property int row: 34
     readonly property int heroIconSlot: 28
