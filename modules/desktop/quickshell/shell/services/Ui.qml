@@ -17,6 +17,7 @@ Singleton {
     property real anchorX: -1
     property bool awake: false
     property bool locked: false
+    property var screenScales: ({})
     readonly property alias now: clock.date
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
@@ -76,6 +77,19 @@ Singleton {
 
     function showOsd(icon, value, text) {
         osdRequested(icon, value ?? -1, text ?? "");
+    }
+
+    function setScreenScale(name, dpr) {
+        if (!name || !(dpr > 0) || screenScales[name] === dpr)
+            return;
+        const next = Object.assign({}, screenScales);
+        next[name] = dpr;
+        screenScales = next;
+    }
+
+    function scaleFor(screenName, fallback) {
+        const known = screenName ? screenScales[screenName] : undefined;
+        return known > 0 ? known : (fallback > 0 ? fallback : 1);
     }
 
     function collectGarbage() {

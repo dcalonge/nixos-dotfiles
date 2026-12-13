@@ -46,11 +46,19 @@ Scope {
             Ui.collectGarbage()
 
         PanelWindow {
-            anchors.bottom: true
-            margins.bottom: 52
+            id: osdWindow
+
+            readonly property real dpr: devicePixelRatio || 1
+            readonly property real borderPx: Theme.px(Theme.border, dpr)
+
+            anchors {
+                bottom: true
+                left: true
+                right: true
+            }
+            margins.bottom: Theme.surfacePos(52, dpr)
             exclusiveZone: 0
-            implicitWidth: 256
-            implicitHeight: 44
+            implicitHeight: Theme.surfaceExtent(44, dpr)
             color: "transparent"
             mask: Region {}
             WlrLayershell.layer: WlrLayer.Overlay
@@ -60,17 +68,19 @@ Scope {
             Rectangle {
                 id: card
 
-                anchors.centerIn: parent
-                width: Math.min(parent.width, Math.ceil(Math.max(104, 2 * Theme.border + 28 + osdRow.implicitWidth) / 8) * 8)
-                height: parent.height
+                width: Theme.pxCeil(Math.min(parent.width, 256, Math.max(104, 2 * osdWindow.borderPx + 28 + osdRow.implicitWidth)), osdWindow.dpr)
+                height: Theme.px(44, osdWindow.dpr)
+                x: Theme.px((parent.width - width) / 2, osdWindow.dpr)
+                y: Theme.px(parent.height - height, osdWindow.dpr)
                 color: Theme.alpha(Theme.bg, 0.97)
                 border.color: Theme.accent
                 border.width: Theme.border
 
                 Row {
                     id: osdRow
-                    anchors.centerIn: parent
-                    spacing: 10
+                    x: Theme.px((parent.width - width) / 2, osdWindow.dpr)
+                    y: Theme.px((parent.height - height) / 2, osdWindow.dpr)
+                    spacing: Theme.px(10, osdWindow.dpr)
 
                     Glyph {
                         width: 22

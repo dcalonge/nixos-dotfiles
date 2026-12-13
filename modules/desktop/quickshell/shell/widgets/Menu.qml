@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.services
 
 Column {
@@ -15,6 +16,9 @@ Column {
     property int maxVisibleRows: 10
     property bool deletable: false
     property alias headerActions: headerExtra.data
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real rowPx: Theme.px(rowHeight, dpr)
+    readonly property real gapPx: Theme.px(3, dpr)
 
     signal deleteItem(var item)
 
@@ -134,8 +138,8 @@ Column {
     ListView {
         id: list
         width: parent.width - 2 * parent.padding
-        height: Math.max(root.rowHeight, Math.min(count, root.maxVisibleRows) * (root.rowHeight + spacing) - (count > 0 ? spacing : 0))
-        spacing: 3
+        height: Theme.pxCeil(Math.max(root.rowPx, Math.min(count, root.maxVisibleRows) * (root.rowPx + spacing) - (count > 0 ? spacing : 0)), root.dpr)
+        spacing: root.gapPx
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.matches
@@ -155,7 +159,7 @@ Column {
             required property int index
 
             width: ListView.view.width
-            height: root.rowHeight
+            height: root.rowPx
             fontSize: root.fontSize
             iconSize: root.iconSize
             text: modelData.text

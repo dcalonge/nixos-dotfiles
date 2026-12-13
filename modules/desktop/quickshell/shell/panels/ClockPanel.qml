@@ -390,7 +390,7 @@ Panel {
         }
 
         Rectangle {
-            width: 1
+            width: Theme.hairline(root.dpr)
             height: calCol.implicitHeight
             color: Theme.separator
         }

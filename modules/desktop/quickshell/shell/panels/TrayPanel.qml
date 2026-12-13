@@ -19,12 +19,15 @@ Item {
     property var tipItem: null
     property string tipText: ""
 
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real borderPx: Theme.px(Theme.border, dpr)
+    readonly property real gapPx: Theme.px(Theme.gapsOut, dpr)
     readonly property var items: SystemTray.items.values.filter(i => i.status !== Status.Passive)
     readonly property bool activeAlive: !activeItem || items.includes(activeItem)
     readonly property int cols: Math.min(4, Math.max(1, items.length))
-    readonly property int cellSize: 38
-    readonly property int cellGap: 4
-    readonly property int gridPad: 8
+    readonly property real cellSize: Theme.px(38, dpr)
+    readonly property real cellGap: Theme.px(4, dpr)
+    readonly property real gridPad: Theme.px(8, dpr)
     readonly property var currentOpener: subStack.length > 0 ? subStack[subStack.length - 1].opener : rootOpener
     readonly property var rawEntries: currentOpener.children?.values ?? []
     readonly property var entries: {
@@ -159,7 +162,7 @@ Item {
 
     focus: true
     width: Math.max(gridCard.width, menuCard.visible ? menuCard.width : 0)
-    height: gridCard.height + (menuCard.visible ? Theme.gapsOut + menuCard.height : 0)
+    height: gridCard.height + (menuCard.visible ? gapPx + menuCard.height : 0)
     Keys.onPressed: event => event.accepted = handleKey(event)
 
     onItemsChanged: if (items.length === 0)
@@ -222,10 +225,10 @@ Item {
     Rectangle {
         id: gridCard
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: Theme.px((parent.width - width) / 2, root.dpr)
         y: 0
-        width: iconGrid.implicitWidth + 2 * (Theme.border + root.gridPad)
-        height: iconGrid.implicitHeight + 2 * (Theme.border + root.gridPad)
+        width: Theme.pxCeil(iconGrid.implicitWidth + 2 * (root.borderPx + root.gridPad), root.dpr)
+        height: Theme.pxCeil(iconGrid.implicitHeight + 2 * (root.borderPx + root.gridPad), root.dpr)
         color: Theme.bg
         border.color: Theme.accent
         border.width: Theme.border
@@ -237,8 +240,8 @@ Item {
         Grid {
             id: iconGrid
 
-            x: Theme.border + root.gridPad
-            y: Theme.border + root.gridPad
+            x: root.borderPx + root.gridPad
+            y: root.borderPx + root.gridPad
             columns: root.cols
             spacing: root.cellGap
 
@@ -267,7 +270,8 @@ Item {
                     }
 
                     Item {
-                        anchors.centerIn: parent
+                        x: Theme.px((parent.width - width) / 2, root.dpr)
+                        y: Theme.px((parent.height - height) / 2, root.dpr)
                         width: 20
                         height: 20
                         scale: cellArea.pressed ? 0.92 : 1.0
@@ -282,13 +286,19 @@ Item {
 
                         Image {
                             id: cellImg
+
+                            readonly property int loadSize: Theme.imageLoadSize(source, 20, root.dpr)
+
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectFit
-                            sourceSize.width: Math.round(width * Screen.devicePixelRatio)
-                            sourceSize.height: Math.round(height * Screen.devicePixelRatio)
+                            sourceSize: Qt.size(loadSize, loadSize)
                             source: cell.modelData.icon
+                            smooth: true
+                            mipmap: true
                             visible: !cell.symbolic
                             layer.enabled: cell.symbolic
+                            layer.smooth: true
+                            layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
                         }
 
                         Rectangle {
@@ -296,6 +306,8 @@ Item {
                             color: cell.isSelected ? Theme.accent : Theme.fg
                             visible: cell.symbolic
                             layer.enabled: cell.symbolic
+                            layer.smooth: true
+                            layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
                             layer.effect: MultiEffect {
                                 maskEnabled: true
                                 maskSource: cellImg
@@ -343,11 +355,13 @@ Item {
     Rectangle {
         id: menuCard
 
+        readonly property real menuPad: Theme.px(6, root.dpr)
+
         visible: root.activeItem !== null
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: gridCard.height + Theme.gapsOut
+        x: Theme.px((parent.width - width) / 2, root.dpr)
+        y: gridCard.height + root.gapPx
         width: 244
-        height: menuBody.implicitHeight + 2 * (Theme.border + 6)
+        height: Theme.pxCeil(menuBody.implicitHeight + 2 * (root.borderPx + menuPad), root.dpr)
         color: Theme.bg
         border.color: Theme.accent
         border.width: Theme.border
@@ -359,10 +373,10 @@ Item {
         Column {
             id: menuBody
 
-            x: Theme.border + 6
-            y: Theme.border + 6
-            width: parent.width - 2 * (Theme.border + 6)
-            spacing: 4
+            x: root.borderPx + menuCard.menuPad
+            y: root.borderPx + menuCard.menuPad
+            width: parent.width - 2 * (root.borderPx + menuCard.menuPad)
+            spacing: Theme.px(4, root.dpr)
 
             Column {
                 visible: root.subStack.length > 0

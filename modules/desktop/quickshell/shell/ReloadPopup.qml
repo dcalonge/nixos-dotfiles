@@ -38,17 +38,22 @@ Scope {
             Ui.collectGarbage()
 
         PanelWindow {
+            id: reloadWindow
+
+            readonly property real dpr: devicePixelRatio || 1
+            readonly property real borderPx: Theme.px(Theme.border, dpr)
+
             anchors {
                 top: true
                 left: true
             }
             margins {
-                top: Theme.gapsOut
-                left: Theme.gapsOut
+                top: Theme.surfacePos(Theme.gapsOut, dpr)
+                left: Theme.surfacePos(Theme.gapsOut, dpr)
             }
             exclusiveZone: 0
-            implicitWidth: root.failed ? 380 : 240
-            implicitHeight: Math.ceil(card.implicitHeight / 4) * 4
+            implicitWidth: Theme.surfaceExtent(card.width, dpr)
+            implicitHeight: Theme.surfaceExtent(card.implicitHeight, dpr)
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -66,9 +71,9 @@ Scope {
                     onTriggered: card.copied = false
                 }
 
-                width: parent.width
+                width: Theme.px(root.failed ? 380 : 240, reloadWindow.dpr)
                 height: implicitHeight
-                implicitHeight: innerCol.implicitHeight + 2 * Theme.border
+                implicitHeight: Theme.pxCeil(innerCol.implicitHeight, reloadWindow.dpr) + 2 * reloadWindow.borderPx
                 color: Theme.bg
                 border.color: root.failed ? Theme.error : Theme.accent
                 border.width: Theme.border
@@ -92,9 +97,9 @@ Scope {
 
                 Column {
                     id: innerCol
-                    x: Theme.border
-                    y: Theme.border
-                    width: parent.width - 2 * Theme.border
+                    x: reloadWindow.borderPx
+                    y: reloadWindow.borderPx
+                    width: parent.width - 2 * reloadWindow.borderPx
 
                     Item {
                         width: parent.width

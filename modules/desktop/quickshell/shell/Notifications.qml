@@ -51,25 +51,30 @@ Scope {
             Ui.collectGarbage()
 
         PanelWindow {
+            id: notifWindow
+
+            readonly property real dpr: devicePixelRatio || 1
+
             anchors {
                 top: true
                 right: true
             }
             margins {
-                top: Theme.gapsOut
-                right: Theme.gapsOut
+                top: Theme.surfacePos(Theme.gapsOut, dpr)
+                right: Theme.surfacePos(Theme.gapsOut, dpr)
             }
             exclusiveZone: 0
-            implicitWidth: 380
-            implicitHeight: Math.ceil(column.implicitHeight / 4) * 4
+            implicitWidth: Theme.surfaceExtent(380, dpr)
+            implicitHeight: Theme.surfaceExtent(column.implicitHeight, dpr)
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "qs-notifications"
 
             Column {
                 id: column
-                width: parent.width
-                spacing: 8
+                x: Theme.px(parent.width - width, notifWindow.dpr)
+                width: Theme.px(380, notifWindow.dpr)
+                spacing: Theme.px(8, notifWindow.dpr)
 
                 Repeater {
                     model: server.trackedNotifications
@@ -89,6 +94,8 @@ Scope {
         id: card
 
         required property var notification
+        readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+        readonly property real borderPx: Theme.px(Theme.border, dpr)
         readonly property bool critical: notification.urgency === NotificationUrgency.Critical
         readonly property int totalMs: root.durationFor(notification)
         property real progress: 1.0
@@ -100,7 +107,7 @@ Scope {
         property bool copiedCode: false
         readonly property string arrivalTime: Qt.formatTime(new Date(), "HH:mm")
 
-        implicitHeight: innerCol.implicitHeight + 2 * Theme.border
+        implicitHeight: Theme.pxCeil(innerCol.implicitHeight, dpr) + 2 * borderPx
         color: Theme.bg
         border.color: critical ? Theme.error : Theme.accent
         border.width: Theme.border
@@ -130,9 +137,9 @@ Scope {
 
         Column {
             id: innerCol
-            x: Theme.border
-            y: Theme.border
-            width: parent.width - 2 * Theme.border
+            x: card.borderPx
+            y: card.borderPx
+            width: parent.width - 2 * card.borderPx
 
             Item {
                 width: parent.width
@@ -304,14 +311,14 @@ Scope {
                         Rectangle {
                             visible: actionSeg.index > 0 || card.otpCode !== ""
                             anchors.left: parent.left
-                            width: 1
+                            width: Theme.hairline(card.dpr)
                             height: parent.height
                             color: Theme.separator
                         }
 
                         Rectangle {
                             anchors.fill: parent
-                            anchors.leftMargin: (actionSeg.index > 0 || card.otpCode !== "") ? 1 : 0
+                            anchors.leftMargin: (actionSeg.index > 0 || card.otpCode !== "") ? Theme.hairline(card.dpr) : 0
                             color: actArea.containsMouse ? Theme.hoverFill : "transparent"
 
                             Label {

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.services
 
 Rectangle {
@@ -11,13 +12,14 @@ Rectangle {
     property bool active: false
     property bool clickable: true
     property bool selected: false
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
     readonly property alias hovered: hover.hovered
     readonly property bool hot: selected || (clickable && hover.hovered)
     default property alias trailing: side.data
 
     signal clicked(var mouse)
 
-    implicitHeight: Math.max(38, textColumn.implicitHeight + 14)
+    implicitHeight: Theme.pxCeil(Math.max(38, textColumn.implicitHeight + 14), dpr)
     color: hot ? Theme.hoverFill : active ? Theme.selectedFill : "transparent"
     border.width: hot ? 1 : 0
     border.color: Theme.hoverBorder

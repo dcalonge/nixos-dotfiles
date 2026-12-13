@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.services
 
 Item {
@@ -12,6 +13,7 @@ Item {
     property int size: 40
     property int letterSize: Theme.fontHeading
 
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
     readonly property bool hasImage: image !== ""
     readonly property bool hasIcon: !hasImage && icon !== ""
     readonly property bool hasMonogram: !hasImage && !hasIcon && allowMonogram
@@ -21,20 +23,28 @@ Item {
     height: size
 
     Image {
+        readonly property int loadSize: Theme.imageLoadSize(source, root.size, root.dpr)
+
         visible: root.hasImage
         anchors.fill: parent
         source: root.image
-        sourceSize: Qt.size(root.size * 2, root.size * 2)
+        sourceSize: Qt.size(loadSize, loadSize)
         fillMode: Image.PreserveAspectCrop
+        smooth: true
+        mipmap: true
         asynchronous: true
     }
 
     Image {
+        readonly property int loadSize: Theme.imageLoadSize(source, root.size, root.dpr)
+
         visible: root.hasIcon
         anchors.fill: parent
         source: root.icon
-        sourceSize: Qt.size(root.size * 2, root.size * 2)
+        sourceSize: Qt.size(loadSize, loadSize)
         fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
         asynchronous: true
     }
 

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.services
 
 Item {
@@ -8,15 +9,18 @@ Item {
     property bool compact: false
     property string tip: ""
 
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
     readonly property int trackHeight: compact ? 15 : 20
     readonly property int trackWidth: Math.round(trackHeight * 1.9)
-    readonly property int knobInset: 3
-    readonly property int knobSize: Math.max(6, trackHeight - knobInset * 2)
+    readonly property real trackWidthPx: Theme.px(trackWidth, dpr)
+    readonly property real trackHeightPx: Theme.px(trackHeight, dpr)
+    readonly property real knobInset: Theme.px(3, dpr)
+    readonly property real knobSize: Math.max(Theme.px(6, dpr), trackHeightPx - knobInset * 2)
 
     signal toggled
 
-    implicitWidth: trackWidth + 6
-    implicitHeight: trackHeight + 6
+    implicitWidth: Theme.px(trackWidth + 6, dpr)
+    implicitHeight: Theme.px(trackHeight + 6, dpr)
 
     Rectangle {
         anchors.fill: parent
@@ -28,9 +32,10 @@ Item {
 
     Rectangle {
         id: track
-        width: root.trackWidth
-        height: root.trackHeight
-        anchors.centerIn: parent
+        width: root.trackWidthPx
+        height: root.trackHeightPx
+        x: Theme.px((parent.width - width) / 2, root.dpr)
+        y: Theme.px((parent.height - height) / 2, root.dpr)
         color: root.checked ? Theme.selectedFill : Theme.normalFill
         border.width: 1
         border.color: root.checked ? Theme.accent : Theme.normalBorder

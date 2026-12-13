@@ -162,6 +162,8 @@ Scope {
         WlSessionLockSurface {
             id: surface
 
+            readonly property real dpr: Ui.scaleFor(surface.screen?.name, surface.screen?.devicePixelRatio)
+
             color: Theme.bg
 
             Connections {
@@ -205,12 +207,12 @@ Scope {
             }
 
             Column {
+                x: Theme.px((parent.width - width) / 2, surface.dpr)
                 anchors {
                     bottom: inputBox.top
-                    bottomMargin: 44
-                    horizontalCenter: parent.horizontalCenter
+                    bottomMargin: Theme.px(44, surface.dpr)
                 }
-                spacing: 8
+                spacing: Theme.px(8, surface.dpr)
 
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -273,10 +275,10 @@ Scope {
                     ? Math.min(1, (passwordInput.width - 6) / dotMetrics.advanceWidth)
                     : 1
 
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: 20
-                width: 380
-                height: 62
+                x: Theme.px((parent.width - width) / 2, surface.dpr)
+                y: Theme.px((parent.height - height) / 2 + 20, surface.dpr)
+                width: Theme.px(380, surface.dpr)
+                height: Theme.px(62, surface.dpr)
                 color: Theme.alpha(Theme.bg, 0.82)
                 border.color: root.error ? Theme.error : Theme.accent
                 border.width: 3
@@ -340,6 +342,7 @@ Scope {
                     }
                     verticalAlignment: TextInput.AlignVCenter
                     horizontalAlignment: TextInput.AlignHCenter
+                    renderType: TextInput.NativeRendering
                     focus: true
                     clip: true
                     readOnly: pam.active
@@ -389,12 +392,12 @@ Scope {
             }
 
             Row {
+                x: Theme.px((parent.width - width) / 2, surface.dpr)
                 anchors {
                     bottom: parent.bottom
-                    bottomMargin: 44
-                    horizontalCenter: parent.horizontalCenter
+                    bottomMargin: Theme.px(44, surface.dpr)
                 }
-                spacing: 24
+                spacing: Theme.px(24, surface.dpr)
 
                 Repeater {
                     model: Ui.power.filter(o => o.command.length)

@@ -16,8 +16,14 @@ PanelWindow {
     property Item tipTarget: null
     property string tipText: ""
 
+    readonly property real dpr: devicePixelRatio || 1
+    readonly property int barStep: Theme.deviceStep(dpr)
     readonly property var workspaces: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
     readonly property bool screenHasBacklight: Brightness.available && /^(eDP|LVDS|DSI)-/.test(bar.screen?.name ?? "")
+
+    Component.onCompleted: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
+    onDevicePixelRatioChanged: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
+    onScreenChanged: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
 
     function workspaceOrder(a, b) {
         const ca = a.coordinates[0] ?? 0, cb = b.coordinates[0] ?? 0;
@@ -47,7 +53,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: 28
+    implicitHeight: barStep <= 5 ? Theme.surfaceExtent(28, dpr) : 28
     color: Theme.bg
     WlrLayershell.namespace: "qs-bar"
 
@@ -101,15 +107,13 @@ PanelWindow {
         signal clicked(var mouse)
         signal scrolled(int step)
 
-        implicitWidth: Math.max(minWidth, contentRow.implicitWidth + 2 * horizontalPadding)
+        implicitWidth: Theme.pxCeil(Math.max(minWidth, contentRow.implicitWidth + 2 * horizontalPadding), bar.dpr)
         height: bar.height
 
         Rectangle {
-            anchors {
-                fill: parent
-                topMargin: 2
-                bottomMargin: 2
-            }
+            width: parent.width
+            y: Theme.px(2, bar.dpr)
+            height: Theme.px(parent.height - 4, bar.dpr)
             color: button.clickable && area.pressed ? Theme.alpha(Theme.fg, 0.22)
                 : button.clickable && area.containsMouse ? Theme.hoverFill
                 : button.isOpen ? Theme.normalFill : "transparent"
@@ -123,8 +127,9 @@ PanelWindow {
 
         Row {
             id: contentRow
-            anchors.centerIn: parent
-            spacing: 6
+            x: Theme.px((parent.width - width) / 2, bar.dpr)
+            y: Theme.px((parent.height - height) / 2, bar.dpr)
+            spacing: Theme.px(6, bar.dpr)
             scale: button.clickable && area.pressed ? 0.94 : 1.0
 
             Behavior on scale {
@@ -140,7 +145,7 @@ PanelWindow {
                 visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: Glyph {
-                    width: Math.max(16, Math.ceil(inkWidth))
+                    width: Theme.pxCeil(Math.max(16, inkWidth), bar.dpr)
                     height: bar.height
                     text: button.icon
                     pixelSize: button.iconSize
@@ -152,6 +157,7 @@ PanelWindow {
             Label {
                 visible: button.text !== ""
                 anchors.verticalCenter: parent.verticalCenter
+                width: Theme.pxCeil(implicitWidth, bar.dpr)
                 height: bar.height
                 text: button.text
                 font.pixelSize: button.fontSize
@@ -171,7 +177,7 @@ PanelWindow {
                 visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: Glyph {
-                    width: Math.max(16, Math.ceil(inkWidth))
+                    width: Theme.pxCeil(Math.max(16, inkWidth), bar.dpr)
                     height: bar.height
                     text: button.trailingIcon
                     pixelSize: button.iconSize
@@ -182,12 +188,10 @@ PanelWindow {
         }
 
         Rectangle {
-            anchors {
-                bottom: parent.bottom
-                horizontalCenter: parent.horizontalCenter
-            }
-            width: Math.max(18, contentRow.implicitWidth)
-            height: 2
+            anchors.bottom: parent.bottom
+            x: Theme.px((parent.width - width) / 2, bar.dpr)
+            width: Theme.px(Math.max(18, contentRow.implicitWidth), bar.dpr)
+            height: Theme.px(2, bar.dpr)
             color: button.urgent ? Theme.error : Theme.accent
             opacity: button.isOpen || button.underlined ? 1 : 0
 
@@ -227,13 +231,12 @@ PanelWindow {
     }
 
     Row {
+        x: Theme.px(6, bar.dpr)
         anchors {
-            left: parent.left
-            leftMargin: 6
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: 2
+        spacing: Theme.px(2, bar.dpr)
 
         Repeater {
             model: bar.workspaces
@@ -256,12 +259,12 @@ PanelWindow {
     }
 
     Row {
+        x: Theme.px((parent.width - width) / 2, bar.dpr)
         anchors {
-            horizontalCenter: parent.horizontalCenter
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: 4
+        spacing: Theme.px(4, bar.dpr)
 
         BarButton {
             readonly property int unread: NotificationHistory.unreadCount
@@ -345,13 +348,12 @@ PanelWindow {
     }
 
     Row {
+        x: Theme.px(parent.width - width - 6, bar.dpr)
         anchors {
-            right: parent.right
-            rightMargin: 6
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: 4
+        spacing: Theme.px(4, bar.dpr)
 
         BarButton {
             visible: SystemTray.items.values.some(i => i.status !== Status.Passive)

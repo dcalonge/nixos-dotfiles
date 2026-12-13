@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.services
 
 Item {
@@ -9,10 +10,11 @@ Item {
     property color color: Theme.fg
     property real glyphOpacity: 1.0
 
+    readonly property real dpr: QsWindow.window?.devicePixelRatio || Ui.scaleFor(Screen.name, Screen.devicePixelRatio)
     readonly property real inkWidth: Math.max(0, metrics.tightBoundingRect.width)
 
-    implicitWidth: Math.max(pixelSize, Math.ceil(inkWidth))
-    implicitHeight: Math.max(pixelSize, Math.ceil(Math.max(0, metrics.tightBoundingRect.height)))
+    implicitWidth: Theme.pxCeil(Math.max(pixelSize, inkWidth), dpr)
+    implicitHeight: Theme.pxCeil(Math.max(pixelSize, Math.max(0, metrics.tightBoundingRect.height)), dpr)
 
     TextMetrics {
         id: metrics
@@ -28,7 +30,7 @@ Item {
         font.family: Theme.font
         font.pixelSize: root.pixelSize
         renderType: Text.NativeRendering
-        x: Math.round(root.width / 2 - (metrics.tightBoundingRect.x + metrics.tightBoundingRect.width / 2))
-        y: Math.round(root.height / 2 - (baselineOffset + metrics.tightBoundingRect.y + metrics.tightBoundingRect.height / 2))
+        x: Theme.px(root.width / 2 - (metrics.tightBoundingRect.x + metrics.tightBoundingRect.width / 2), root.dpr)
+        y: Theme.px(root.height / 2 - (baselineOffset + metrics.tightBoundingRect.y + metrics.tightBoundingRect.height / 2), root.dpr)
     }
 }

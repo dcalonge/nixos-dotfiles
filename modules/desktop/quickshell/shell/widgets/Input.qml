@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.services
 
 FocusScope {
@@ -13,13 +14,14 @@ FocusScope {
     property alias text: field.text
     property alias font: field.font
 
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
     readonly property bool masked: password && !revealed
 
     signal accepted
     signal editingFinished
 
     implicitWidth: 200
-    implicitHeight: Theme.row
+    implicitHeight: Theme.px(Theme.row, dpr)
 
     Rectangle {
         visible: root.framed

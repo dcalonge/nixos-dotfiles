@@ -68,6 +68,9 @@ ShellRoot {
         PanelWindow {
             id: popup
 
+            readonly property real dpr: devicePixelRatio || 1
+            readonly property real borderPx: Theme.px(Theme.border, dpr)
+            readonly property real gapPx: Theme.px(Theme.gapsOut, dpr)
             readonly property var current: root.popups[Ui.open] ?? null
             property var activePopup: null
             property real activeAnchorX: -1
@@ -105,12 +108,12 @@ ShellRoot {
 
             Item {
                 x: popup.isOverlay ? 0
-                    : !popup.isCentered && popup.activeAnchorX >= 0 ? Math.max(Theme.gapsOut, Math.min(parent.width - width - Theme.gapsOut, Math.round(popup.activeAnchorX - width / 2)))
-                    : popup.isRight ? parent.width - width - Theme.gapsOut
-                    : Math.round((parent.width - width) / 2)
-                y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut
-                width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + (popup.hasFrame ? 2 * Theme.border : 0))
-                height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + (popup.hasFrame ? 2 * Theme.border : 0))
+                    : !popup.isCentered && popup.activeAnchorX >= 0 ? Theme.px(Math.max(popup.gapPx, Math.min(parent.width - width - popup.gapPx, popup.activeAnchorX - width / 2)), popup.dpr)
+                    : popup.isRight ? Theme.px(parent.width - width - popup.gapPx, popup.dpr)
+                    : Theme.px((parent.width - width) / 2, popup.dpr)
+                y: popup.isOverlay ? 0 : popup.isCentered ? Theme.px(Math.max(popup.gapPx, (parent.height - height) / 2), popup.dpr) : popup.gapPx
+                width: popup.isOverlay ? parent.width : Theme.pxCeil(Math.min(parent.width - 2 * popup.gapPx, content.width + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
+                height: popup.isOverlay ? parent.height : Theme.pxCeil(Math.min(parent.height - 2 * popup.gapPx, content.height + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
 
                 Rectangle {
                     visible: popup.hasFrame
@@ -127,8 +130,8 @@ ShellRoot {
 
                 Loader {
                     id: content
-                    x: popup.hasFrame ? Theme.border : 0
-                    y: popup.hasFrame ? Theme.border : 0
+                    x: popup.hasFrame ? popup.borderPx : 0
+                    y: popup.hasFrame ? popup.borderPx : 0
                     width: popup.isOverlay ? parent.width : undefined
                     height: popup.isOverlay ? parent.height : undefined
                     focus: true
@@ -153,6 +156,11 @@ ShellRoot {
             Ui.collectGarbage()
 
         PanelWindow {
+            id: polkitWindow
+
+            readonly property real dpr: devicePixelRatio || 1
+            readonly property real borderPx: Theme.px(Theme.border, dpr)
+
             anchors {
                 top: true
                 bottom: true
@@ -172,9 +180,10 @@ ShellRoot {
             }
 
             Rectangle {
-                anchors.centerIn: parent
-                width: polkitLoader.width + 2 * Theme.border
-                height: polkitLoader.height + 2 * Theme.border
+                x: Theme.px((parent.width - width) / 2, polkitWindow.dpr)
+                y: Theme.px((parent.height - height) / 2, polkitWindow.dpr)
+                width: Theme.pxCeil(polkitLoader.width + 2 * polkitWindow.borderPx, polkitWindow.dpr)
+                height: Theme.pxCeil(polkitLoader.height + 2 * polkitWindow.borderPx, polkitWindow.dpr)
                 color: Theme.bg
                 border.color: Theme.accent
                 border.width: Theme.border
@@ -185,8 +194,8 @@ ShellRoot {
 
                 Loader {
                     id: polkitLoader
-                    x: Theme.border
-                    y: Theme.border
+                    x: polkitWindow.borderPx
+                    y: polkitWindow.borderPx
                     focus: true
                     source: "panels/PolkitPanel.qml"
                     Keys.onEscapePressed: if (Ui.polkitFlow && !Ui.polkitFlow.isCompleted)

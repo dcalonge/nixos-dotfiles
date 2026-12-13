@@ -4,11 +4,16 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import Qt.labs.folderlistmodel
+import Quickshell
 import qs.services
 import qs.widgets
 
 Item {
     id: root
+
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real borderPx: Theme.px(Theme.border, dpr)
+    readonly property real padPx: Theme.px(Theme.pad, dpr)
 
     property string mode: "wallpapers"
     property int selectedIndex: 0
@@ -32,11 +37,11 @@ Item {
             isWallpaper: true
         }].concat(Preferences.themes ?? [])
 
-    readonly property int expandedWidth: Math.max(420, Math.min(720, Math.round(width * 0.46)))
-    readonly property int expandedHeight: Math.round(expandedWidth * 0.62)
-    readonly property int sliceWidth: Math.max(76, Math.min(108, Math.round(expandedWidth * 0.145)))
-    readonly property int sliceHeight: Math.round(expandedHeight * 0.88)
-    readonly property int sliceSpacing: -Math.round(sliceWidth * 0.24)
+    readonly property real expandedWidth: Theme.px(Math.max(420, Math.min(720, Math.round(width * 0.46))), dpr)
+    readonly property real expandedHeight: Theme.px(Math.round(expandedWidth * 0.62), dpr)
+    readonly property real sliceWidth: Theme.px(Math.max(76, Math.min(108, Math.round(expandedWidth * 0.145))), dpr)
+    readonly property real sliceHeight: Theme.px(Math.round(expandedHeight * 0.88), dpr)
+    readonly property real sliceSpacing: -Theme.px(Math.round(sliceWidth * 0.24), dpr)
     readonly property int skewOffset: 24
     readonly property int visibleRadius: Math.max(2, Math.min(6, Math.ceil((width - expandedWidth) / (2 * Math.max(24, sliceWidth + sliceSpacing)))))
 
@@ -169,14 +174,11 @@ Item {
 
     Rectangle {
         id: topBar
-        anchors {
-            top: parent.top
-            topMargin: 28
-            horizontalCenter: parent.horizontalCenter
-        }
+        x: Theme.px((parent.width - width) / 2, root.dpr)
+        y: Theme.px(28, root.dpr)
         z: 200
-        width: topRow.implicitWidth + 16
-        height: 40
+        width: Theme.pxCeil(topRow.implicitWidth + 16, root.dpr)
+        height: Theme.px(40, root.dpr)
         color: Theme.alpha(Theme.bg, 0.94)
         border.width: Theme.border
         border.color: Theme.accent
@@ -187,8 +189,9 @@ Item {
 
         Row {
             id: topRow
-            anchors.centerIn: parent
-            spacing: 6
+            x: Theme.px((parent.width - width) / 2, root.dpr)
+            y: Theme.px((parent.height - height) / 2, root.dpr)
+            spacing: Theme.px(6, root.dpr)
 
             Action {
                 icon: "󰸉"
@@ -210,8 +213,8 @@ Item {
             Rectangle {
                 visible: root.mode === "wallpapers"
                 anchors.verticalCenter: parent.verticalCenter
-                width: 1
-                height: 18
+                width: Theme.hairline(root.dpr)
+                height: Theme.px(18, root.dpr)
                 color: Theme.separator
             }
 
@@ -254,7 +257,7 @@ Item {
             height: root.expandedHeight
 
             readonly property real step: root.sliceWidth + root.sliceSpacing
-            readonly property real centerX: (width - root.expandedWidth) / 2
+            readonly property real centerX: Theme.px((width - root.expandedWidth) / 2, root.dpr)
 
             Repeater {
                 model: root.filteredWalls
@@ -274,7 +277,7 @@ Item {
 
                     visible: inWindow
                     x: targetX
-                    y: isSelected ? 0 : Math.round((root.expandedHeight - root.sliceHeight) / 2)
+                    y: isSelected ? 0 : Theme.px((root.expandedHeight - root.sliceHeight) / 2, root.dpr)
                     width: isSelected ? root.expandedWidth : root.sliceWidth
                     height: isSelected ? root.expandedHeight : root.sliceHeight
                     z: isSelected ? 100 : 50 - Math.abs(rel)
@@ -335,6 +338,7 @@ Item {
                                 property real strokeWidth: 0
 
                                 anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
                                 antialiasing: true
 
                                 ShapePath {
@@ -367,6 +371,8 @@ Item {
                                 anchors.fill: parent
                                 visible: false
                                 layer.enabled: true
+                                layer.smooth: true
+                                layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
 
                                 SliceShape {
                                     fill: "white"
@@ -377,6 +383,7 @@ Item {
                                 anchors.fill: parent
                                 layer.enabled: true
                                 layer.smooth: true
+                                layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
                                 layer.effect: MultiEffect {
                                     maskEnabled: true
                                     maskSource: maskShape
@@ -392,11 +399,12 @@ Item {
                                 Image {
                                     anchors.fill: parent
                                     source: "file://" + slice.modelData.filePath
-                                    sourceSize: Qt.size(root.expandedWidth, root.expandedHeight)
+                                    sourceSize: Qt.size(Theme.imageLoadSize(source, root.expandedWidth, root.dpr), Theme.imageLoadSize(source, root.expandedHeight, root.dpr))
                                     fillMode: Image.PreserveAspectCrop
                                     cache: false
                                     asynchronous: true
                                     smooth: true
+                                    mipmap: true
                                 }
 
                                 Rectangle {
@@ -446,10 +454,10 @@ Item {
 
     Rectangle {
         visible: root.mode === "themes"
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: 24
-        width: Math.min(parent.width - 64, 720)
-        height: themeCol.implicitHeight + 2 * Theme.pad + 2 * Theme.border
+        x: Theme.px((parent.width - width) / 2, root.dpr)
+        y: Theme.px((parent.height - height) / 2 + 24, root.dpr)
+        width: Theme.px(Math.min(parent.width - 64, 720), root.dpr)
+        height: Theme.pxCeil(themeCol.implicitHeight + 2 * root.padPx + 2 * root.borderPx, root.dpr)
         color: Theme.bg
         border.width: Theme.border
         border.color: Theme.accent
@@ -460,10 +468,10 @@ Item {
 
         Column {
             id: themeCol
-            x: Theme.border + Theme.pad
-            y: Theme.border + Theme.pad
-            width: parent.width - 2 * (Theme.border + Theme.pad)
-            spacing: 12
+            x: root.borderPx + root.padPx
+            y: root.borderPx + root.padPx
+            width: parent.width - 2 * (root.borderPx + root.padPx)
+            spacing: Theme.px(12, root.dpr)
 
             Item {
                 width: parent.width
@@ -522,8 +530,10 @@ Item {
                                 anchors.fill: parent
                                 anchors.margins: 2
                                 source: Wallpaper.path ? "file://" + Wallpaper.path : ""
-                                sourceSize: Qt.size(200, 120)
+                                sourceSize: Qt.size(Theme.imageLoadSize(source, Math.max(1, Math.round(themeGrid.cardWidth) - 4), root.dpr), Theme.imageLoadSize(source, 72, root.dpr))
                                 fillMode: Image.PreserveAspectCrop
+                                smooth: true
+                                mipmap: true
                                 cache: false
                                 asynchronous: true
                             }

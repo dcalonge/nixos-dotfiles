@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.services
 
 Rectangle {
@@ -10,13 +11,14 @@ Rectangle {
     property bool active: false
     property bool urgent: false
     property int fontSize: Theme.smallSize
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
     readonly property bool hot: area.containsMouse && enabled
     readonly property color tone: urgent ? Theme.error : primary ? Theme.accent : Theme.fg
 
     signal clicked
 
-    implicitWidth: Math.max(height, contentRow.implicitWidth + 20)
-    implicitHeight: 28
+    implicitWidth: Theme.pxCeil(Math.max(height, contentRow.implicitWidth + 20), dpr)
+    implicitHeight: Theme.px(28, dpr)
     color: area.pressed ? Theme.alpha(tone, 0.24)
         : hot ? Theme.alpha(tone, 0.14)
         : primary ? Theme.alpha(Theme.accent, 0.18)
@@ -47,8 +49,9 @@ Rectangle {
 
     Row {
         id: contentRow
-        anchors.centerIn: parent
-        spacing: 6
+        x: Theme.px((parent.width - width) / 2, root.dpr)
+        y: Theme.px((parent.height - height) / 2, root.dpr)
+        spacing: Theme.px(6, root.dpr)
 
         Label {
             visible: root.icon !== ""

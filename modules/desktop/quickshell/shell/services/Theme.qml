@@ -48,6 +48,66 @@ Singleton {
         return Qt.rgba(c.r, c.g, c.b, Math.max(0, Math.min(1, a)));
     }
 
+    // Smallest whole logical step that maps to an integer physical pixel under
+    // Wayland wp_fractional_scale_v1 (which communicates scales in 1/120ths).
+    function deviceStep(dpr) {
+        const s = dpr > 0 ? dpr : 1;
+        let a = Math.round(s * 120);
+        let b = 120;
+        while (b) {
+            const t = a % b;
+            a = b;
+            b = t;
+        }
+        return a > 0 ? 120 / a : 1;
+    }
+
+    function surfaceExtent(value, dpr) {
+        const step = deviceStep(dpr);
+        return Math.max(step, Math.ceil(value / step - 0.001) * step);
+    }
+
+    function surfacePos(value, dpr) {
+        const step = deviceStep(dpr);
+        return Math.round(value / step) * step;
+    }
+
+    function px(value, dpr) {
+        const s = dpr > 0 ? dpr : 1;
+        return Math.round(value * s) / s;
+    }
+
+    function pxCeil(value, dpr) {
+        if (value <= 0)
+            return 0;
+        const s = dpr > 0 ? dpr : 1;
+        return Math.ceil(value * s - 0.001) / s;
+    }
+
+    function hairline(dpr) {
+        const s = dpr > 0 ? dpr : 1;
+        return 1 / s;
+    }
+
+    // Matches Qt's QQuickPixmap::isScalableImageFormat: Qt multiplies sourceSize
+    // by window DPR automatically for image:// providers and SVG/PDF files, but
+    // not for raster file:// paths or data: URLs.
+    function scalesWithWindow(url) {
+        const text = String(url || "");
+        if (text.startsWith("image:"))
+            return true;
+        if (text.startsWith("data:"))
+            return false;
+        const path = text.replace(/[?#].*$/, "").toLowerCase();
+        return path.endsWith(".svg") || path.endsWith(".svgz") || path.endsWith(".pdf");
+    }
+
+    function imageLoadSize(url, size, dpr) {
+        const s = dpr > 0 ? dpr : 1;
+        const raw = scalesWithWindow(url) ? size : size * s;
+        return Math.max(1, Math.ceil(raw));
+    }
+
     function level(icons, fraction) {
         return icons[Math.max(0, Math.min(icons.length - 1, Math.floor(fraction * icons.length)))];
     }

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 
 Column {
@@ -17,6 +18,8 @@ Column {
     property alias actions: actions.data
     property var keys: []
     property bool helping: false
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property real padPx: Theme.px(Theme.pad, dpr)
 
     function toggleHelp() {
         helping = !helping;
@@ -32,14 +35,14 @@ Column {
     Item {
         visible: root.heroVisible
         width: parent.width
-        height: visible ? Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, actions.implicitHeight) + 2 * Theme.pad : 0
+        height: visible ? Theme.pxCeil(Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, actions.implicitHeight) + 2 * root.padPx, root.dpr) : 0
 
         Glyph {
             id: heroIcon
-            x: Theme.pad
+            x: root.padPx
+            y: Theme.px((parent.height - height) / 2, root.dpr)
             width: Theme.heroIconSlot
             height: Theme.heroIconSlot
-            anchors.verticalCenter: parent.verticalCenter
             text: root.icon
             color: root.iconColor
             glyphOpacity: root.iconOpacity
@@ -50,12 +53,12 @@ Column {
             id: heroLabels
             anchors {
                 left: heroIcon.right
-                leftMargin: 14
+                leftMargin: Theme.px(14, root.dpr)
                 right: actions.left
-                rightMargin: actions.width > 0 ? 12 : Theme.pad
-                verticalCenter: parent.verticalCenter
+                rightMargin: actions.width > 0 ? Theme.px(12, root.dpr) : root.padPx
             }
-            spacing: 2
+            y: Theme.px((parent.height - height) / 2, root.dpr)
+            spacing: Theme.px(2, root.dpr)
 
             Label {
                 width: parent.width
@@ -79,44 +82,41 @@ Column {
 
         Row {
             id: actions
-            anchors {
-                right: parent.right
-                rightMargin: Theme.pad
-                verticalCenter: parent.verticalCenter
-            }
-            spacing: 8
+            x: Theme.px(parent.width - width - root.padPx, root.dpr)
+            y: Theme.px((parent.height - height) / 2, root.dpr)
+            spacing: Theme.px(8, root.dpr)
         }
     }
 
     Separator {
         visible: root.heroVisible
-        x: Theme.pad
-        width: parent.width - 2 * Theme.pad
+        x: root.padPx
+        width: Theme.px(parent.width - 2 * root.padPx, root.dpr)
     }
 
     Column {
         id: body
         visible: !root.helping
-        x: Theme.pad
-        width: parent.width - 2 * Theme.pad
-        topPadding: Theme.pad
-        bottomPadding: Theme.pad
-        spacing: 12
+        x: root.padPx
+        width: Theme.px(parent.width - 2 * root.padPx, root.dpr)
+        topPadding: root.padPx
+        bottomPadding: root.padPx
+        spacing: Theme.px(12, root.dpr)
     }
 
     Item {
         visible: root.helping
         width: parent.width
-        implicitHeight: help.implicitHeight + 2 * Theme.pad
+        implicitHeight: Theme.pxCeil(help.implicitHeight + 2 * root.padPx, root.dpr)
 
         GridLayout {
             id: help
-            x: Theme.pad
-            y: Theme.pad
-            width: parent.width - 2 * Theme.pad
+            x: root.padPx
+            y: root.padPx
+            width: Theme.px(parent.width - 2 * root.padPx, root.dpr)
             columns: 2
-            columnSpacing: Theme.pad
-            rowSpacing: 6
+            columnSpacing: root.padPx
+            rowSpacing: Theme.px(6, root.dpr)
             Keys.onPressed: event => {
                 root.toggleHelp();
                 event.accepted = true;

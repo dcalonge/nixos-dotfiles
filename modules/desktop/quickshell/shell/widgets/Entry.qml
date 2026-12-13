@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Widgets
 import qs.services
 
@@ -16,11 +17,12 @@ Rectangle {
     property bool active: false
     property bool clickable: true
     readonly property alias hovered: hover.hovered
+    readonly property real dpr: QsWindow.window?.devicePixelRatio ?? 1
     default property alias trailing: extra.data
 
     signal clicked
 
-    implicitHeight: subtitle !== "" ? 50 : Theme.row
+    implicitHeight: Theme.px(subtitle !== "" ? 50 : Theme.row, dpr)
     color: selected ? Theme.hoverFill : active ? Theme.selectedFill : "transparent"
     border.width: selected ? 1 : 0
     border.color: Theme.hoverBorder
@@ -54,6 +56,8 @@ Rectangle {
     IconImage {
         id: iconImage
 
+        readonly property int loadSize: Theme.imageLoadSize(source, root.iconSize, root.dpr)
+
         visible: root.icon !== ""
         anchors {
             left: parent.left
@@ -62,6 +66,10 @@ Rectangle {
         }
         implicitSize: root.iconSize
         source: root.icon
+        asynchronous: true
+        mipmap: true
+        backer.smooth: true
+        backer.sourceSize: Qt.size(loadSize, loadSize)
     }
 
     Glyph {
