@@ -56,10 +56,10 @@
           output = "${config.xdg.cacheHome}/wal/colors.json";
           hook = "pywalfox update || true";
         };
-        mango = {
-          input = "mango.conf";
-          output = "${cfgHome}/mango/colors.conf";
-          hook = "mmsg dispatch reload_config";
+        umbriel = {
+          input = "umbriel.toml";
+          output = "${cfgHome}/umbriel/colors.toml";
+          hook = "umbriel msg config-reload || true";
         };
       };
 

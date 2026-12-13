@@ -14,11 +14,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Only its Home Manager module is used; the compositor is pkgs.mango.
-    mango = {
-      url = "github:mangowm/mango";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    umbriel.url = "github:noctalia-dev/umbriel/cachix";
 
     nixvim = {
       url = "github:nix-community/nixvim";

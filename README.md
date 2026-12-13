@@ -1,7 +1,7 @@
 # nixos-dotfiles
 
 NixOS configuration for my two laptops (one AMD, one Intel): a flake that
-builds the system and, through Home Manager, the user environment (Mango WM,
+builds the system and, through Home Manager, the user environment (Umbriel,
 a Quickshell desktop shell, foot, fish, Neovim, …). Migrated from my
 [Arch dotfiles](https://github.com/dcalonge/dotfiles).
 
@@ -23,7 +23,7 @@ shared modules in `flake.modules`.
 | `nixvim.neovim` | Nixvim settings, loaded into `programs.nixvim` by `base/neovim/neovim.nix` |
 
 Each folder only adds to the module it's named after, and each file in it is
-one feature (`base/locale.nix`, `desktop/mango.nix`, …). `home-manager.nix`
+one feature (`base/locale.nix`, `desktop/umbriel.nix`, …). `home-manager.nix`
 makes `nixos.base` and `nixos.desktop` bring their Home Manager counterpart for
 the user.
 
@@ -39,7 +39,7 @@ modules/
                              shell (fish, /bin/sh), tools (yazi, btop), opencode/,
                              neovim/ (Nixvim modelled on LazyVim; files/ has the
                              colorscheme and its reload hook)
-  desktop/                   mango, session (tty login, user services), foot,
+  desktop/                   umbriel, session (tty login, user services), foot,
                              firefox, media (zathura, mpv,
                              imv), audio, fonts,
                              hardware (graphics, bluetooth, power), flatpak,
@@ -78,7 +78,7 @@ folder of the module it belongs to:
 On every push and pull request, GitHub Actions runs `nix flake check`, which
 evaluates both hosts and builds each one's full NixOS system
 (`system.build.toplevel` in `modules/checks.nix`), including its Home Manager
-generation, Mango's config check, the scripts and Nixvim. It also checks
+generation, Umbriel's config check, the scripts and Nixvim. It also checks
 formatting.
 
 ### Updates
@@ -147,17 +147,17 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   Manager uses the system's `pkgs`, so the scripts overlay is available
   everywhere. Generated config files are read-only links into the Nix store; a
   real file in the way on first activation is renamed to `*.hm-backup`.
-- **Packages come from nixpkgs.** `flake.lock` pins exact commits; updating
+- **Packages come from nixpkgs (and Umbriel's Cachix flake).** `flake.lock` pins exact commits; updating
   moves every input to its latest. Firefox gets
   [Betterfox](https://github.com/yokoffing/Betterfox)'s `user.js` from a
-  non-flake input and its extensions through the policy
-  input is only used for its Home Manager module, which writes
-  `~/.config/mango/config.conf` and checks it with `mango -p` at build time,
-  so an invalid key fails the build.
+  non-flake input and its extensions through the policy. Umbriel comes from its
+  `cachix` branch (`https://noctalia.cachix.org`), writes
+  `~/.config/umbriel/config.toml`, and is checked with `umbriel config validate`
+  at build time, so an invalid key fails the build.
 - **Login.** tty1 asks only for the password (`services.getty`), then the bash
-  login shell runs `exec mango`. Mango starts `mango-session.target`, which
-  runs quickshell (which is also the polkit agent and the lock screen), cliphist and
-  udiskie as user services.
+  login shell runs `exec start-umbriel`. Umbriel starts `umbriel-session.target`
+  (and `graphical-session.target`), which runs quickshell (which is also the
+  polkit agent and the lock screen), cliphist and udiskie as user services.
 - **Scripts are packages.** Each `modules/desktop/scripts/<name>.sh` is built with
   `writeShellApplication`, which puts its dependencies on `PATH` and runs
   shellcheck at build time. `@flakeDir@` is replaced with the repo path.
@@ -189,7 +189,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   data behind them lives in singletons in `services/` (`Weather`, `Updates`, `Displays`,
   `Wallpaper`, `Brightness`, `Preferences`, `Ui`). The displays panel edits the layout
   (drag monitors, mode, scale, rotation), applies it with `wlr-randr` and
-  writes it as Mango monitor rules to `~/.config/mango/monitors.conf`, so it
+  writes it as Umbriel `[output]` blocks to `~/.config/umbriel/monitors.toml`, so it
   survives restarts; it also saves, applies and deletes layout profiles (`p`),
   kept in Quickshell's state directory. It also sets the
   built-in screen's brightness and the night light (Quickshell runs `wlsunset`
@@ -240,8 +240,8 @@ that app's config.
 ## Installing
 
 Check the timezone, locale and console keyboard layout in
-`modules/base/locale.nix`, and Mango's keyboard layouts (`xkb_rules_layout`) in
-`modules/desktop/mango.nix`, first.
+`modules/base/locale.nix`, and Umbriel's keyboard layouts (`input.keyboard.layout`) in
+`modules/desktop/umbriel.nix`, first.
 
 ### From the NixOS minimal ISO
 
@@ -276,7 +276,7 @@ nixos-enter --root /mnt -c 'passwd daniel && chown -R daniel:users /home/daniel'
 reboot
 ```
 
-After rebooting, log in on tty1 with daniel's password; Mango starts
+After rebooting, log in on tty1 with daniel's password; Umbriel starts
 automatically. Connect to Wi-Fi with `nmtui` or `SUPER+w`. Run `nix fmt`
 before committing the generated hardware config, or the CI formatting check
 fails.

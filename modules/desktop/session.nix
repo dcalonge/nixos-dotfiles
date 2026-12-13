@@ -6,7 +6,7 @@ in
   flake.modules.nixos.desktop = {
     security.polkit.enable = true;
 
-    # tty1 asks only for the password; the login shell then starts Mango
+    # tty1 asks only for the password; the login shell then starts Umbriel
     services.getty = {
       loginOptions = "-- ${username}";
       extraArgs = [
@@ -40,9 +40,6 @@ in
       home.sessionVariables = {
         GRIM_DEFAULT_DIR = "${config.home.homeDirectory}/Pictures/Screenshots/";
         ELECTRON_OZONE_PLATFORM_HINT = "auto";
-        XDG_CURRENT_DESKTOP = "mango";
-        XDG_SESSION_TYPE = "wayland";
-        XDG_SESSION_DESKTOP = "mango";
         QT_QPA_PLATFORM = "wayland";
         QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
       };
@@ -61,7 +58,7 @@ in
         enable = true;
         profileExtra = ''
           if [ -z "$WAYLAND_DISPLAY" ] && [ -n "$XDG_VTNR" ] && [ "$XDG_VTNR" -eq 1 ]; then
-            exec ${lib.getExe' config.wayland.windowManager.mango.package "mango"} >"$HOME/.mango.log" 2>&1
+            exec ${lib.getExe' config.programs.umbriel.package "start-umbriel"}
           fi
         '';
       };

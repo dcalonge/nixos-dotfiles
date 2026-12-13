@@ -19,6 +19,10 @@ Singleton {
     readonly property real maxScale: 3
     readonly property real scaleStep: 0.05
 
+    function isBuiltIn(name) {
+        return /^(eDP|LVDS|DSI)-/.test(name ?? "");
+    }
+
     function reload() {
         read.running = true;
     }
@@ -63,15 +67,27 @@ Singleton {
     }
 
     function rule(o) {
-        const match = `monitor_rule=name:^${o.name}$`;
+        const header = `[output.${JSON.stringify(o.name)}]`;
         if (!o.enabled)
-            return match + ",disable:1";
-        return `${match},width:${o.mode.width},height:${o.mode.height},refresh:${format(o.mode.refresh)},x:${o.x},y:${o.y},scale:${format(o.scale)},rr:${Math.max(0, transforms.indexOf(o.transform))}`;
+            return `${header}\nenabled = false`;
+        const mode = `${o.mode.width}x${o.mode.height}` + (o.mode.refresh ? `@${format(o.mode.refresh)}` : "");
+        return [header, "enabled = true", `mode = "${mode}"`, `position = [${o.x}, ${o.y}]`, `scale = ${format(o.scale)}`, `transform = "${o.transform}"`].join("\n");
     }
 
     function saveRules() {
-        const kept = rules.text().split("\n").filter(line => line && !outputs.some(o => line.startsWith(`monitor_rule=name:^${o.name}$,`)));
-        rules.setText(kept.concat(outputs.map(rule)).join("\n") + "\n");
+        const managed = new Set(outputs.map(o => o.name));
+        const kept = [];
+        let skip = false;
+        for (const line of rules.text().split("\n")) {
+            const m = line.match(/^\[output\.(?:"([^"]+)"|([^\]]+))\]\s*$/);
+            if (m)
+                skip = managed.has(m[1] ?? m[2]);
+            if (!skip)
+                kept.push(line);
+        }
+        const prefix = kept.join("\n").trim();
+        const sections = outputs.map(rule).join("\n\n");
+        rules.setText((prefix ? prefix + "\n\n" : "") + sections + "\n");
     }
 
     function revert() {
@@ -106,7 +122,7 @@ Singleton {
     function setScale(name, scale) {
         const snapped = Math.round(scale / scaleStep) * scaleStep;
         edit(name, {
-            scale: Math.max(minScale, Math.min(maxScale, Number(snapped.toFixed(2))))
+            scale: Theme.clamp(Number(snapped.toFixed(2)), minScale, maxScale)
         });
     }
 
@@ -330,7 +346,7 @@ Singleton {
 
     FileView {
         id: rules
-        path: Quickshell.env("HOME") + "/.config/mango/monitors.conf"
+        path: Quickshell.env("HOME") + "/.config/umbriel/monitors.toml"
         printErrors: false
         onSaveFailed: root.error = "Applied, but could not save it for the next start"
     }

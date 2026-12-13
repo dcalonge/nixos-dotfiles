@@ -70,7 +70,7 @@ Scope {
 
                 width: Theme.pxCeil(Math.min(parent.width, 256, Math.max(104, 2 * osdWindow.borderPx + 28 + osdRow.implicitWidth)), osdWindow.dpr)
                 height: Theme.px(44, osdWindow.dpr)
-                x: Theme.px((parent.width - width) / 2, osdWindow.dpr)
+                x: Theme.center(parent.width, width, osdWindow.dpr)
                 y: Theme.px(parent.height - height, osdWindow.dpr)
                 color: Theme.alpha(Theme.bg, 0.97)
                 border.color: Theme.accent
@@ -78,8 +78,8 @@ Scope {
 
                 Row {
                     id: osdRow
-                    x: Theme.px((parent.width - width) / 2, osdWindow.dpr)
-                    y: Theme.px((parent.height - height) / 2, osdWindow.dpr)
+                    x: Theme.center(parent.width, width, osdWindow.dpr)
+                    y: Theme.center(parent.height, height, osdWindow.dpr)
                     spacing: Theme.px(10, osdWindow.dpr)
 
                     Glyph {
@@ -99,7 +99,7 @@ Scope {
                         color: Theme.alpha(Theme.fg, 0.25)
 
                         Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, root.osdValue / 100))
+                            width: parent.width * Theme.clamp(root.osdValue / 100, 0, 1)
                             height: parent.height
                             radius: parent.radius
                             color: root.osdValue > 100 ? Theme.warning : Theme.accent
@@ -189,18 +189,13 @@ Scope {
         }
 
         function layout(): void {
-            Ui.exec(["bash", "-c", "mmsg dispatch switch_keyboard_layout >/dev/null && sleep 0.1 && mmsg get keyboardlayout"], text => {
-                const lines = text.trim().split("\n").filter(l => l);
-                const last = lines[lines.length - 1] ?? "";
+            Ui.exec(["bash", "-c", "umbriel msg keyboard-layout-next >/dev/null && umbriel keyboard-layouts --json"], text => {
                 try {
-                    const data = JSON.parse(last);
-                    const name = data.layout || data.keyboardlayout || "";
+                    const data = JSON.parse(text);
+                    const name = data.names?.[data.current_index] || "";
                     if (name)
                         root.show("󰌌", -1, name);
-                } catch (e) {
-                    if (last)
-                        root.show("󰌌", -1, last);
-                }
+                } catch (e) {}
             });
         }
 
