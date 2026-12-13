@@ -134,7 +134,7 @@ ShellRoot {
 
             Item {
                 x: popup.isOverlay ? 0
-                    : popup.activeAnchorX >= 0 ? Math.max(Theme.gapsOut, Math.min(parent.width - width - Theme.gapsOut, Math.round(popup.activeAnchorX - width / 2)))
+                    : !popup.isCentered && popup.activeAnchorX >= 0 ? Math.max(Theme.gapsOut, Math.min(parent.width - width - Theme.gapsOut, Math.round(popup.activeAnchorX - width / 2)))
                     : popup.isRight ? parent.width - width - Theme.gapsOut
                     : Math.round((parent.width - width) / 2)
                 y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut

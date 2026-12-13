@@ -111,6 +111,11 @@ PanelWindow {
         readonly property bool isOpen: panelName !== "" && Ui.open === panelName
         readonly property color fgColor: urgent ? Theme.error : isOpen || active ? Theme.accent : color
 
+        function openPanel() {
+            if (panelName !== "")
+                Ui.toggle(panelName, button.mapToItem(null, button.width / 2, 0).x);
+        }
+
         onTipChanged: if (area.containsMouse && bar.tipTarget === button)
             bar.tipText = tip
 
@@ -287,7 +292,7 @@ PanelWindow {
                 if (mouse.button === Qt.RightButton)
                     Preferences.data.dnd = !Preferences.data.dnd;
                 else
-                    Ui.toggle("clock");
+                    openPanel();
             }
         }
 
@@ -299,7 +304,7 @@ PanelWindow {
             icon: now ? Weather.icon(now.weather_code, now.is_day) : "󰖐"
             text: now ? Math.round(now.temperature_2m) + "°C" : "--°C"
             tip: now ? `${Weather.city ? Weather.city + "\n" : ""}${Weather.describe(now.weather_code)}\nFeels ${Math.round(now.apparent_temperature)}°  Hum ${now.relative_humidity_2m}%  Wind ${Math.round(now.wind_speed_10m)} km/h ${Weather.compass(now.wind_direction_10m)}` : Weather.error
-            onClicked: Ui.toggle("weather")
+            onClicked: openPanel()
         }
 
         BarButton {
@@ -310,7 +315,7 @@ PanelWindow {
             text: String(Updates.entries.length)
             active: Updates.entries.length > 0
             tip: Updates.entries.join("\n") || "Up to date"
-            onClicked: Ui.toggle("updates")
+            onClicked: openPanel()
         }
 
         BarButton {
@@ -366,13 +371,12 @@ PanelWindow {
         spacing: 4
 
         BarButton {
-            id: trayButton
             visible: SystemTray.items.values.some(i => i.status !== Status.Passive)
             panelName: "tray"
             horizontalPadding: 5
             icon: Ui.open === "tray" ? "󰅃" : "󰅀"
             tip: "System tray"
-            onClicked: Ui.toggle("tray", trayButton.mapToItem(null, trayButton.width / 2, 0).x)
+            onClicked: openPanel()
         }
 
         BarButton {
@@ -387,7 +391,7 @@ PanelWindow {
                     audio.muted = !audio.muted;
                     Ui.showOsd(Theme.volumeIcon(audio, bar.sink), audio.muted ? -1 : audio.volume * 100, audio.muted ? "Muted" : "");
                 } else {
-                    Ui.toggle("audio");
+                    openPanel();
                 }
             }
             onScrolled: step => {
@@ -403,7 +407,7 @@ PanelWindow {
             horizontalPadding: 5
             icon: Quickshell.screens.length > 1 ? "󰍺" : (bar.screenHasBacklight ? Theme.brightnessIcon(Brightness.percent) : "󰍹")
             tip: bar.screenHasBacklight ? "Brightness: " + Brightness.percent + "% · Displays" : "Displays"
-            onClicked: Ui.toggle("displays")
+            onClicked: openPanel()
             onScrolled: step => {
                 if (!bar.screenHasBacklight)
                     return;
@@ -425,7 +429,7 @@ PanelWindow {
                 if (mouse.button === Qt.RightButton && bar.adapter)
                     bar.adapter.enabled = !bar.adapter.enabled;
                 else
-                    Ui.toggle("bluetooth");
+                    openPanel();
             }
         }
 
@@ -439,7 +443,7 @@ PanelWindow {
                 if (mouse.button === Qt.RightButton)
                     Networking.wifiEnabled = !Networking.wifiEnabled;
                 else
-                    Ui.toggle("wifi");
+                    openPanel();
             }
         }
 
@@ -461,7 +465,7 @@ PanelWindow {
                 if (mouse.button === Qt.RightButton)
                     Preferences.data.showBatteryPercent = !Preferences.data.showBatteryPercent;
                 else
-                    Ui.toggle("system");
+                    openPanel();
             }
         }
 
@@ -471,7 +475,7 @@ PanelWindow {
             horizontalPadding: 5
             icon: "󰍛"
             tip: "System & Power"
-            onClicked: Ui.toggle("system")
+            onClicked: openPanel()
         }
     }
 }
