@@ -39,7 +39,7 @@ PopupWindow {
     Rectangle {
         anchors.fill: parent
         color: Theme.bg
-        border.color: Theme.accent
+        border.color: Theme.normalBorder
         border.width: 1
 
         Label {
