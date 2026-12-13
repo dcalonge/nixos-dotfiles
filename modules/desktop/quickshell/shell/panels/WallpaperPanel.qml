@@ -40,24 +40,6 @@ Item {
     readonly property int skewOffset: 24
     readonly property int visibleRadius: Math.max(2, Math.min(6, Math.ceil((width - expandedWidth) / (2 * Math.max(24, sliceWidth + sliceSpacing)))))
 
-    readonly property var visibleSlices: {
-        if (!filteredWalls.length || wallIndex < 0)
-            return [];
-        const out = [];
-        for (let rel = -visibleRadius; rel <= visibleRadius; rel++) {
-            const idx = wallIndex + rel;
-            if (idx >= 0 && idx < filteredWalls.length) {
-                out.push({
-                    wallIndex: idx,
-                    rel,
-                    filePath: filteredWalls[idx].filePath,
-                    label: filteredWalls[idx].label
-                });
-            }
-        }
-        return out;
-    }
-
     function formatLabel(name) {
         return name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
     }
@@ -75,13 +57,13 @@ Item {
                 });
             }
         }
-        allWalls = list;
         if (!initializedSelection && list.length > 0) {
             const cur = list.findIndex(w => w.filePath === Wallpaper.current);
             if (cur >= 0)
                 selectedIndex = cur;
             initializedSelection = true;
         }
+        allWalls = list;
     }
 
     function stepWall(delta) {
@@ -275,28 +257,30 @@ Item {
             readonly property real centerX: (width - root.expandedWidth) / 2
 
             Repeater {
-                model: root.visibleSlices
+                model: root.filteredWalls
 
                 Item {
                     id: slice
 
                     required property var modelData
-                    readonly property bool isSelected: modelData.rel === 0
-                    readonly property bool isCurrent: modelData.filePath === Wallpaper.current
-                    readonly property real targetX: isSelected ? carousel.centerX : (modelData.rel < 0 ? carousel.centerX + modelData.rel * carousel.step : carousel.centerX + root.expandedWidth + root.sliceSpacing + (modelData.rel - 1) * carousel.step)
+                    required property int index
 
+                    readonly property int rel: index - root.wallIndex
+                    readonly property bool isSelected: rel === 0
+                    readonly property bool isCurrent: modelData.filePath === Wallpaper.current
+                    readonly property bool inWindow: Math.abs(rel) <= root.visibleRadius
+                    readonly property bool shouldLoad: Math.abs(rel) <= root.visibleRadius + 1
+                    readonly property real targetX: isSelected ? carousel.centerX : (rel < 0 ? carousel.centerX + rel * carousel.step : carousel.centerX + root.expandedWidth + root.sliceSpacing + (rel - 1) * carousel.step)
+
+                    visible: inWindow
                     x: targetX
                     y: isSelected ? 0 : Math.round((root.expandedHeight - root.sliceHeight) / 2)
                     width: isSelected ? root.expandedWidth : root.sliceWidth
                     height: isSelected ? root.expandedHeight : root.sliceHeight
-                    z: isSelected ? 100 : 50 - Math.abs(modelData.rel)
-
-                    readonly property real topLeft: root.skewOffset
-                    readonly property real topRight: width
-                    readonly property real bottomRight: width - root.skewOffset
-                    readonly property real bottomLeft: 0
+                    z: isSelected ? 100 : 50 - Math.abs(rel)
 
                     Behavior on x {
+                        enabled: slice.inWindow
                         NumberAnimation {
                             duration: 180
                             easing.type: Easing.Bezier
@@ -304,99 +288,140 @@ Item {
                         }
                     }
 
-                    component SliceShape: Shape {
-                        id: shape
-
-                        property color fill: "transparent"
-                        property color stroke: "transparent"
-                        property real strokeWidth: 0
-
-                        anchors.fill: parent
-                        antialiasing: true
-
-                        ShapePath {
-                            fillColor: shape.fill
-                            strokeColor: shape.stroke
-                            strokeWidth: shape.strokeWidth
-                            startX: slice.topLeft
-                            startY: 0
-                            PathLine {
-                                x: slice.topRight
-                                y: 0
-                            }
-                            PathLine {
-                                x: slice.bottomRight
-                                y: slice.height
-                            }
-                            PathLine {
-                                x: slice.bottomLeft
-                                y: slice.height
-                            }
-                            PathLine {
-                                x: slice.topLeft
-                                y: 0
-                            }
+                    Behavior on y {
+                        enabled: slice.inWindow
+                        NumberAnimation {
+                            duration: 180
+                            easing.type: Easing.Bezier
+                            easing.bezierCurve: Theme.easeOut
                         }
                     }
 
-                    Item {
-                        id: maskShape
-                        anchors.fill: parent
-                        visible: false
-                        layer.enabled: true
-
-                        SliceShape {
-                            fill: "white"
+                    Behavior on width {
+                        enabled: slice.inWindow
+                        NumberAnimation {
+                            duration: 180
+                            easing.type: Easing.Bezier
+                            easing.bezierCurve: Theme.easeOut
                         }
                     }
 
-                    Item {
+                    Behavior on height {
+                        enabled: slice.inWindow
+                        NumberAnimation {
+                            duration: 180
+                            easing.type: Easing.Bezier
+                            easing.bezierCurve: Theme.easeOut
+                        }
+                    }
+
+                    Loader {
+                        active: slice.shouldLoad
                         anchors.fill: parent
-                        layer.enabled: true
-                        layer.smooth: true
-                        layer.effect: MultiEffect {
-                            maskEnabled: true
-                            maskSource: maskShape
-                            maskThresholdMin: 0.3
-                            maskSpreadAtMin: 0.3
-                        }
 
-                        Rectangle {
-                            anchors.fill: parent
-                            color: Theme.bg
-                        }
+                        sourceComponent: Item {
+                            id: content
 
-                        Image {
-                            anchors.fill: parent
-                            source: "file://" + slice.modelData.filePath
-                            sourceSize: Qt.size(root.expandedWidth, root.expandedHeight)
-                            fillMode: Image.PreserveAspectCrop
-                            cache: false
-                            asynchronous: true
-                            smooth: true
-                        }
+                            readonly property real topLeft: root.skewOffset
+                            readonly property real topRight: width
+                            readonly property real bottomRight: width - root.skewOffset
+                            readonly property real bottomLeft: 0
 
-                        Rectangle {
-                            anchors.fill: parent
-                            color: Theme.alpha(Theme.bg, slice.isSelected ? 0 : 0.45)
+                            component SliceShape: Shape {
+                                id: shape
 
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Theme.animNormal
+                                property color fill: "transparent"
+                                property color stroke: "transparent"
+                                property real strokeWidth: 0
+
+                                anchors.fill: parent
+                                antialiasing: true
+
+                                ShapePath {
+                                    fillColor: shape.fill
+                                    strokeColor: shape.stroke
+                                    strokeWidth: shape.strokeWidth
+                                    startX: content.topLeft
+                                    startY: 0
+                                    PathLine {
+                                        x: content.topRight
+                                        y: 0
+                                    }
+                                    PathLine {
+                                        x: content.bottomRight
+                                        y: content.height
+                                    }
+                                    PathLine {
+                                        x: content.bottomLeft
+                                        y: content.height
+                                    }
+                                    PathLine {
+                                        x: content.topLeft
+                                        y: 0
+                                    }
                                 }
                             }
+
+                            Item {
+                                id: maskShape
+                                anchors.fill: parent
+                                visible: false
+                                layer.enabled: true
+
+                                SliceShape {
+                                    fill: "white"
+                                }
+                            }
+
+                            Item {
+                                anchors.fill: parent
+                                layer.enabled: true
+                                layer.smooth: true
+                                layer.effect: MultiEffect {
+                                    maskEnabled: true
+                                    maskSource: maskShape
+                                    maskThresholdMin: 0.3
+                                    maskSpreadAtMin: 0.3
+                                }
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: Theme.bg
+                                }
+
+                                Image {
+                                    anchors.fill: parent
+                                    source: "file://" + slice.modelData.filePath
+                                    sourceSize: Qt.size(root.expandedWidth, root.expandedHeight)
+                                    fillMode: Image.PreserveAspectCrop
+                                    cache: false
+                                    asynchronous: true
+                                    smooth: true
+                                }
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: Theme.alpha(Theme.bg, slice.isSelected ? 0 : 0.45)
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.animNormal
+                                        }
+                                    }
+                                }
+                            }
+
+                            SliceShape {
+                                stroke: slice.isSelected ? Theme.accent : slice.isCurrent ? Theme.fg : Theme.alpha(Theme.fg, 0.28)
+                                strokeWidth: slice.isSelected ? 3 : 1
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: slice.isSelected ? root.applyWall(slice.modelData.filePath) : (root.selectedIndex = slice.index)
+                            }
                         }
-                    }
-
-                    SliceShape {
-                        stroke: slice.isSelected ? Theme.accent : slice.isCurrent ? Theme.fg : Theme.alpha(Theme.fg, 0.28)
-                        strokeWidth: slice.isSelected ? 3 : 1
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: slice.isSelected ? root.applyWall(slice.modelData.filePath) : (root.selectedIndex = slice.modelData.wallIndex)
                     }
                 }
             }

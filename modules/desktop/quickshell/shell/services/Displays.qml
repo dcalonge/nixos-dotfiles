@@ -159,47 +159,71 @@ Singleton {
         const yEdges = [];
         for (const o of others) {
             const os = size(o);
-            xEdges.push(Math.floor(o.x - s.w), Math.round(o.x), Math.round(o.x + os.w - s.w), Math.ceil(o.x + os.w));
-            yEdges.push(Math.floor(o.y - s.h), Math.round(o.y), Math.round(o.y + os.h - s.h), Math.ceil(o.y + os.h));
+            xEdges.push(Math.floor(o.x - s.w), Math.round(o.x), Math.round(o.x + (os.w - s.w) / 2), Math.round(o.x + os.w - s.w), Math.ceil(o.x + os.w));
+            yEdges.push(Math.floor(o.y - s.h), Math.round(o.y), Math.round(o.y + (os.h - s.h) / 2), Math.round(o.y + os.h - s.h), Math.ceil(o.y + os.h));
         }
 
         let rx = x;
         let ry = y;
 
         if (!free(rx, ry)) {
-            const candidates = [];
-            for (const o of others) {
+            const rawCx = x + s.w / 2;
+            const rawCy = y + s.h / 2;
+            let resolved = false;
+            const hit = others.find(o => {
                 const os = size(o);
-                candidates.push([Math.floor(o.x - s.w), ry], [Math.ceil(o.x + os.w), ry], [rx, Math.floor(o.y - s.h)], [rx, Math.ceil(o.y + os.h)]);
-            }
-            for (const cx of xEdges)
-                for (const cy of yEdges)
-                    candidates.push([cx, cy]);
-
-            let best = null;
-            let bestDist = Infinity;
-            for (const c of candidates) {
-                if (!free(c[0], c[1]))
-                    continue;
-                const d = (c[0] - x) * (c[0] - x) + (c[1] - y) * (c[1] - y);
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = c;
+                return overlaps(rx, ry, s.w, s.h, o.x, o.y, os.w, os.h);
+            });
+            if (hit) {
+                const os = size(hit);
+                const nx = (rawCx - (hit.x + os.w / 2)) / ((s.w + os.w) / 2);
+                const ny = (rawCy - (hit.y + os.h / 2)) / ((s.h + os.h) / 2);
+                const vertical = Math.abs(ny) > Math.abs(nx) && Math.abs(ny) >= 0.45;
+                const px = vertical ? rx : (nx >= 0 ? Math.ceil(hit.x + os.w) : Math.floor(hit.x - s.w));
+                const py = vertical ? (ny >= 0 ? Math.ceil(hit.y + os.h) : Math.floor(hit.y - s.h)) : ry;
+                if (free(px, py)) {
+                    rx = px;
+                    ry = py;
+                    resolved = true;
                 }
             }
-            if (best) {
-                rx = best[0];
-                ry = best[1];
-            } else {
-                rx = target.x;
-                ry = target.y;
+            if (!resolved) {
+                const candidates = [];
+                for (const o of others) {
+                    const os = size(o);
+                    candidates.push([Math.floor(o.x - s.w), ry], [Math.ceil(o.x + os.w), ry], [rx, Math.floor(o.y - s.h)], [rx, Math.ceil(o.y + os.h)]);
+                }
+                for (const cx of xEdges)
+                    for (const cy of yEdges)
+                        candidates.push([cx, cy]);
+
+                let best = null;
+                let bestDist = Infinity;
+                for (const c of candidates) {
+                    if (!free(c[0], c[1]))
+                        continue;
+                    const dx = (c[0] - x) / s.w;
+                    const dy = (c[1] - y) / s.h;
+                    const d = dx * dx + dy * dy;
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = c;
+                    }
+                }
+                if (best) {
+                    rx = best[0];
+                    ry = best[1];
+                } else {
+                    rx = target.x;
+                    ry = target.y;
+                }
             }
         }
 
         if (snapping) {
             const snapAxis = (val, edges, test) => {
                 let best = val;
-                let bestD = 64;
+                let bestD = 96;
                 for (const e of edges) {
                     const d = Math.abs(e - val);
                     if (d < bestD && test(e)) {

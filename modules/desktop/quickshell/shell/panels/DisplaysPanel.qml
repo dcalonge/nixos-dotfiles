@@ -160,7 +160,9 @@ Panel {
     ]
 
     ScrollList {
+        id: panelScroll
         maxHeight: 500
+        interactive: canvas.draggingName === ""
 
         Column {
             width: parent.width
@@ -319,18 +321,47 @@ Panel {
                     property string draggingName: ""
                     property real dragX: 0
                     property real dragY: 0
+                    property string hoveredName: ""
 
                     readonly property var shown: Displays.enabled
-                    readonly property real minX: shown.length ? Math.min(...shown.map(o => o.x)) : 0
-                    readonly property real minY: shown.length ? Math.min(...shown.map(o => o.y)) : 0
-                    readonly property real spanX: shown.length ? Math.max(...shown.map(o => o.x + Displays.size(o).w)) - minX : 1
-                    readonly property real spanY: shown.length ? Math.max(...shown.map(o => o.y + Displays.size(o).h)) - minY : 1
-                    readonly property real k: shown.length ? Math.min((width - 36) / spanX, (height - 36) / spanY) : 1
+                    readonly property var liveRects: shown.map(o => {
+                        const s = Displays.size(o);
+                        const d = draggingName === o.name;
+                        return {
+                            name: o.name,
+                            x: d ? dragX : o.x,
+                            y: d ? dragY : o.y,
+                            w: s.w,
+                            h: s.h
+                        };
+                    })
+                    readonly property real minX: liveRects.length ? Math.min(...liveRects.map(r => r.x)) : 0
+                    readonly property real minY: liveRects.length ? Math.min(...liveRects.map(r => r.y)) : 0
+                    readonly property real spanX: liveRects.length ? Math.max(...liveRects.map(r => r.x + r.w)) - minX : 1
+                    readonly property real spanY: liveRects.length ? Math.max(...liveRects.map(r => r.y + r.h)) - minY : 1
+                    readonly property real k: liveRects.length ? Math.min((width - 36) / spanX, (height - 36) / spanY) : 1
                     readonly property real offX: (width - spanX * k) / 2
                     readonly property real offY: (height - spanY * k) / 2
 
+                    function hitAt(mx, my) {
+                        let fallback = null;
+                        for (const o of shown) {
+                            const s = Displays.size(o);
+                            const ox = draggingName === o.name ? dragX : o.x;
+                            const oy = draggingName === o.name ? dragY : o.y;
+                            const sx = offX + (ox - minX) * k;
+                            const sy = offY + (oy - minY) * k;
+                            if (mx >= sx && mx <= sx + s.w * k && my >= sy && my <= sy + s.h * k) {
+                                if (o.name === root.selected?.name)
+                                    return o;
+                                fallback = o;
+                            }
+                        }
+                        return fallback;
+                    }
+
                     width: parent.width
-                    height: 150
+                    height: 164
                     clip: true
                     color: Theme.normalFill
                     border.color: Theme.normalBorder
@@ -379,57 +410,65 @@ Panel {
                                     font.pixelSize: Theme.fontCaption
                                 }
                             }
-
-                            MouseArea {
-                                property real startMouseX: 0
-                                property real startMouseY: 0
-                                property real startX: 0
-                                property real startY: 0
-                                property bool moved: false
-
-                                anchors.fill: parent
-                                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                onPressed: mouse => {
-                                    root.selectedName = screen.modelData.name;
-                                    const p = mapToItem(canvas, mouse.x, mouse.y);
-                                    startMouseX = p.x;
-                                    startMouseY = p.y;
-                                    startX = screen.modelData.x;
-                                    startY = screen.modelData.y;
-                                    moved = false;
-                                    canvas.dragX = startX;
-                                    canvas.dragY = startY;
-                                    canvas.draggingName = screen.modelData.name;
-                                }
-                                onPositionChanged: mouse => {
-                                    if (!pressed || canvas.draggingName !== screen.modelData.name)
-                                        return;
-                                    const p = mapToItem(canvas, mouse.x, mouse.y);
-                                    const dx = p.x - startMouseX;
-                                    const dy = p.y - startMouseY;
-                                    if (!moved && Math.abs(dx) < 3 && Math.abs(dy) < 3)
-                                        return;
-                                    moved = true;
-                                    const pos = Displays.resolvePosition(screen.modelData.name, startX + dx / canvas.k, startY + dy / canvas.k, true);
-                                    canvas.dragX = pos.x;
-                                    canvas.dragY = pos.y;
-                                }
-                                onReleased: {
-                                    if (canvas.draggingName !== screen.modelData.name)
-                                        return;
-                                    const x = canvas.dragX;
-                                    const y = canvas.dragY;
-                                    const didMove = moved;
-                                    canvas.draggingName = "";
-                                    if (didMove && (Math.abs(x - screen.modelData.x) > 1 || Math.abs(y - screen.modelData.y) > 1))
-                                        Displays.move(screen.modelData.name, x, y, true);
-                                }
-                                onCanceled: {
-                                    if (canvas.draggingName === screen.modelData.name)
-                                        canvas.draggingName = "";
-                                }
-                            }
                         }
+                    }
+
+                    MouseArea {
+                        property real startMouseX: 0
+                        property real startMouseY: 0
+                        property real startX: 0
+                        property real startY: 0
+                        property real pressK: 1
+                        property bool moved: false
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        preventStealing: true
+                        cursorShape: canvas.draggingName !== "" ? Qt.ClosedHandCursor : canvas.hoveredName !== "" ? Qt.OpenHandCursor : Qt.ArrowCursor
+                        onPressed: mouse => {
+                            const hit = canvas.hitAt(mouse.x, mouse.y);
+                            if (!hit)
+                                return;
+                            root.selectedName = hit.name;
+                            startMouseX = mouse.x;
+                            startMouseY = mouse.y;
+                            startX = hit.x;
+                            startY = hit.y;
+                            pressK = Math.max(0.01, canvas.k);
+                            moved = false;
+                            canvas.dragX = startX;
+                            canvas.dragY = startY;
+                            canvas.draggingName = hit.name;
+                        }
+                        onPositionChanged: mouse => {
+                            if (!pressed || canvas.draggingName === "") {
+                                canvas.hoveredName = canvas.hitAt(mouse.x, mouse.y)?.name ?? "";
+                                return;
+                            }
+                            const dx = mouse.x - startMouseX;
+                            const dy = mouse.y - startMouseY;
+                            if (!moved && Math.abs(dx) < 3 && Math.abs(dy) < 3)
+                                return;
+                            moved = true;
+                            const pos = Displays.resolvePosition(canvas.draggingName, startX + dx / pressK, startY + dy / pressK, true);
+                            canvas.dragX = pos.x;
+                            canvas.dragY = pos.y;
+                        }
+                        onReleased: {
+                            const name = canvas.draggingName;
+                            if (name === "")
+                                return;
+                            const x = canvas.dragX;
+                            const y = canvas.dragY;
+                            const didMove = moved;
+                            canvas.draggingName = "";
+                            const current = Displays.get(name);
+                            if (didMove && current && (Math.abs(x - current.x) > 1 || Math.abs(y - current.y) > 1))
+                                Displays.move(name, x, y, true);
+                        }
+                        onCanceled: canvas.draggingName = ""
+                        onExited: if (!pressed)
+                            canvas.hoveredName = ""
                     }
                 }
             }

@@ -14,19 +14,20 @@ PopupWindow {
     anchor.edges: Edges.Bottom
     anchor.gravity: Edges.Bottom
     visible: shown && text !== "" && (inPopup || Ui.open === "")
-    implicitWidth: label.implicitWidth + 20
-    implicitHeight: label.implicitHeight + 12
+    implicitWidth: Math.ceil(label.implicitWidth) + 20
+    implicitHeight: Math.ceil(label.implicitHeight) + 12
     color: "transparent"
 
     Rectangle {
         anchors.fill: parent
         color: Theme.bg
-        border.color: Theme.normalBorder
+        border.color: Theme.accent
         border.width: 1
 
         Label {
             id: label
-            anchors.centerIn: parent
+            x: 10
+            y: 6
             text: root.text
             font.pixelSize: Theme.smallSize
         }
