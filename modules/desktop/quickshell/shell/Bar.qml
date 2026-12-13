@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Networking
@@ -8,7 +9,6 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Wayland
-import Quickshell.Widgets
 import Quickshell.WindowManager
 import qs.services
 import qs.widgets
@@ -19,8 +19,6 @@ PanelWindow {
     property bool trayOpen: false
     property Item tipTarget: null
     property string tipText: ""
-    property Item trayAnchor: null
-    property var trayMenuRoot: null
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
@@ -73,8 +71,16 @@ PanelWindow {
 
     HoverHandler {
         id: hover
-        onHoveredChanged: if (!hovered && !trayMenuLoader.active)
+        onHoveredChanged: if (!hovered && Ui.open !== "tray")
             bar.trayOpen = false
+    }
+
+    Connections {
+        target: Ui
+        function onOpenChanged() {
+            if (Ui.open !== "tray" && !hover.hovered)
+                bar.trayOpen = false;
+        }
     }
 
     IdleInhibitor {
@@ -83,22 +89,7 @@ PanelWindow {
     }
 
     LazyLoader {
-        id: trayMenuLoader
-        active: bar.trayAnchor !== null && bar.trayMenuRoot !== null
-
-        TrayMenu {
-            Component.onCompleted: show(bar.trayAnchor, bar.trayMenuRoot)
-            onVisibleChanged: if (!visible) {
-                bar.trayAnchor = null;
-                bar.trayMenuRoot = null;
-                if (!hover.hovered)
-                    bar.trayOpen = false;
-            }
-        }
-    }
-
-    LazyLoader {
-        active: bar.tipTarget !== null && bar.tipText !== "" && Ui.open === "" && !trayMenuLoader.active
+        active: bar.tipTarget !== null && bar.tipText !== "" && Ui.open === ""
 
         Tooltip {
             target: bar.tipTarget
@@ -123,10 +114,12 @@ PanelWindow {
         property string panelName: ""
         property color color: Theme.fg
         property int fontSize: Theme.fontSize
+        property int fontWeight: Font.Normal
         property int iconSize: Theme.fontTitle
         property bool clickable: true
         property bool active: false
         property bool urgent: false
+        property bool underlined: false
         property real itemOpacity: 1.0
         property int horizontalPadding: 8
         property int minWidth: 28
@@ -191,6 +184,7 @@ PanelWindow {
                 height: bar.height
                 text: button.text
                 font.pixelSize: button.fontSize
+                font.weight: button.fontWeight
                 color: button.fgColor
                 opacity: button.itemOpacity
 
@@ -221,7 +215,7 @@ PanelWindow {
             width: Math.max(12, contentRow.implicitWidth)
             height: 2
             color: button.urgent ? Theme.error : Theme.accent
-            opacity: button.isOpen ? 1 : 0
+            opacity: button.isOpen || button.underlined ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
@@ -265,7 +259,7 @@ PanelWindow {
             top: parent.top
             bottom: parent.bottom
         }
-        spacing: 0
+        spacing: 2
 
         Repeater {
             model: bar.workspaces
@@ -273,11 +267,13 @@ PanelWindow {
             BarButton {
                 required property var modelData
 
-                minWidth: 18
+                minWidth: 22
                 horizontalPadding: 4
+                fontWeight: modelData.active || modelData.urgent ? Font.Bold : Font.DemiBold
                 text: modelData.name
                 active: modelData.active
                 urgent: modelData.urgent
+                underlined: modelData.active
                 itemOpacity: modelData.active || modelData.urgent ? 1.0 : 0.68
                 onClicked: modelData.activate()
                 onScrolled: step => bar.scrollWorkspaces(step)
@@ -388,46 +384,123 @@ PanelWindow {
         Row {
             visible: bar.trayOpen
             height: parent.height
-            spacing: 8
-            rightPadding: 4
+            spacing: 2
+            rightPadding: 2
 
             Repeater {
                 model: SystemTray.items
 
-                MouseArea {
+                Item {
                     id: trayItem
 
                     required property var modelData
+                    readonly property bool isOpen: Ui.open === "tray" && Ui.trayItem === modelData
 
                     visible: modelData.status !== Status.Passive
-                    width: 18
+                    width: 26
                     height: parent.height
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onContainsMouseChanged: {
-                        const tip = trayItem.modelData.tooltipTitle || trayItem.modelData.title || "";
-                        if (containsMouse && tip !== "" && !trayMenuLoader.active) {
-                            bar.tipTarget = trayItem;
-                            bar.tipText = tip;
-                        } else if (bar.tipTarget === trayItem) {
-                            bar.tipTarget = null;
-                            bar.tipText = "";
+
+                    Rectangle {
+                        anchors {
+                            fill: parent
+                            topMargin: 2
+                            bottomMargin: 2
                         }
-                    }
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.LeftButton && !modelData.onlyMenu) {
-                            modelData.activate();
-                        } else if (modelData.hasMenu) {
-                            bar.trayAnchor = trayItem;
-                            bar.trayMenuRoot = modelData.menu;
+                        color: trayArea.pressed ? Theme.alpha(Theme.fg, 0.22)
+                            : trayArea.containsMouse ? Theme.hoverFill
+                            : trayItem.isOpen ? Theme.normalFill : "transparent"
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.animFast
+                            }
                         }
                     }
 
-                    IconImage {
+                    Item {
+                        readonly property bool symbolic: String(trayItem.modelData.icon || "").split("?")[0].endsWith("-symbolic")
+
                         anchors.centerIn: parent
-                        implicitSize: 15
-                        source: trayItem.modelData.icon
+                        width: 15
+                        height: 15
+                        scale: trayArea.pressed ? 0.94 : 1.0
+
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Theme.animNormal
+                                easing.type: Easing.Bezier
+                                easing.bezierCurve: Theme.easeOut
+                            }
+                        }
+
+                        Image {
+                            id: trayImg
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize.width: Math.round(width * Screen.devicePixelRatio)
+                            sourceSize.height: Math.round(height * Screen.devicePixelRatio)
+                            source: trayItem.modelData.icon
+                            visible: !parent.symbolic
+                            layer.enabled: parent.symbolic
+                        }
+
+                        Rectangle {
+                            anchors.fill: trayImg
+                            color: trayItem.isOpen ? Theme.accent : Theme.fg
+                            visible: parent.symbolic
+                            layer.enabled: parent.symbolic
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: trayImg
+                                maskThresholdMin: 0.5
+                                maskSpreadAtMin: 1.0
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors {
+                            bottom: parent.bottom
+                            horizontalCenter: parent.horizontalCenter
+                        }
+                        width: 14
+                        height: 2
+                        color: Theme.accent
+                        opacity: trayItem.isOpen ? 1 : 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.animNormal
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: trayArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onContainsMouseChanged: {
+                            const tip = trayItem.modelData.tooltipTitle || trayItem.modelData.title || "";
+                            if (containsMouse && tip !== "") {
+                                bar.tipTarget = trayItem;
+                                bar.tipText = tip;
+                            } else if (bar.tipTarget === trayItem) {
+                                bar.tipTarget = null;
+                                bar.tipText = "";
+                            }
+                        }
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.MiddleButton) {
+                                trayItem.modelData.secondaryActivate();
+                            } else if (mouse.button === Qt.LeftButton && !trayItem.modelData.onlyMenu) {
+                                trayItem.modelData.activate();
+                            } else if (trayItem.modelData.hasMenu) {
+                                Ui.openTray(trayItem.modelData);
+                            }
+                        }
                     }
                 }
             }

@@ -16,6 +16,7 @@ ShellRoot {
             power: ["panels/PowerPanel.qml", "right"],
             system: ["panels/SystemPanel.qml", "right"],
             displays: ["panels/DisplaysPanel.qml", "right"],
+            tray: ["panels/TrayPanel.qml", "right"],
             clock: ["panels/ClockPanel.qml", "top"],
             weather: ["panels/WeatherPanel.qml", "top"],
             updates: ["panels/UpdatesPanel.qml", "top"],

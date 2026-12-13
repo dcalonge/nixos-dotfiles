@@ -14,6 +14,7 @@ Rectangle {
     property string detail: ""
     property bool selected: false
     property bool active: false
+    property bool clickable: true
     readonly property alias hovered: hover.hovered
     default property alias trailing: extra.data
 
@@ -30,13 +31,23 @@ Rectangle {
         }
     }
 
+    onSelectedChanged: {
+        for (let p = parent; selected && p; p = p.parent) {
+            if (p.ensureVisible) {
+                p.ensureVisible(this);
+                break;
+            }
+        }
+    }
+
     HoverHandler {
         id: hover
     }
 
     MouseArea {
         anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
+        enabled: root.clickable
+        cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.clicked()
     }
 
@@ -53,7 +64,7 @@ Rectangle {
         source: root.icon
     }
 
-    Label {
+    Glyph {
         id: glyphLabel
 
         visible: root.icon === "" && root.glyph !== ""
@@ -63,9 +74,9 @@ Rectangle {
             verticalCenter: parent.verticalCenter
         }
         width: 26
-        horizontalAlignment: Text.AlignHCenter
+        height: parent.height
         text: root.glyph
-        font.pixelSize: root.iconSize
+        pixelSize: root.iconSize
         color: root.selected || root.active ? Theme.accent : Theme.fg
     }
 

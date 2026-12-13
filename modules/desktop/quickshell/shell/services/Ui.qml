@@ -11,6 +11,7 @@ Singleton {
 
     property string open: ""
     property string back: ""
+    property var trayItem: null
     property bool awake: false
     property bool locked: false
     readonly property bool connectivityChecksEnabled: Networking.backend === NetworkBackendType.NetworkManager
@@ -69,13 +70,29 @@ Singleton {
     }
 
     function toggle(name) {
-        open = open === name ? "" : name;
+        if (open === name) {
+            close();
+            return;
+        }
+        trayItem = null;
+        open = name;
         back = "";
+    }
+
+    function openTray(item) {
+        if (open === "tray" && trayItem === item) {
+            close();
+            return;
+        }
+        trayItem = item;
+        back = "";
+        open = "tray";
     }
 
     function close() {
         open = "";
         back = "";
+        trayItem = null;
     }
 
     function push(name) {
