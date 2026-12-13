@@ -1,22 +1,27 @@
 {
   "wallpaper": "{{image}}",
   "alpha": "100",
+  "special": {
+    "background": "{{colors.surface.default.hex}}",
+    "foreground": "{{colors.on_background.default.hex}}",
+    "cursor": "{{colors.primary.default.hex}}"
+  },
   "colors": {
     "color0": "{{colors.surface.default.hex}}",
-    "color1": "",
-    "color2": "",
+    "color1": "{{colors.error.default.hex}}",
+    "color2": "{{colors.tertiary.default.hex}}",
     "color3": "{{colors.primary.default.hex}}",
-    "color4": "",
+    "color4": "{{colors.secondary.default.hex}}",
     "color5": "{{colors.secondary.default.hex}}",
-    "color6": "",
+    "color6": "{{colors.tertiary.default.hex}}",
     "color7": "{{colors.surface_container_highest.default.hex}}",
-    "color8": "",
-    "color9": "",
+    "color8": "{{colors.outline.default.hex}}",
+    "color9": "{{colors.error.default.hex}}",
     "color10": "{{colors.primary.default.hex}}",
-    "color11": "",
-    "color12": "",
+    "color11": "{{colors.primary.default.hex}}",
+    "color12": "{{colors.secondary.default.hex}}",
     "color13": "{{colors.secondary.default.hex}}",
-    "color14": "",
+    "color14": "{{colors.tertiary.default.hex}}",
     "color15": "{{colors.on_background.default.hex}}"
   }
 }
