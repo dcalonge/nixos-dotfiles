@@ -212,7 +212,7 @@ PanelWindow {
                 bottom: parent.bottom
                 horizontalCenter: parent.horizontalCenter
             }
-            width: Math.max(12, contentRow.implicitWidth)
+            width: Math.max(18, contentRow.implicitWidth)
             height: 2
             color: button.urgent ? Theme.error : Theme.accent
             opacity: button.isOpen || button.underlined ? 1 : 0
