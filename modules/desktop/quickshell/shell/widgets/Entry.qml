@@ -14,7 +14,7 @@ Rectangle {
     property string detail: ""
     property bool selected: false
     property bool active: false
-    readonly property alias hovered: area.containsMouse
+    readonly property alias hovered: hover.hovered
     default property alias trailing: extra.data
 
     signal clicked
@@ -28,6 +28,16 @@ Rectangle {
         ColorAnimation {
             duration: Theme.animFast
         }
+    }
+
+    HoverHandler {
+        id: hover
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
     }
 
     IconImage {
@@ -110,13 +120,5 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
         }
-    }
-
-    MouseArea {
-        id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
     }
 }

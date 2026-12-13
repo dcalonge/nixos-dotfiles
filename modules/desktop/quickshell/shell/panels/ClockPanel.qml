@@ -235,7 +235,7 @@ Panel {
                             id: card
 
                             required property var modelData
-                            readonly property bool hot: cardArea.containsMouse
+                            readonly property bool hot: cardHover.hovered
                             readonly property string iconUrl: Theme.iconPath(modelData.appIcon)
 
                             width: parent.width
@@ -250,10 +250,8 @@ Panel {
                                 }
                             }
 
-                            MouseArea {
-                                id: cardArea
-                                anchors.fill: parent
-                                hoverEnabled: true
+                            HoverHandler {
+                                id: cardHover
                             }
 
                             Rectangle {

@@ -11,8 +11,8 @@ Rectangle {
     property bool active: false
     property bool clickable: true
     property bool selected: false
-    readonly property alias hovered: area.containsMouse
-    readonly property bool hot: selected || (clickable && area.containsMouse)
+    readonly property alias hovered: hover.hovered
+    readonly property bool hot: selected || (clickable && hover.hovered)
     default property alias trailing: side.data
 
     signal clicked(var mouse)
@@ -37,10 +37,13 @@ Rectangle {
         }
     }
 
+    HoverHandler {
+        id: hover
+    }
+
     MouseArea {
         id: area
         anchors.fill: parent
-        hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: mouse => root.clicked(mouse)
