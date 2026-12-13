@@ -130,20 +130,105 @@ Singleton {
             });
     }
 
-    function move(name, x, y, snapping) {
-        if (snapping) {
-            const s = size(get(name));
-            const others = enabled.filter(o => o.name !== name);
-            const snap = (value, edges) => {
-                const best = edges.reduce((a, b) => Math.abs(b - value) < Math.abs(a - value) ? b : a, Infinity);
-                return Math.abs(best - value) < 64 ? best : value;
+    function overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
+        return ax < bx + bw - 0.5 && ax + aw > bx + 0.5 && ay < by + bh - 0.5 && ay + ah > by + 0.5;
+    }
+
+    function resolvePosition(name, x, y, snapping) {
+        const target = get(name);
+        if (!target)
+            return {
+                x: Math.round(x),
+                y: Math.round(y)
             };
-            x = snap(x, [].concat(...others.map(o => [o.x - s.w, o.x, o.x + size(o).w - s.w, o.x + size(o).w])));
-            y = snap(y, [].concat(...others.map(o => [o.y - s.h, o.y, o.y + size(o).h - s.h, o.y + size(o).h])));
+        const s = size(target);
+        const others = enabled.filter(o => o.name !== name);
+        if (!others.length)
+            return {
+                x: Math.round(x),
+                y: Math.round(y)
+            };
+
+        const free = (cx, cy) => !others.some(o => {
+            const os = size(o);
+            return overlaps(cx, cy, s.w, s.h, o.x, o.y, os.w, os.h);
+        });
+
+        const xEdges = [];
+        const yEdges = [];
+        for (const o of others) {
+            const os = size(o);
+            xEdges.push(Math.floor(o.x - s.w), Math.round(o.x), Math.round(o.x + os.w - s.w), Math.ceil(o.x + os.w));
+            yEdges.push(Math.floor(o.y - s.h), Math.round(o.y), Math.round(o.y + os.h - s.h), Math.ceil(o.y + os.h));
         }
+
+        let rx = x;
+        let ry = y;
+
+        if (!free(rx, ry)) {
+            const candidates = [];
+            for (const o of others) {
+                const os = size(o);
+                candidates.push([Math.floor(o.x - s.w), ry], [Math.ceil(o.x + os.w), ry], [rx, Math.floor(o.y - s.h)], [rx, Math.ceil(o.y + os.h)]);
+            }
+            for (const cx of xEdges)
+                for (const cy of yEdges)
+                    candidates.push([cx, cy]);
+
+            let best = null;
+            let bestDist = Infinity;
+            for (const c of candidates) {
+                if (!free(c[0], c[1]))
+                    continue;
+                const d = (c[0] - x) * (c[0] - x) + (c[1] - y) * (c[1] - y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = c;
+                }
+            }
+            if (best) {
+                rx = best[0];
+                ry = best[1];
+            } else {
+                rx = target.x;
+                ry = target.y;
+            }
+        }
+
+        if (snapping) {
+            const snapAxis = (val, edges, test) => {
+                let best = val;
+                let bestD = 64;
+                for (const e of edges) {
+                    const d = Math.abs(e - val);
+                    if (d < bestD && test(e)) {
+                        bestD = d;
+                        best = e;
+                    }
+                }
+                return best;
+            };
+            rx = snapAxis(rx, xEdges, e => free(e, ry));
+            ry = snapAxis(ry, yEdges, e => free(rx, e));
+        }
+
+        rx = Math.round(rx);
+        ry = Math.round(ry);
+        if (!free(rx, ry)) {
+            rx = target.x;
+            ry = target.y;
+        }
+        return {
+            x: rx,
+            y: ry
+        };
+    }
+
+    function move(name, x, y, snapping) {
+        const pos = resolvePosition(name, x, y, snapping);
         edit(name, {
-            x: Math.round(x),
-            y: Math.round(y)
+            x: pos.x,
+            y: pos.y
         });
         const minX = Math.min(...enabled.map(o => o.x));
         const minY = Math.min(...enabled.map(o => o.y));

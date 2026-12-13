@@ -160,7 +160,7 @@ Panel {
     ]
 
     ScrollList {
-        maxHeight: 580
+        maxHeight: 500
 
         Column {
             width: parent.width
@@ -316,6 +316,10 @@ Panel {
                 Rectangle {
                     id: canvas
 
+                    property string draggingName: ""
+                    property real dragX: 0
+                    property real dragY: 0
+
                     readonly property var shown: Displays.enabled
                     readonly property real minX: shown.length ? Math.min(...shown.map(o => o.x)) : 0
                     readonly property real minY: shown.length ? Math.min(...shown.map(o => o.y)) : 0
@@ -327,6 +331,7 @@ Panel {
 
                     width: parent.width
                     height: 150
+                    clip: true
                     color: Theme.normalFill
                     border.color: Theme.normalBorder
                     border.width: 1
@@ -339,9 +344,11 @@ Panel {
 
                             required property var modelData
                             readonly property bool isSelected: modelData.name === root.selected?.name
+                            readonly property bool isDragging: canvas.draggingName === modelData.name
 
-                            x: canvas.offX + (modelData.x - canvas.minX) * canvas.k
-                            y: canvas.offY + (modelData.y - canvas.minY) * canvas.k
+                            x: canvas.offX + ((isDragging ? canvas.dragX : modelData.x) - canvas.minX) * canvas.k
+                            y: canvas.offY + ((isDragging ? canvas.dragY : modelData.y) - canvas.minY) * canvas.k
+                            z: isDragging ? 2 : isSelected ? 1 : 0
                             width: Displays.size(modelData).w * canvas.k
                             height: Displays.size(modelData).h * canvas.k
                             clip: true
@@ -374,19 +381,52 @@ Panel {
                             }
 
                             MouseArea {
+                                property real startMouseX: 0
+                                property real startMouseY: 0
+                                property real startX: 0
+                                property real startY: 0
+                                property bool moved: false
+
                                 anchors.fill: parent
                                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                drag.target: screen
-                                drag.minimumX: 0
-                                drag.minimumY: 0
-                                drag.maximumX: canvas.width - screen.width
-                                drag.maximumY: canvas.height - screen.height
-                                onPressed: root.selectedName = screen.modelData.name
+                                onPressed: mouse => {
+                                    root.selectedName = screen.modelData.name;
+                                    const p = mapToItem(canvas, mouse.x, mouse.y);
+                                    startMouseX = p.x;
+                                    startMouseY = p.y;
+                                    startX = screen.modelData.x;
+                                    startY = screen.modelData.y;
+                                    moved = false;
+                                    canvas.dragX = startX;
+                                    canvas.dragY = startY;
+                                    canvas.draggingName = screen.modelData.name;
+                                }
+                                onPositionChanged: mouse => {
+                                    if (!pressed || canvas.draggingName !== screen.modelData.name)
+                                        return;
+                                    const p = mapToItem(canvas, mouse.x, mouse.y);
+                                    const dx = p.x - startMouseX;
+                                    const dy = p.y - startMouseY;
+                                    if (!moved && Math.abs(dx) < 3 && Math.abs(dy) < 3)
+                                        return;
+                                    moved = true;
+                                    const pos = Displays.resolvePosition(screen.modelData.name, startX + dx / canvas.k, startY + dy / canvas.k, true);
+                                    canvas.dragX = pos.x;
+                                    canvas.dragY = pos.y;
+                                }
                                 onReleased: {
-                                    const x = (screen.x - canvas.offX) / canvas.k + canvas.minX;
-                                    const y = (screen.y - canvas.offY) / canvas.k + canvas.minY;
-                                    if (Math.abs(x - screen.modelData.x) > 1 || Math.abs(y - screen.modelData.y) > 1)
+                                    if (canvas.draggingName !== screen.modelData.name)
+                                        return;
+                                    const x = canvas.dragX;
+                                    const y = canvas.dragY;
+                                    const didMove = moved;
+                                    canvas.draggingName = "";
+                                    if (didMove && (Math.abs(x - screen.modelData.x) > 1 || Math.abs(y - screen.modelData.y) > 1))
                                         Displays.move(screen.modelData.name, x, y, true);
+                                }
+                                onCanceled: {
+                                    if (canvas.draggingName === screen.modelData.name)
+                                        canvas.draggingName = "";
                                 }
                             }
                         }
@@ -487,80 +527,80 @@ Panel {
                     }
                 }
             }
+        }
+    }
 
-            Label {
-                visible: !!Displays.error
-                text: Displays.error
-                color: Theme.error
-                font.pixelSize: Theme.smallSize
+    Label {
+        visible: !!Displays.error
+        text: Displays.error
+        color: Theme.error
+        font.pixelSize: Theme.smallSize
+    }
+
+    Separator {}
+
+    Item {
+        width: parent.width
+        height: 28
+
+        Action {
+            text: (Displays.activeProfile || "Profiles") + "  " + (root.choosing === "profile" ? "▴" : "▾")
+            active: root.choosing === "profile"
+            onClicked: root.choose("profile")
+        }
+
+        Row {
+            anchors.right: parent.right
+            spacing: 6
+
+            Action {
+                visible: Displays.dirty
+                text: "Revert"
+                onClicked: Displays.revert()
             }
 
-            Separator {}
-
-            Item {
-                width: parent.width
-                height: 28
-
-                Action {
-                    text: (Displays.activeProfile || "Profiles") + "  " + (root.choosing === "profile" ? "▴" : "▾")
-                    active: root.choosing === "profile"
-                    onClicked: root.choose("profile")
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    spacing: 6
-
-                    Action {
-                        visible: Displays.dirty
-                        text: "Revert"
-                        onClicked: Displays.revert()
-                    }
-
-                    Action {
-                        primary: Displays.dirty
-                        text: "Apply"
-                        onClicked: Displays.apply()
-                    }
-                }
+            Action {
+                primary: Displays.dirty
+                text: "Apply"
+                onClicked: Displays.apply()
             }
+        }
+    }
 
-            Choices {
-                kind: "profile"
-                label: p => p.name
-                current: p => p.name === Displays.activeProfile
-            }
+    Choices {
+        kind: "profile"
+        label: p => p.name
+        current: p => p.name === Displays.activeProfile
+    }
 
-            Row {
-                visible: root.choosing === "profile"
-                width: parent.width
-                spacing: 6
+    Row {
+        visible: root.choosing === "profile"
+        width: parent.width
+        spacing: 6
 
-                Input {
-                    id: profileName
-                    width: parent.width - save.width - remove.width - 12
-                    height: 28
-                    framed: true
-                    prompt: "󰆓  "
-                    placeholder: "Save current layout as…"
-                    onAccepted: root.saveProfile()
-                }
+        Input {
+            id: profileName
+            width: parent.width - save.width - remove.width - 12
+            height: 28
+            framed: true
+            prompt: "󰆓  "
+            placeholder: "Save current layout as…"
+            onAccepted: root.saveProfile()
+        }
 
-                Action {
-                    id: save
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Save"
-                    onClicked: root.saveProfile()
-                }
+        Action {
+            id: save
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Save"
+            onClicked: root.saveProfile()
+        }
 
-                Action {
-                    id: remove
-                    anchors.verticalCenter: parent.verticalCenter
-                    urgent: true
-                    text: "Delete"
-                    onClicked: root.deleteProfile()
-                }
-            }
+        Action {
+            id: remove
+            anchors.verticalCenter: parent.verticalCenter
+            urgent: true
+            text: "Delete"
+            onClicked: root.deleteProfile()
         }
     }
 
