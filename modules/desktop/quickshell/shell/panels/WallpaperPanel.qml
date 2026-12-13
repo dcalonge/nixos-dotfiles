@@ -371,6 +371,7 @@ Item {
                             source: "file://" + slice.modelData.filePath
                             sourceSize: Qt.size(root.expandedWidth, root.expandedHeight)
                             fillMode: Image.PreserveAspectCrop
+                            cache: false
                             asynchronous: true
                             smooth: true
                         }
@@ -498,6 +499,7 @@ Item {
                                 source: Wallpaper.path ? "file://" + Wallpaper.path : ""
                                 sourceSize: Qt.size(200, 120)
                                 fillMode: Image.PreserveAspectCrop
+                                cache: false
                                 asynchronous: true
                             }
 

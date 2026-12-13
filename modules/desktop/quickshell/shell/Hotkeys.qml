@@ -49,107 +49,90 @@ Scope {
         onTriggered: root.opened = false
     }
 
-    PanelWindow {
-        id: osdWindow
+    LazyLoader {
+        active: root.opened
 
-        visible: root.opened || card.opacity > 0.01
-        anchors.bottom: true
-        margins.bottom: 68
-        exclusiveZone: 0
-        implicitWidth: Math.max(120, Math.ceil(card.width))
-        implicitHeight: Math.max(56, Math.ceil(card.height))
-        color: "transparent"
-        mask: Region {}
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "qs-osd"
+        PanelWindow {
+            anchors.bottom: true
+            margins.bottom: 68
+            exclusiveZone: 0
+            implicitWidth: Math.max(120, Math.ceil(card.width))
+            implicitHeight: Math.max(56, Math.ceil(card.height))
+            color: "transparent"
+            mask: Region {}
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "qs-osd"
 
-        Rectangle {
-            id: card
+            Rectangle {
+                id: card
 
-            readonly property int pad: 16
-            readonly property int gap: 14
-            readonly property int barWidth: 148
+                readonly property int pad: 16
+                readonly property int gap: 14
+                readonly property int barWidth: 148
 
-            anchors.centerIn: parent
-            width: 2 * Theme.border + 2 * pad + osdRow.implicitWidth
-            height: 2 * Theme.border + 2 * pad + 28
-            color: Theme.alpha(Theme.bg, 0.97)
-            border.color: Theme.accent
-            border.width: Theme.border
-            opacity: root.opened ? 1 : 0
-            scale: root.opened ? 1 : 0.96
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Theme.animNormal
-                    easing.type: Easing.OutCubic
-                }
-            }
-
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Theme.animNormal
-                    easing.type: Easing.Bezier
-                    easing.bezierCurve: Theme.easeOut
-                }
-            }
-
-            Row {
-                id: osdRow
                 anchors.centerIn: parent
-                spacing: root.hasProgress ? card.gap : 10
+                width: 2 * Theme.border + 2 * pad + osdRow.implicitWidth
+                height: 2 * Theme.border + 2 * pad + 28
+                color: Theme.alpha(Theme.bg, 0.97)
+                border.color: Theme.accent
+                border.width: Theme.border
 
-                Glyph {
-                    width: 28
-                    height: 28
-                    text: root.osdIcon
-                    pixelSize: Theme.fontDisplay
-                    color: Theme.fg
-                }
+                Row {
+                    id: osdRow
+                    anchors.centerIn: parent
+                    spacing: root.hasProgress ? card.gap : 10
 
-                Rectangle {
-                    visible: root.hasProgress
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: card.barWidth
-                    height: 6
-                    radius: 3
-                    color: Theme.alpha(Theme.fg, 0.25)
+                    Glyph {
+                        width: 28
+                        height: 28
+                        text: root.osdIcon
+                        pixelSize: Theme.fontDisplay
+                        color: Theme.fg
+                    }
 
                     Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, root.osdValue / 100))
-                        height: parent.height
-                        radius: parent.radius
-                        color: root.osdValue > 100 ? Theme.warning : Theme.accent
+                        visible: root.hasProgress
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: card.barWidth
+                        height: 6
+                        radius: 3
+                        color: Theme.alpha(Theme.fg, 0.25)
 
-                        Behavior on width {
-                            enabled: root.opened
-                            NumberAnimation {
-                                duration: Theme.animNormal
-                                easing.type: Easing.OutCubic
+                        Rectangle {
+                            width: parent.width * Math.max(0, Math.min(1, root.osdValue / 100))
+                            height: parent.height
+                            radius: parent.radius
+                            color: root.osdValue > 100 ? Theme.warning : Theme.accent
+
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: Theme.animNormal
+                                    easing.type: Easing.OutCubic
+                                }
                             }
                         }
                     }
-                }
 
-                Label {
-                    visible: root.hasProgress
-                    width: 44
-                    height: 28
-                    horizontalAlignment: Text.AlignRight
-                    text: Math.round(root.osdValue) + "%"
-                    font.pixelSize: Theme.fontTitle
-                    font.bold: true
-                }
+                    Label {
+                        visible: root.hasProgress
+                        width: 44
+                        height: 28
+                        horizontalAlignment: Text.AlignRight
+                        text: Math.round(root.osdValue) + "%"
+                        font.pixelSize: Theme.fontTitle
+                        font.bold: true
+                    }
 
-                Label {
-                    visible: !root.hasProgress && root.osdText !== ""
-                    height: 28
-                    width: Math.min(implicitWidth, 240)
-                    elide: Text.ElideRight
-                    text: root.osdText
-                    font.pixelSize: Theme.fontTitle
-                    font.bold: true
+                    Label {
+                        visible: !root.hasProgress && root.osdText !== ""
+                        height: 28
+                        width: Math.min(implicitWidth, 240)
+                        elide: Text.ElideRight
+                        text: root.osdText
+                        font.pixelSize: Theme.fontTitle
+                        font.bold: true
+                    }
                 }
             }
         }

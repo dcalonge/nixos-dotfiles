@@ -17,6 +17,10 @@ PanelWindow {
     id: bar
 
     property bool trayOpen: false
+    property Item tipTarget: null
+    property string tipText: ""
+    property Item trayAnchor: null
+    property var trayMenuRoot: null
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
@@ -69,7 +73,7 @@ PanelWindow {
 
     HoverHandler {
         id: hover
-        onHoveredChanged: if (!hovered && !trayMenu.visible)
+        onHoveredChanged: if (!hovered && !trayMenuLoader.active)
             bar.trayOpen = false
     }
 
@@ -78,10 +82,29 @@ PanelWindow {
         enabled: Ui.awake && !Ui.locked
     }
 
-    TrayMenu {
-        id: trayMenu
-        onVisibleChanged: if (!visible && !hover.hovered)
-            bar.trayOpen = false
+    LazyLoader {
+        id: trayMenuLoader
+        active: bar.trayAnchor !== null && bar.trayMenuRoot !== null
+
+        TrayMenu {
+            Component.onCompleted: show(bar.trayAnchor, bar.trayMenuRoot)
+            onVisibleChanged: if (!visible) {
+                bar.trayAnchor = null;
+                bar.trayMenuRoot = null;
+                if (!hover.hovered)
+                    bar.trayOpen = false;
+            }
+        }
+    }
+
+    LazyLoader {
+        active: bar.tipTarget !== null && bar.tipText !== "" && Ui.open === "" && !trayMenuLoader.active
+
+        Tooltip {
+            target: bar.tipTarget
+            text: bar.tipText
+            shown: true
+        }
     }
 
     SystemClock {
@@ -110,6 +133,9 @@ PanelWindow {
 
         readonly property bool isOpen: panelName !== "" && Ui.open === panelName
         readonly property color fgColor: urgent ? Theme.error : isOpen || active ? Theme.accent : color
+
+        onTipChanged: if (area.containsMouse && bar.tipTarget === button)
+            bar.tipText = tip
 
         signal clicked(var mouse)
         signal scrolled(int step)
@@ -205,18 +231,21 @@ PanelWindow {
             }
         }
 
-        Tooltip {
-            target: button
-            text: button.tip
-            shown: area.containsMouse
-        }
-
         MouseArea {
             id: area
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: button.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onContainsMouseChanged: {
+                if (containsMouse && button.tip !== "") {
+                    bar.tipTarget = button;
+                    bar.tipText = button.tip;
+                } else if (bar.tipTarget === button) {
+                    bar.tipTarget = null;
+                    bar.tipText = "";
+                }
+            }
             onClicked: mouse => {
                 if (button.clickable)
                     button.clicked(mouse);
@@ -376,11 +405,22 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onContainsMouseChanged: {
+                        const tip = trayItem.modelData.tooltipTitle || trayItem.modelData.title || "";
+                        if (containsMouse && tip !== "" && !trayMenuLoader.active) {
+                            bar.tipTarget = trayItem;
+                            bar.tipText = tip;
+                        } else if (bar.tipTarget === trayItem) {
+                            bar.tipTarget = null;
+                            bar.tipText = "";
+                        }
+                    }
                     onClicked: mouse => {
                         if (mouse.button === Qt.LeftButton && !modelData.onlyMenu) {
                             modelData.activate();
                         } else if (modelData.hasMenu) {
-                            trayMenu.show(trayItem, modelData.menu);
+                            bar.trayAnchor = trayItem;
+                            bar.trayMenuRoot = modelData.menu;
                         }
                     }
 
@@ -388,12 +428,6 @@ PanelWindow {
                         anchors.centerIn: parent
                         implicitSize: 15
                         source: trayItem.modelData.icon
-                    }
-
-                    Tooltip {
-                        target: trayItem
-                        text: trayItem.modelData.tooltipTitle || trayItem.modelData.title
-                        shown: trayItem.containsMouse && !trayMenu.visible
                     }
                 }
             }

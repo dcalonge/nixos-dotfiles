@@ -184,6 +184,7 @@ Scope {
                 source: Wallpaper.path ? "file://" + Wallpaper.path : ""
                 sourceSize: Qt.size(width * (surface.screen?.devicePixelRatio ?? 1), height * (surface.screen?.devicePixelRatio ?? 1))
                 fillMode: Image.PreserveAspectCrop
+                cache: false
                 asynchronous: true
             }
 

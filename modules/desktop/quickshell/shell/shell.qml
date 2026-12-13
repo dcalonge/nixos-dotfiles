@@ -88,115 +88,122 @@ ShellRoot {
         }
     }
 
-    PanelWindow {
-        id: popup
-
-        readonly property var current: root.popups[Ui.open] ?? null
-        readonly property string place: current?.[1] ?? "middle"
-        readonly property bool isOverlay: place === "overlay"
-        readonly property bool isCentered: place === "middle"
-
-        visible: current !== null
-        onVisibleChanged: if (!visible)
+    LazyLoader {
+        active: (root.popups[Ui.open] ?? null) !== null
+        onActiveChanged: if (!active)
             collect.restart()
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-        exclusiveZone: 0
-        color: isOverlay ? Qt.rgba(0, 0, 0, 0.72) : isCentered ? Theme.alpha(Theme.bg, 0.55) : "transparent"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: "qs-popup"
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: Ui.close()
-        }
+        PanelWindow {
+            id: popup
 
-        Item {
-            x: popup.isOverlay ? 0 : popup.place === "right" ? parent.width - width - Theme.gapsOut : Math.round((parent.width - width) / 2)
-            y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut
-            width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + 2 * Theme.border)
-            height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + 2 * Theme.border)
+            readonly property var current: root.popups[Ui.open] ?? null
+            readonly property string place: current?.[1] ?? "middle"
+            readonly property bool isOverlay: place === "overlay"
+            readonly property bool isCentered: place === "middle"
 
-            Rectangle {
-                visible: !popup.isOverlay
-                anchors.fill: parent
-                color: Theme.bg
-                border.color: Theme.accent
-                border.width: Theme.border
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
             }
+            exclusiveZone: 0
+            color: isOverlay ? Qt.rgba(0, 0, 0, 0.72) : isCentered ? Theme.alpha(Theme.bg, 0.55) : "transparent"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.namespace: "qs-popup"
 
             MouseArea {
-                visible: !popup.isOverlay
                 anchors.fill: parent
+                onClicked: Ui.close()
             }
 
-            Loader {
-                id: content
-                x: popup.isOverlay ? 0 : Theme.border
-                y: popup.isOverlay ? 0 : Theme.border
-                width: popup.isOverlay ? parent.width : undefined
-                height: popup.isOverlay ? parent.height : undefined
-                focus: true
-                source: popup.current?.[0] ?? ""
-                Keys.onPressed: event => {
-                    if (event.text === "?" && item?.keys?.length)
-                        item.toggleHelp();
-                    else if (event.key === Qt.Key_Escape)
-                        Ui.close();
-                    else
-                        return;
-                    event.accepted = true;
+            Item {
+                x: popup.isOverlay ? 0 : popup.place === "right" ? parent.width - width - Theme.gapsOut : Math.round((parent.width - width) / 2)
+                y: popup.isOverlay ? 0 : popup.isCentered ? Math.max(Theme.gapsOut, Math.round((parent.height - height) / 2)) : Theme.gapsOut
+                width: popup.isOverlay ? parent.width : Math.min(parent.width - 2 * Theme.gapsOut, content.width + 2 * Theme.border)
+                height: popup.isOverlay ? parent.height : Math.min(parent.height - 2 * Theme.gapsOut, content.height + 2 * Theme.border)
+
+                Rectangle {
+                    visible: !popup.isOverlay
+                    anchors.fill: parent
+                    color: Theme.bg
+                    border.color: Theme.accent
+                    border.width: Theme.border
+                }
+
+                MouseArea {
+                    visible: !popup.isOverlay
+                    anchors.fill: parent
+                }
+
+                Loader {
+                    id: content
+                    x: popup.isOverlay ? 0 : Theme.border
+                    y: popup.isOverlay ? 0 : Theme.border
+                    width: popup.isOverlay ? parent.width : undefined
+                    height: popup.isOverlay ? parent.height : undefined
+                    focus: true
+                    source: popup.current?.[0] ?? ""
+                    Keys.onPressed: event => {
+                        if (event.text === "?" && item?.keys?.length)
+                            item.toggleHelp();
+                        else if (event.key === Qt.Key_Escape)
+                            Ui.close();
+                        else
+                            return;
+                        event.accepted = true;
+                    }
                 }
             }
         }
     }
 
-    PanelWindow {
-        visible: Ui.polkitActive
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-        exclusiveZone: 0
-        color: Theme.alpha(Theme.bg, 0.55)
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: "qs-polkit"
+    LazyLoader {
+        active: Ui.polkitActive
+        onActiveChanged: if (!active)
+            collect.restart()
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: if (Ui.polkitFlow && !Ui.polkitFlow.isCompleted)
-                Ui.polkitFlow.cancelAuthenticationRequest()
-        }
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: polkitLoader.width + 2 * Theme.border
-            height: polkitLoader.height + 2 * Theme.border
-            color: Theme.bg
-            border.color: Theme.accent
-            border.width: Theme.border
+        PanelWindow {
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+            exclusiveZone: 0
+            color: Theme.alpha(Theme.bg, 0.55)
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.namespace: "qs-polkit"
 
             MouseArea {
                 anchors.fill: parent
+                onClicked: if (Ui.polkitFlow && !Ui.polkitFlow.isCompleted)
+                    Ui.polkitFlow.cancelAuthenticationRequest()
             }
 
-            Loader {
-                id: polkitLoader
-                x: Theme.border
-                y: Theme.border
-                focus: true
-                active: Ui.polkitActive
-                source: "panels/PolkitPanel.qml"
-                Keys.onEscapePressed: if (Ui.polkitFlow && !Ui.polkitFlow.isCompleted)
-                    Ui.polkitFlow.cancelAuthenticationRequest()
+            Rectangle {
+                anchors.centerIn: parent
+                width: polkitLoader.width + 2 * Theme.border
+                height: polkitLoader.height + 2 * Theme.border
+                color: Theme.bg
+                border.color: Theme.accent
+                border.width: Theme.border
+
+                MouseArea {
+                    anchors.fill: parent
+                }
+
+                Loader {
+                    id: polkitLoader
+                    x: Theme.border
+                    y: Theme.border
+                    focus: true
+                    source: "panels/PolkitPanel.qml"
+                    Keys.onEscapePressed: if (Ui.polkitFlow && !Ui.polkitFlow.isCompleted)
+                        Ui.polkitFlow.cancelAuthenticationRequest()
+                }
             }
         }
     }

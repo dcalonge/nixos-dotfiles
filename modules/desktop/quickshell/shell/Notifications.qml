@@ -45,36 +45,39 @@ Scope {
         }
     }
 
-    PanelWindow {
-        visible: server.trackedNotifications.values.length > 0
-        anchors {
-            top: true
-            right: true
-        }
-        margins {
-            top: Theme.gapsOut
-            right: Theme.gapsOut
-        }
-        exclusiveZone: 0
-        implicitWidth: 380
-        implicitHeight: column.implicitHeight
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "qs-notifications"
+    LazyLoader {
+        active: server.trackedNotifications.values.length > 0
 
-        Column {
-            id: column
-            width: parent.width
-            spacing: 8
+        PanelWindow {
+            anchors {
+                top: true
+                right: true
+            }
+            margins {
+                top: Theme.gapsOut
+                right: Theme.gapsOut
+            }
+            exclusiveZone: 0
+            implicitWidth: 380
+            implicitHeight: column.implicitHeight
+            color: "transparent"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "qs-notifications"
 
-            Repeater {
-                model: server.trackedNotifications
+            Column {
+                id: column
+                width: parent.width
+                spacing: 8
 
-                ToastCard {
-                    required property var modelData
+                Repeater {
+                    model: server.trackedNotifications
 
-                    width: parent.width
-                    notification: modelData
+                    ToastCard {
+                        required property var modelData
+
+                        width: parent.width
+                        notification: modelData
+                    }
                 }
             }
         }
