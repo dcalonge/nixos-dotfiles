@@ -1,8 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
-import QtQuick.Shapes
 import Qt.labs.folderlistmodel
 import Quickshell
 import qs.services
@@ -21,6 +19,7 @@ Item {
     property string filterText: ""
     property var allWalls: []
     property bool initializedSelection: false
+    property bool sidesReady: false
 
     readonly property var filteredWalls: {
         const q = filterText.trim().toLowerCase();
@@ -41,8 +40,7 @@ Item {
     readonly property real expandedHeight: Theme.px(Math.round(expandedWidth * 0.62), dpr)
     readonly property real sliceWidth: Theme.px(Theme.clamp(Math.round(expandedWidth * 0.145), 76, 108), dpr)
     readonly property real sliceHeight: Theme.px(Math.round(expandedHeight * 0.88), dpr)
-    readonly property real sliceSpacing: -Theme.px(Math.round(sliceWidth * 0.24), dpr)
-    readonly property int skewOffset: 24
+    readonly property real sliceSpacing: Theme.px(10, dpr)
     readonly property int visibleRadius: Theme.clamp(Math.ceil((width - expandedWidth) / (2 * Math.max(24, sliceWidth + sliceSpacing))), 2, 6)
 
     function formatLabel(name) {
@@ -271,7 +269,7 @@ Item {
                     readonly property bool isSelected: rel === 0
                     readonly property bool isCurrent: modelData.filePath === Wallpaper.current
                     readonly property bool inWindow: Math.abs(rel) <= root.visibleRadius
-                    readonly property bool shouldLoad: Math.abs(rel) <= root.visibleRadius + 1
+                    readonly property bool shouldLoad: inWindow
                     readonly property real targetX: isSelected ? carousel.centerX : (rel < 0 ? carousel.centerX + rel * carousel.step : carousel.centerX + root.expandedWidth + root.sliceSpacing + (rel - 1) * carousel.step)
 
                     visible: inWindow
@@ -321,106 +319,40 @@ Item {
                         active: slice.shouldLoad
                         anchors.fill: parent
 
-                        sourceComponent: Item {
-                            id: content
+                        sourceComponent: Rectangle {
+                            anchors.fill: parent
+                            clip: true
+                            color: Theme.bg
 
-                            readonly property real topLeft: root.skewOffset
-                            readonly property real topRight: width
-                            readonly property real bottomRight: width - root.skewOffset
-                            readonly property real bottomLeft: 0
-
-                            component SliceShape: Shape {
-                                id: shape
-
-                                property color fill: "transparent"
-                                property color stroke: "transparent"
-                                property real strokeWidth: 0
-
+                            Image {
                                 anchors.fill: parent
-                                preferredRendererType: Shape.CurveRenderer
-                                antialiasing: true
+                                source: (slice.isSelected || root.sidesReady) ? "file://" + slice.modelData.filePath : ""
+                                sourceSize: Theme.sourceSize(source, root.expandedWidth, root.expandedHeight, root.dpr)
+                                fillMode: Image.PreserveAspectCrop
+                                cache: false
+                                asynchronous: true
+                                smooth: true
+                                opacity: status === Image.Ready ? 1 : 0
+                                onStatusChanged: if (slice.isSelected && (status === Image.Ready || status === Image.Error))
+                                    root.sidesReady = true
+                            }
 
-                                ShapePath {
-                                    fillColor: shape.fill
-                                    strokeColor: shape.stroke
-                                    strokeWidth: shape.strokeWidth
-                                    startX: content.topLeft
-                                    startY: 0
-                                    PathLine {
-                                        x: content.topRight
-                                        y: 0
-                                    }
-                                    PathLine {
-                                        x: content.bottomRight
-                                        y: content.height
-                                    }
-                                    PathLine {
-                                        x: content.bottomLeft
-                                        y: content.height
-                                    }
-                                    PathLine {
-                                        x: content.topLeft
-                                        y: 0
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Theme.alpha(Theme.bg, slice.isSelected ? 0 : 0.45)
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.animNormal
                                     }
                                 }
                             }
 
-                            Item {
-                                id: maskShape
+                            Rectangle {
                                 anchors.fill: parent
-                                visible: false
-                                layer.enabled: true
-                                layer.smooth: true
-                                layer.textureSize: Theme.textureSize(width, height, root.dpr)
-
-                                SliceShape {
-                                    fill: "white"
-                                }
-                            }
-
-                            Item {
-                                anchors.fill: parent
-                                layer.enabled: true
-                                layer.smooth: true
-                                layer.textureSize: Theme.textureSize(width, height, root.dpr)
-                                layer.effect: MultiEffect {
-                                    maskEnabled: true
-                                    maskSource: maskShape
-                                    maskThresholdMin: 0.3
-                                    maskSpreadAtMin: 0.3
-                                }
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    color: Theme.bg
-                                }
-
-                                Image {
-                                    anchors.fill: parent
-                                    source: "file://" + slice.modelData.filePath
-                                    sourceSize: Theme.sourceSize(source, root.expandedWidth, root.expandedHeight, root.dpr)
-                                    fillMode: Image.PreserveAspectCrop
-                                    cache: false
-                                    asynchronous: true
-                                    smooth: true
-                                    mipmap: true
-                                }
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    color: Theme.alpha(Theme.bg, slice.isSelected ? 0 : 0.45)
-
-                                    Behavior on color {
-                                        ColorAnimation {
-                                            duration: Theme.animNormal
-                                        }
-                                    }
-                                }
-                            }
-
-                            SliceShape {
-                                stroke: slice.isSelected ? Theme.accent : slice.isCurrent ? Theme.fg : Theme.alpha(Theme.fg, 0.28)
-                                strokeWidth: slice.isSelected ? 3 : 1
+                                color: "transparent"
+                                border.color: slice.isSelected ? Theme.accent : slice.isCurrent ? Theme.fg : Theme.alpha(Theme.fg, 0.28)
+                                border.width: slice.isSelected ? Theme.border : 1
                             }
 
                             MouseArea {
