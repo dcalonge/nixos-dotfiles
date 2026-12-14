@@ -32,6 +32,7 @@ Scope {
         }
         if (then.length)
             afterLock = then;
+        password = "";
         error = "";
         failedAttempts = 0;
         locked = true;
@@ -51,7 +52,6 @@ Scope {
             Ui.close();
         } else {
             afterLock = [];
-            Quickshell.execDetached(["wlopm", "--on", "*"]);
             Ui.collectGarbage();
         }
     }
@@ -114,8 +114,6 @@ Scope {
                 }
                 if (root.sleeping)
                     root.lock([]);
-                else
-                    Quickshell.execDetached(["wlopm", "--on", "*"]);
             }
         }
     }
@@ -127,25 +125,14 @@ Scope {
     }
 
     IdleMonitor {
-        enabled: root.lockAfter > 0 && !root.locked && !root.sleeping
+        enabled: root.lockAfter > 0 && !root.locked && !root.sleeping && !Ui.awake
         timeout: root.lockAfter * 60
         onIsIdleChanged: if (isIdle)
             root.lock([])
     }
 
     IdleMonitor {
-        enabled: root.locked && !root.sleeping
-        timeout: 60
-        onIsIdleChanged: {
-            if (isIdle)
-                Quickshell.execDetached(["wlopm", "--off", "*"]);
-            else if (!root.sleeping)
-                Quickshell.execDetached(["wlopm", "--on", "*"]);
-        }
-    }
-
-    IdleMonitor {
-        enabled: root.suspendAfter > 0 && !root.sleeping
+        enabled: root.suspendAfter > 0 && !root.sleeping && !Ui.awake
         timeout: root.suspendAfter * 60
         onIsIdleChanged: if (isIdle)
             root.lock(["systemctl", "suspend"])
@@ -400,7 +387,7 @@ Scope {
                 spacing: Theme.px(24, surface.dpr)
 
                 Repeater {
-                    model: Ui.power.filter(o => o.command.length)
+                    model: Ui.power.filter(o => o.command[0] === "systemctl")
 
                     IconButton {
                         required property var modelData

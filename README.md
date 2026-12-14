@@ -167,7 +167,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   any compositor that implements it works, not only Mango), the wallpaper,
   notifications and OSD, the lock screen (`SUPER+CTRL+l`; every suspend locks
   first, through logind's `PrepareForSleep` signal and a delay inhibitor; idle
-  lock, screen-off and suspend times are set in the settings window; the bar's
+  lock and suspend times are set in the system panel; the bar's
   coffee icon keeps the session awake) and the
   polkit password prompt. Panels drop down under the bar: Wi-Fi (`SUPER+w`),
   Bluetooth (`SUPER+a`), audio with per-app volumes (`SUPER+p`), power
@@ -199,7 +199,7 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   `SUPER+i` or `qs ipc call settings open`) has pages for Wi-Fi (plus
   connection details and saved networks: auto-connect, forget, and the
   password with a QR code after a polkit prompt), Bluetooth, audio, displays,
-  power (battery, power mode, and lock / screen-off / suspend idle timeouts,
+  power (battery, power mode, and lock / suspend idle timeouts,
   separate on battery) and theme. Preferences live in Quickshell's state
   directory. Themes are matugen-generated from the wallpaper or one of the
   exact palettes in `theming/_palettes.nix`, which `_matugen-themes.nix` maps

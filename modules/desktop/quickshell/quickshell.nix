@@ -16,7 +16,6 @@
       };
 
       home.packages = [
-        pkgs.wlopm
         pkgs.qrencode
         pkgs.wlsunset
         pkgs.swaybg
