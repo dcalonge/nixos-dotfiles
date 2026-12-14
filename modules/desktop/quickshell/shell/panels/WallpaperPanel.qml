@@ -14,6 +14,7 @@ Item {
     readonly property real padPx: Theme.px(Theme.pad, dpr)
 
     property string mode: "wallpapers"
+    property real wheelAccum: 0
     property int selectedIndex: 0
     property int themeIndex: 0
     property var allWalls: []
@@ -191,10 +192,17 @@ Item {
 
         WheelHandler {
             enabled: root.mode === "wallpapers"
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
-                const step = Theme.wheelStep(event);
-                if (step)
-                    root.stepWall(-step);
+                if (event.angleDelta.y === 0)
+                    return;
+                if (Math.sign(event.angleDelta.y) !== Math.sign(root.wheelAccum))
+                    root.wheelAccum = 0;
+                root.wheelAccum += event.angleDelta.y;
+                if (Math.abs(root.wheelAccum) >= 120) {
+                    root.wheelAccum = 0;
+                    root.stepWall(-Theme.wheelStep(event));
+                }
             }
         }
 
