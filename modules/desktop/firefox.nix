@@ -3,6 +3,8 @@
   flake.modules.homeManager.desktop =
     { pkgs, ... }:
     {
+      home.sessionVariables.MOZ_WAKE_LOCK_TYPE = "WaylandIdleInhibit";
+
       programs.firefox = {
         enable = true;
 
