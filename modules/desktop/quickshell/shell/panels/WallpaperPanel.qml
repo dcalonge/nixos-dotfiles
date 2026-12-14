@@ -16,19 +16,12 @@ Item {
     property string mode: "wallpapers"
     property int selectedIndex: 0
     property int themeIndex: 0
-    property string filterText: ""
     property var allWalls: []
     property bool initializedSelection: false
     property bool sidesReady: false
 
-    readonly property var filteredWalls: {
-        const q = filterText.trim().toLowerCase();
-        if (!q)
-            return allWalls;
-        return allWalls.filter(w => w.label.toLowerCase().includes(q));
-    }
-    readonly property int wallIndex: filteredWalls.length ? Theme.clamp(selectedIndex, 0, filteredWalls.length - 1) : -1
-    readonly property var currentWall: wallIndex >= 0 ? filteredWalls[wallIndex] : null
+    readonly property int wallIndex: allWalls.length ? Theme.clamp(selectedIndex, 0, allWalls.length - 1) : -1
+    readonly property var currentWall: wallIndex >= 0 ? allWalls[wallIndex] : null
 
     readonly property var themeEntries: [{
             name: "wallpaper",
@@ -36,27 +29,20 @@ Item {
             isWallpaper: true
         }].concat(Preferences.themes ?? [])
 
-    readonly property real expandedWidth: Theme.px(Theme.clamp(Math.round(width * 0.46), 420, 720), dpr)
-    readonly property real expandedHeight: Theme.px(Math.round(expandedWidth * 0.62), dpr)
-    readonly property real sliceWidth: Theme.px(Theme.clamp(Math.round(expandedWidth * 0.145), 76, 108), dpr)
-    readonly property real sliceHeight: Theme.px(Math.round(expandedHeight * 0.88), dpr)
-    readonly property real sliceSpacing: Theme.px(10, dpr)
-    readonly property int visibleRadius: Theme.clamp(Math.ceil((width - expandedWidth) / (2 * Math.max(24, sliceWidth + sliceSpacing))), 2, 6)
-
-    function formatLabel(name) {
-        return name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
-    }
+    readonly property real cardWidth: Theme.px(Theme.clamp(Math.round(width * 0.46), 420, 720), dpr)
+    readonly property real cardHeight: Theme.px(Math.round(cardWidth * 0.62), dpr)
+    readonly property real sideWidth: Theme.px(Math.round(cardWidth * 0.78), dpr)
+    readonly property real sideHeight: Theme.px(Math.round(cardHeight * 0.78), dpr)
+    readonly property real cardGap: Theme.px(18, dpr)
+    readonly property int visibleRadius: Math.max(1, Math.ceil((width - cardWidth) / (2 * Math.max(1, sideWidth + cardGap))) + 1)
 
     function rebuildWalls() {
         const list = [];
         for (let i = 0; i < walls.count; i++) {
             const fp = walls.get(i, "filePath");
-            const fn = walls.get(i, "fileName");
             if (fp) {
                 list.push({
-                    filePath: fp,
-                    fileName: fn,
-                    label: formatLabel(fn)
+                    filePath: fp
                 });
             }
         }
@@ -70,9 +56,9 @@ Item {
     }
 
     function stepWall(delta) {
-        if (!filteredWalls.length)
+        if (!allWalls.length)
             return;
-        selectedIndex = (wallIndex + delta + filteredWalls.length) % filteredWalls.length;
+        selectedIndex = (wallIndex + delta + allWalls.length) % allWalls.length;
     }
 
     function applyWall(filePath) {
@@ -100,16 +86,11 @@ Item {
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
-            if (mode === "wallpapers" && filterText.length > 0) {
-                filterText = "";
-                selectedIndex = 0;
-            } else {
-                Ui.close();
-            }
+            Ui.close();
             event.accepted = true;
             return;
         }
-        if (event.key === Qt.Key_Tab || (event.key === Qt.Key_T && filterText === "")) {
+        if (event.key === Qt.Key_Tab || event.key === Qt.Key_T) {
             mode = mode === "wallpapers" ? "themes" : "wallpapers";
             if (mode === "themes")
                 syncThemeIndex();
@@ -133,26 +114,18 @@ Item {
             return;
         }
 
-        if (event.key === Qt.Key_Left || (filterText === "" && event.key === Qt.Key_H)) {
+        if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
             stepWall(-1);
-        } else if (event.key === Qt.Key_Right || (filterText === "" && event.key === Qt.Key_L)) {
+        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
             stepWall(1);
         } else if (Theme.activates(event)) {
             if (currentWall)
                 applyWall(currentWall.filePath);
-        } else if (filterText === "" && event.key === Qt.Key_D) {
+        } else if (event.key === Qt.Key_D) {
             Wallpaper.fetchDaily();
             Ui.close();
-        } else if (filterText === "" && event.key === Qt.Key_R) {
+        } else if (event.key === Qt.Key_R) {
             pickRandom();
-        } else if (event.key === Qt.Key_Backspace) {
-            if (filterText.length > 0) {
-                filterText = filterText.slice(0, -1);
-                selectedIndex = 0;
-            }
-        } else if (event.text && event.text.length === 1 && event.text.charCodeAt(0) >= 32 && event.text.charCodeAt(0) !== 127 && (event.modifiers === Qt.NoModifier || event.modifiers === Qt.ShiftModifier)) {
-            filterText += event.text;
-            selectedIndex = 0;
         } else {
             return;
         }
@@ -170,67 +143,45 @@ Item {
             root.rebuildWalls()
     }
 
-    Rectangle {
-        id: topBar
-        x: Theme.center(parent.width, width, root.dpr)
-        y: Theme.px(28, root.dpr)
-        z: 200
-        width: Theme.pxCeil(topRow.implicitWidth + 16, root.dpr)
-        height: Theme.px(40, root.dpr)
-        color: Theme.alpha(Theme.bg, 0.94)
-        border.width: Theme.border
-        border.color: Theme.accent
+    component KeyHint: Item {
+        id: hint
 
-        MouseArea {
-            anchors.fill: parent
-        }
+        property string key: ""
+        property string label: ""
+
+        signal clicked
+
+        implicitWidth: hintRow.implicitWidth
+        implicitHeight: hintRow.implicitHeight
 
         Row {
-            id: topRow
-            x: Theme.center(parent.width, width, root.dpr)
-            y: Theme.center(parent.height, height, root.dpr)
-            spacing: Theme.px(6, root.dpr)
+            id: hintRow
+            spacing: Theme.px(5, root.dpr)
 
-            Action {
-                icon: "󰸉"
-                text: "Wallpapers"
-                active: root.mode === "wallpapers"
-                onClicked: root.mode = "wallpapers"
+            Label {
+                text: hint.key
+                font.pixelSize: Theme.smallSize
+                font.bold: true
+                color: Theme.accent
+                style: Text.Outline
+                styleColor: Theme.alpha(Theme.bg, 0.85)
             }
 
-            Action {
-                icon: "󰏘"
-                text: "Themes"
-                active: root.mode === "themes"
-                onClicked: {
-                    root.mode = "themes";
-                    root.syncThemeIndex();
-                }
+            Label {
+                text: hint.label
+                font.pixelSize: Theme.smallSize
+                color: hintArea.containsMouse ? Theme.fg : Theme.dim
+                style: Text.Outline
+                styleColor: Theme.alpha(Theme.bg, 0.85)
             }
+        }
 
-            Separator {
-                vertical: true
-                visible: root.mode === "wallpapers"
-                anchors.verticalCenter: parent.verticalCenter
-                height: Theme.px(18, root.dpr)
-            }
-
-            Action {
-                visible: root.mode === "wallpapers"
-                icon: "󰖟"
-                text: "Daily"
-                onClicked: {
-                    Wallpaper.fetchDaily();
-                    Ui.close();
-                }
-            }
-
-            Action {
-                visible: root.mode === "wallpapers"
-                icon: "󰒟"
-                text: "Random"
-                onClicked: root.pickRandom()
-            }
+        MouseArea {
+            id: hintArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: hint.clicked()
         }
     }
 
@@ -251,13 +202,13 @@ Item {
             id: carousel
             anchors.centerIn: parent
             width: parent.width
-            height: root.expandedHeight
+            height: root.cardHeight
 
-            readonly property real step: root.sliceWidth + root.sliceSpacing
-            readonly property real centerX: Theme.center(width, root.expandedWidth, root.dpr)
+            readonly property real step: root.sideWidth + root.cardGap
+            readonly property real centerX: Theme.center(width, root.cardWidth, root.dpr)
 
             Repeater {
-                model: root.filteredWalls
+                model: root.allWalls
 
                 Item {
                     id: slice
@@ -265,18 +216,22 @@ Item {
                     required property var modelData
                     required property int index
 
-                    readonly property int rel: index - root.wallIndex
+                    readonly property int count: root.allWalls.length
+                    readonly property int rel: {
+                        if (count <= 1)
+                            return 0;
+                        let d = ((index - root.wallIndex) % count + count) % count;
+                        return d > count / 2 ? d - count : d;
+                    }
                     readonly property bool isSelected: rel === 0
                     readonly property bool isCurrent: modelData.filePath === Wallpaper.current
                     readonly property bool inWindow: Math.abs(rel) <= root.visibleRadius
-                    readonly property bool shouldLoad: inWindow
-                    readonly property real targetX: isSelected ? carousel.centerX : (rel < 0 ? carousel.centerX + rel * carousel.step : carousel.centerX + root.expandedWidth + root.sliceSpacing + (rel - 1) * carousel.step)
 
                     visible: inWindow
-                    x: targetX
-                    y: isSelected ? 0 : Theme.center(root.expandedHeight, root.sliceHeight, root.dpr)
-                    width: isSelected ? root.expandedWidth : root.sliceWidth
-                    height: isSelected ? root.expandedHeight : root.sliceHeight
+                    x: isSelected ? carousel.centerX : (rel < 0 ? carousel.centerX + rel * carousel.step : carousel.centerX + root.cardWidth + root.cardGap + (rel - 1) * carousel.step)
+                    y: isSelected ? 0 : Theme.center(root.cardHeight, root.sideHeight, root.dpr)
+                    width: isSelected ? root.cardWidth : root.sideWidth
+                    height: isSelected ? root.cardHeight : root.sideHeight
                     z: isSelected ? 100 : 50 - Math.abs(rel)
 
                     Behavior on x {
@@ -316,7 +271,7 @@ Item {
                     }
 
                     Loader {
-                        active: slice.shouldLoad
+                        active: slice.inWindow
                         anchors.fill: parent
 
                         sourceComponent: Rectangle {
@@ -327,7 +282,7 @@ Item {
                             Image {
                                 anchors.fill: parent
                                 source: (slice.isSelected || root.sidesReady) ? "file://" + slice.modelData.filePath : ""
-                                sourceSize: Theme.sourceSize(source, root.expandedWidth, root.expandedHeight, root.dpr)
+                                sourceSize: Theme.sourceSize(source, root.cardWidth, root.cardHeight, root.dpr)
                                 fillMode: Image.PreserveAspectCrop
                                 cache: false
                                 asynchronous: true
@@ -366,27 +321,61 @@ Item {
             }
         }
 
-        Label {
-            visible: root.filterText !== ""
+        Row {
+            x: Theme.center(parent.width, width, root.dpr)
             anchors {
                 top: carousel.bottom
-                topMargin: 16
-                horizontalCenter: parent.horizontalCenter
+                topMargin: Theme.px(14, root.dpr)
             }
-            width: root.expandedWidth
-            horizontalAlignment: Text.AlignHCenter
-            text: root.filteredWalls.length > 0 ? root.filterText : root.filterText + " — no matches"
-            font.pixelSize: Theme.fontTitle
-            color: Theme.accent
-            style: Text.Outline
-            styleColor: Theme.alpha(Theme.bg, 0.85)
+            spacing: Theme.px(14, root.dpr)
+
+            KeyHint {
+                key: "t"
+                label: "Themes"
+                onClicked: {
+                    root.mode = "themes";
+                    root.syncThemeIndex();
+                }
+            }
+
+            Label {
+                text: "·"
+                font.pixelSize: Theme.smallSize
+                color: Theme.alpha(Theme.dim, 0.5)
+                style: Text.Outline
+                styleColor: Theme.alpha(Theme.bg, 0.85)
+            }
+
+            KeyHint {
+                key: "d"
+                label: "Daily"
+                onClicked: {
+                    Wallpaper.fetchDaily();
+                    Ui.close();
+                }
+            }
+
+            Label {
+                text: "·"
+                font.pixelSize: Theme.smallSize
+                color: Theme.alpha(Theme.dim, 0.5)
+                style: Text.Outline
+                styleColor: Theme.alpha(Theme.bg, 0.85)
+            }
+
+            KeyHint {
+                key: "r"
+                label: "Random"
+                onClicked: root.pickRandom()
+            }
         }
     }
 
     Rectangle {
+        id: themePanel
         visible: root.mode === "themes"
         x: Theme.center(parent.width, width, root.dpr)
-        y: Theme.px((parent.height - height) / 2 + 24, root.dpr)
+        y: Theme.center(parent.height, height, root.dpr)
         width: Theme.px(Math.min(parent.width - 64, 720), root.dpr)
         height: Theme.pxCeil(themeCol.implicitHeight + 2 * root.padPx + 2 * root.borderPx, root.dpr)
         color: Theme.bg
@@ -509,5 +498,17 @@ Item {
                 }
             }
         }
+    }
+
+    KeyHint {
+        visible: root.mode === "themes"
+        x: Theme.center(parent.width, width, root.dpr)
+        anchors {
+            top: themePanel.bottom
+            topMargin: Theme.px(14, root.dpr)
+        }
+        key: "t"
+        label: "Wallpapers"
+        onClicked: root.mode = "wallpapers"
     }
 }
