@@ -295,7 +295,7 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
                 visible: root.laptop
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.round(root.charge * 100) + "%"
-                font.pixelSize: 28
+                font.pixelSize: Theme.fontDisplayLarge
                 font.bold: true
                 color: root.charge <= 0.1 && !root.charging ? Theme.error : Theme.fg
             }

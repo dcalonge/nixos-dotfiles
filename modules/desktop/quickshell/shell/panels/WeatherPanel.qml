@@ -114,10 +114,10 @@ Panel {
 
             Glyph {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(60, Math.ceil(inkWidth))
-                height: 60
+                width: Math.max(Theme.scale(60), Math.ceil(inkWidth))
+                height: Theme.scale(60)
                 text: root.now ? Weather.icon(root.now.weather_code, root.now.is_day) : "󰖐"
-                pixelSize: 52
+                pixelSize: Theme.scale(52)
             }
 
             Row {
@@ -127,7 +127,7 @@ Panel {
                 Label {
                     id: bigTemp
                     text: root.now ? String(Math.round(root.now.temperature_2m)) : "—"
-                    font.pixelSize: 48
+                    font.pixelSize: Theme.scale(48)
                     font.bold: true
                 }
 
@@ -457,7 +457,7 @@ Panel {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: Weather.icon(parent.h.weather_code[parent.modelData], parent.h.is_day[parent.modelData])
-                        font.pixelSize: 18
+                        font.pixelSize: Theme.fontIconLarge
                     }
 
                     Label {

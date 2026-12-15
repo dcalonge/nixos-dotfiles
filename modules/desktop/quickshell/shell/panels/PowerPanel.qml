@@ -18,7 +18,7 @@ Panel {
     icon: "󰐥"
     title: "Session"
     meta: "Power & lock"
-    width: 420
+    width: Theme.scale(420)
     keys: [["←→ / h l", "select"], ["Enter / Space", "run"]].concat(Ui.back ? [["Backspace", "back"]] : [])
     actions: IconButton {
         visible: !!Ui.back
@@ -57,7 +57,7 @@ Panel {
                 readonly property bool destructive: index >= 3
 
                 width: (parent.width - 4 * 6) / 5
-                height: 76
+                height: Theme.scale(76)
                 color: selected ? (destructive ? Theme.errorFill : Theme.selectedFill) : Theme.normalFill
                 border.color: selected ? (destructive ? Theme.error : Theme.accent) : Theme.normalBorder
                 border.width: 1
@@ -84,7 +84,7 @@ Panel {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: option.modelData.icon
-                        font.pixelSize: 22
+                        font.pixelSize: Theme.scale(22)
                         color: option.selected ? (option.destructive ? Theme.error : Theme.accent) : Theme.fg
                     }
 

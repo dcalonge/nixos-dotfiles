@@ -50,7 +50,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: barStep <= 5 ? Theme.surfaceExtent(28, dpr) : 28
+    implicitHeight: barStep <= 5 ? Theme.surfaceExtent(Theme.barHeight, dpr) : Theme.barHeight
     color: Theme.bg
     WlrLayershell.namespace: "qs-bar"
 
@@ -79,7 +79,7 @@ PanelWindow {
         property bool underlined: false
         property real itemOpacity: 1.0
         property int horizontalPadding: 8
-        property int minWidth: 28
+        property int minWidth: Theme.scale(28)
 
         readonly property bool isOpen: panelName !== "" && Ui.open === panelName
         readonly property color fgColor: urgent ? Theme.error : isOpen || active ? Theme.accent : color
@@ -134,7 +134,7 @@ PanelWindow {
                 visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: Glyph {
-                    width: Theme.pxCeil(Math.max(16, inkWidth), bar.dpr)
+                    width: Theme.pxCeil(Math.max(Theme.scale(16), inkWidth), bar.dpr)
                     height: bar.height
                     text: button.icon
                     pixelSize: button.iconSize
@@ -166,7 +166,7 @@ PanelWindow {
                 visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: Spinner {
-                    implicitWidth: Theme.pxCeil(14, bar.dpr)
+                    implicitWidth: Theme.pxCeil(Theme.scale(14), bar.dpr)
                     implicitHeight: bar.height
                     running: true
                     color: button.fgColor
@@ -178,7 +178,7 @@ PanelWindow {
                 visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: Glyph {
-                    width: Theme.pxCeil(Math.max(16, inkWidth), bar.dpr)
+                    width: Theme.pxCeil(Math.max(Theme.scale(16), inkWidth), bar.dpr)
                     height: bar.height
                     text: button.trailingIcon
                     pixelSize: button.iconSize

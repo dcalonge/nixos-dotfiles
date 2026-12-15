@@ -160,7 +160,7 @@ Panel {
                         Label {
                             text: (root.dnd ? "Do Not Disturb" : root.notifItems.length > 0 ? root.notifItems.length + (root.notifItems.length === 1 ? " item" : " items") : "All caught up").toUpperCase()
                             color: Theme.dim
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.scale(9)
                             font.bold: true
                             font.letterSpacing: 1.0
                         }
@@ -362,7 +362,7 @@ Panel {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: card.modelData.appName.toUpperCase()
                                             color: Theme.alpha(Theme.dim, 0.7)
-                                            font.pixelSize: 9
+                                            font.pixelSize: Theme.scale(9)
                                             font.bold: true
                                             font.letterSpacing: 0.8
                                         }
@@ -415,17 +415,17 @@ Panel {
 
                         Glyph {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 30
-                            height: 30
+                            width: Theme.scale(30)
+                            height: Theme.scale(30)
                             text: "󰃭"
-                            pixelSize: 28
+                            pixelSize: Theme.fontDisplayLarge
                             color: heroArea.containsMouse && !root.viewingCurrentMonth ? Theme.accent : Theme.fg
                         }
 
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.today.toLocaleDateString(Qt.locale(), "MMMM d")
-                            font.pixelSize: 28
+                            font.pixelSize: Theme.fontDisplayLarge
                             font.bold: true
                             color: heroArea.containsMouse && !root.viewingCurrentMonth ? Theme.accent : Theme.fg
                         }

@@ -19,7 +19,7 @@ Rectangle {
 
     signal clicked(var mouse)
 
-    implicitHeight: Theme.pxCeil(Math.max(38, textColumn.implicitHeight + 14), dpr)
+    implicitHeight: Theme.pxCeil(Math.max(Theme.scale(38), textColumn.implicitHeight + Theme.scale(14)), dpr)
     color: hot ? Theme.hoverFill : active ? Theme.selectedFill : "transparent"
     border.width: hot ? 1 : 0
     border.color: Theme.hoverBorder
@@ -49,7 +49,7 @@ Rectangle {
         id: glyph
         visible: root.icon !== ""
         x: 10
-        width: 24
+        width: Theme.scale(24)
         height: parent.height
         text: root.icon
         pixelSize: Theme.fontHeading

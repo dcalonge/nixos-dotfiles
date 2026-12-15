@@ -479,6 +479,28 @@ Panel {
                 width: parent.width
                 spacing: 8
 
+                Heading {
+                    text: "Text size"
+                    detail: Preferences.data.textSize + " px · " + Preferences.terminalPt(Preferences.data.textSize) + " pt" + (Preferences.data.textSize !== 12 ? " (right-click resets)" : "")
+                }
+
+                Slider {
+                    width: parent.width
+                    value: Preferences.data.textSize
+                    from: 9
+                    to: 20
+                    stepSize: 1
+                    onMoved: v => Preferences.setTextSize(v)
+                    onRightClicked: Preferences.setTextSize(12)
+                }
+            }
+
+            Separator {}
+
+            Column {
+                width: parent.width
+                spacing: 8
+
                 FoldHeader {
                     expanded: root.showNightSettings
                     title: "Night light"

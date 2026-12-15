@@ -68,8 +68,8 @@ Scope {
             Rectangle {
                 id: card
 
-                width: Theme.pxCeil(Math.min(parent.width, 256, Math.max(104, 2 * osdWindow.borderPx + 28 + osdRow.implicitWidth)), osdWindow.dpr)
-                height: Theme.px(44, osdWindow.dpr)
+                width: Theme.pxCeil(Math.min(parent.width, Theme.scale(256), Math.max(Theme.scale(104), 2 * osdWindow.borderPx + Theme.scale(28) + osdRow.implicitWidth)), osdWindow.dpr)
+                height: Theme.px(Theme.scale(44), osdWindow.dpr)
                 x: Theme.center(parent.width, width, osdWindow.dpr)
                 y: Theme.px(parent.height - height, osdWindow.dpr)
                 color: Theme.alpha(Theme.bg, 0.97)
@@ -83,10 +83,10 @@ Scope {
                     spacing: Theme.px(10, osdWindow.dpr)
 
                     Glyph {
-                        width: 22
-                        height: 22
+                        width: Theme.scale(22)
+                        height: Theme.scale(22)
                         text: root.osdIcon
-                        pixelSize: 18
+                        pixelSize: Theme.fontIconLarge
                         color: Theme.fg
                     }
 
@@ -115,8 +115,9 @@ Scope {
 
                     Label {
                         visible: root.hasProgress
-                        width: 38
-                        height: 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(Theme.scale(38), implicitWidth)
+                        height: Theme.scale(22)
                         horizontalAlignment: Text.AlignRight
                         text: Math.round(root.osdValue) + "%"
                         font.pixelSize: Theme.fontSubtitle
@@ -125,8 +126,9 @@ Scope {
 
                     Label {
                         visible: !root.hasProgress && root.osdText !== ""
-                        height: 22
-                        width: Math.min(implicitWidth, 192)
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: Theme.scale(22)
+                        width: Math.min(implicitWidth, Theme.scale(192))
                         elide: Text.ElideRight
                         text: root.osdText
                         font.pixelSize: Theme.fontSubtitle

@@ -12,7 +12,7 @@ Item {
     signal toggled
 
     width: parent ? parent.width : 200
-    height: Math.max(24, extra.implicitHeight)
+    height: Math.max(Theme.scale(24), headerRow.implicitHeight, extra.implicitHeight)
 
     Row {
         id: headerRow
@@ -22,10 +22,10 @@ Item {
 
         Glyph {
             anchors.verticalCenter: parent.verticalCenter
-            width: 14
-            height: 14
+            width: Theme.scale(14)
+            height: Theme.scale(14)
             text: root.expanded ? "󰅀" : "󰅂"
-            pixelSize: 13
+            pixelSize: Theme.fontSubtitle
             color: area.containsMouse ? Theme.fg : Theme.dim
         }
 

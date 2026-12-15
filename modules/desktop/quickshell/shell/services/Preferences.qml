@@ -18,12 +18,34 @@ Singleton {
         adapter.powerProfile = profile;
     }
 
+    function terminalPt(px) {
+        return Math.max(1, Math.round(px * 10 / 12));
+    }
+
+    function setTextSize(size) {
+        const px = Math.max(9, Math.min(20, Math.round(size)));
+        if (adapter.textSize === px)
+            return;
+        adapter.textSize = px;
+        footFont.setText(px === 12 ? "" : `[main]\nfont=JetBrainsMono Nerd Font:size=${terminalPt(px)}\n`);
+        Quickshell.execDetached(px === 12
+            ? ["dconf", "reset", "/org/gnome/desktop/interface/text-scaling-factor"]
+            : ["dconf", "write", "/org/gnome/desktop/interface/text-scaling-factor", (Math.round(11 * px / 12) / 11).toFixed(4)]);
+    }
+
     function applyTheme(name) {
         adapter.theme = name;
         if (name === "wallpaper")
             Quickshell.execDetached(["matugen", "image", Wallpaper.current || Wallpaper.link]);
         else
             Quickshell.execDetached(["matugen", "json", `${themesDir}/${name}.json`]);
+    }
+
+    FileView {
+        id: footFont
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/foot/font.ini"
+        printErrors: false
+        onLoadFailed: setText("")
     }
 
     FileView {
@@ -37,6 +59,7 @@ Singleton {
             id: adapter
 
             property string theme: "wallpaper"
+            property int textSize: 12
             property int powerProfile: -1
             property bool dnd: false
             property bool showBatteryPercent: true

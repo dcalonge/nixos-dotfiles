@@ -14,7 +14,7 @@ Column {
     property int selected: 0
 
     readonly property int columns: 8
-    readonly property int cellSize: 48
+    readonly property int cellSize: Theme.scale(48)
     readonly property var allItems: emoji.concat(glyphs)
     readonly property var matches: {
         const q = searchInput.text.trim().toLowerCase();
@@ -157,7 +157,7 @@ Column {
                 Label {
                     anchors.centerIn: parent
                     text: cell.modelData.symbol
-                    font.pixelSize: 22
+                    font.pixelSize: Theme.scale(22)
                     color: cell.selected ? Theme.accent : Theme.fg
                 }
 

@@ -18,7 +18,7 @@ Rectangle {
     signal clicked
 
     implicitWidth: Theme.pxCeil(Math.max(height, contentRow.implicitWidth + 20), dpr)
-    implicitHeight: Theme.px(28, dpr)
+    implicitHeight: Theme.px(Theme.scale(28), dpr)
     color: area.pressed ? Theme.alpha(tone, 0.24)
         : hot ? Theme.alpha(tone, 0.14)
         : primary ? Theme.alpha(Theme.accent, 0.18)
