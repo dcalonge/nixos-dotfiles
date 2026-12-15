@@ -236,7 +236,7 @@ Panel {
 
                             required property var modelData
                             readonly property bool hot: cardHover.hovered
-                            readonly property string iconUrl: Theme.iconPath(modelData.appIcon)
+                            readonly property string iconUrl: NotificationHistory.iconFor(modelData)
 
                             width: parent.width
                             implicitHeight: contentRow.implicitHeight + 16

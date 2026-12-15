@@ -58,7 +58,7 @@ Scope {
             }
             margins.bottom: Theme.surfacePos(52, dpr)
             exclusiveZone: 0
-            implicitHeight: Theme.surfaceExtent(44, dpr)
+            implicitHeight: Theme.surfaceExtent(Theme.scale(44), dpr)
             color: "transparent"
             mask: Region {}
             WlrLayershell.layer: WlrLayer.Overlay

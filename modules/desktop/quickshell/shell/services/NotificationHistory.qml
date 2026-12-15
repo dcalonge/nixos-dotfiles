@@ -21,12 +21,27 @@ Singleton {
         return m ? m[1] : "";
     }
 
+    function iconFor(item) {
+        if (!item)
+            return "";
+        const direct = Theme.iconPath(item.appIcon);
+        if (direct)
+            return direct;
+        const entry = (item.desktopEntry && (DesktopEntries.byId(item.desktopEntry) || DesktopEntries.heuristicLookup(item.desktopEntry)))
+            || (item.appName && (DesktopEntries.byId(item.appName) || DesktopEntries.heuristicLookup(item.appName)));
+        const resolved = entry?.icon ? Theme.iconPath(entry.icon) : "";
+        if (resolved)
+            return resolved;
+        return item.appName ? Theme.iconPath(item.appName.toLowerCase()) : "";
+    }
+
     function record(n, markRead) {
         if (!n)
             return;
         const item = {
             uid: nextUid++,
             appName: n.appName || "",
+            desktopEntry: n.desktopEntry || "",
             summary: n.summary || n.appName || "Notification",
             body: n.body || "",
             appIcon: n.appIcon || "",

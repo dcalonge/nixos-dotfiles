@@ -100,7 +100,7 @@ Scope {
         readonly property int totalMs: root.durationFor(notification)
         property real progress: 1.0
         readonly property bool hovered: cardHover.hovered
-        readonly property string iconUrl: Theme.iconPath(notification.appIcon)
+        readonly property string iconUrl: NotificationHistory.iconFor(notification)
         readonly property string otpCode: NotificationHistory.extractOtp(notification.summary, notification.body)
         readonly property var extraActions: Array.from(notification.actions ?? []).filter(a => a.identifier !== "default")
         readonly property int deedCount: extraActions.length + (otpCode !== "" ? 1 : 0)

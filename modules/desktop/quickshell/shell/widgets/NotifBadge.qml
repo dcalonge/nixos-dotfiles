@@ -14,8 +14,8 @@ Item {
     property int letterSize: Theme.fontHeading
 
     readonly property real dpr: QsWindow.window?.devicePixelRatio || 1
-    readonly property bool hasImage: image !== ""
-    readonly property bool hasIcon: !hasImage && icon !== ""
+    readonly property bool hasImage: image !== "" && imageItem.status !== Image.Error
+    readonly property bool hasIcon: !hasImage && icon !== "" && iconItem.status !== Image.Error
     readonly property bool hasMonogram: !hasImage && !hasIcon && allowMonogram
 
     visible: hasImage || hasIcon || hasMonogram
@@ -23,6 +23,7 @@ Item {
     height: size
 
     Image {
+        id: imageItem
         visible: root.hasImage
         anchors.fill: parent
         source: root.image
@@ -34,9 +35,10 @@ Item {
     }
 
     Image {
+        id: iconItem
         visible: root.hasIcon
         anchors.fill: parent
-        source: root.icon
+        source: root.hasImage ? "" : root.icon
         sourceSize: Theme.sourceSize(source, root.size, root.size, root.dpr)
         fillMode: Image.PreserveAspectFit
         smooth: true
