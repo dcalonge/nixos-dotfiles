@@ -7,6 +7,7 @@ Item {
 
     property bool running: false
     property bool stoppable: false
+    property color color: Theme.dim
 
     signal stop
 
@@ -24,7 +25,7 @@ Item {
 
         ShapePath {
             fillColor: "transparent"
-            strokeColor: root.stoppable && area.containsMouse ? Theme.accent : Theme.dim
+            strokeColor: root.stoppable && area.containsMouse ? Theme.accent : root.color
             strokeWidth: 1.6
             capStyle: ShapePath.RoundCap
 

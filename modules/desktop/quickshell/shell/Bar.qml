@@ -75,6 +75,7 @@ PanelWindow {
         property bool clickable: true
         property bool active: false
         property bool urgent: false
+        property bool spinning: false
         property bool underlined: false
         property real itemOpacity: 1.0
         property int horizontalPadding: 8
@@ -98,7 +99,11 @@ PanelWindow {
             width: parent.width
             y: Theme.px(2, bar.dpr)
             height: Theme.px(parent.height - 4, bar.dpr)
-            color: button.clickable && area.pressed ? Theme.alpha(Theme.fg, 0.22)
+            color: button.urgent
+                ? (button.clickable && area.pressed ? Theme.alpha(Theme.error, 0.32)
+                    : button.clickable && area.containsMouse ? Theme.alpha(Theme.error, 0.24)
+                    : Theme.errorFill)
+                : button.clickable && area.pressed ? Theme.alpha(Theme.fg, 0.22)
                 : button.clickable && area.containsMouse ? Theme.hoverFill
                 : button.isOpen ? Theme.normalFill : "transparent"
 
@@ -153,6 +158,18 @@ PanelWindow {
                     ColorAnimation {
                         duration: Theme.animFast
                     }
+                }
+            }
+
+            Loader {
+                active: button.spinning
+                visible: active
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: Spinner {
+                    implicitWidth: Theme.pxCeil(14, bar.dpr)
+                    implicitHeight: bar.height
+                    running: true
+                    color: button.fgColor
                 }
             }
 
@@ -288,14 +305,29 @@ PanelWindow {
         }
 
         BarButton {
-            visible: Updates.entries.length > 0 || Ui.open === "updates"
+            readonly property string status: Updates.status
+            readonly property bool done: status === "success" || status === "error"
+
+            visible: Updates.entries.length > 0 || status !== "idle" || Ui.open === "updates"
             panelName: "updates"
             horizontalPadding: 8
             icon: "󰏕"
-            text: String(Updates.entries.length)
-            active: Updates.entries.length > 0
-            tip: Updates.entries.join("\n") || "Up to date"
-            onClicked: openPanel()
+            spinning: status === "updating"
+            text: (status === "idle" || status === "authenticating") && Updates.entries.length > 0 ? String(Updates.entries.length) : ""
+            trailingIcon: status === "success" ? "󰄬" : status === "error" ? "󰅖" : ""
+            active: status === "updating" || status === "success" || ((status === "idle" || status === "authenticating") && Updates.entries.length > 0)
+            urgent: status === "error"
+            tip: status === "authenticating" ? "Waiting for authentication…"
+                : status === "updating" ? (Updates.stage || "Updating system…") + "\nClick to view output"
+                : status === "success" ? "Update complete\nClick to view output · Right-click to dismiss"
+                : status === "error" ? "Update failed" + (Updates.exitCode ? " (exit " + Updates.exitCode + ")" : "") + "\nClick to view output · Right-click to dismiss"
+                : Updates.entries.join("\n") || "Up to date"
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton && done)
+                    Updates.dismiss();
+                else
+                    openPanel();
+            }
         }
 
         BarButton {

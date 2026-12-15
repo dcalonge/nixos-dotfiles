@@ -52,7 +52,7 @@ Panel {
     Label {
         visible: text !== ""
         width: parent.width
-        text: root.flow?.message ?? ""
+        text: (root.flow?.message ?? "").includes("updater-root") ? "Authentication is required to update the system" : (root.flow?.message ?? "")
         font.pixelSize: Theme.fontSize
         wrapMode: Text.Wrap
     }

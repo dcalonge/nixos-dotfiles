@@ -12,6 +12,17 @@ let
           text = builtins.replaceStrings [ "@flakeDir@" ] [ flakeDir ] (builtins.readFile ./${name}.sh);
           bashOptions = [ ];
         };
+      updater-root = final.writeShellApplication {
+        name = "updater-root";
+        runtimeInputs = [
+          final.python3
+          final.coreutils
+        ];
+        text = ''
+          exec python3 -u ${./updater.py} --root "$@"
+        '';
+        bashOptions = [ ];
+      };
     in
     {
       dotfiles-scripts = with final; {
@@ -22,11 +33,18 @@ let
           libnotify
           coreutils
         ];
-        updater = script "updater" [
-          foot
-          git
-          nh
-        ];
+        updater = final.writeShellApplication {
+          name = "updater";
+          runtimeInputs = [
+            git
+            nh
+            python3
+          ];
+          text = ''
+            exec python3 -u ${./updater.py} "${flakeDir}" ${updater-root}/bin/updater-root "$@"
+          '';
+          bashOptions = [ ];
+        };
         updates = script "updates" [
           git
           jq
