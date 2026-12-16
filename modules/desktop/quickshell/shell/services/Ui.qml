@@ -22,6 +22,7 @@ Singleton {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
     readonly property var recorders: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink)
+    readonly property var playback: Pipewire.nodes.values.filter(n => n.isStream && n.isSink)
     readonly property var mics: recorders.filter(n => n.type & PwNodeType.Audio)
     readonly property var untyped: Pipewire.nodes.values.filter(n => n.type === PwNodeType.Untracked)
     readonly property var sharing: untyped.filter(n => n.properties["media.class"] === "Stream/Input/Video")
@@ -102,7 +103,7 @@ Singleton {
     }
 
     PwObjectTracker {
-        objects: [root.sink, root.source].concat(root.recorders, root.untyped)
+        objects: [root.sink, root.source].concat(root.recorders, root.playback, root.untyped)
     }
 
     Timer {

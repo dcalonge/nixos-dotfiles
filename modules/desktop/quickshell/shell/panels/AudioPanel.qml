@@ -110,10 +110,6 @@ Panel {
         return true;
     }
 
-    PwObjectTracker {
-        objects: root.nodes
-    }
-
     PwNodePeakMonitor {
         id: inputPeakMonitor
         node: root.defaultSource
