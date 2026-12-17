@@ -148,7 +148,8 @@ Panel {
         IconButton {
             visible: (root.adapter?.enabled ?? false) && !root.adapter.discovering
             anchors.verticalCenter: parent.verticalCenter
-            icon: "󰑓"
+            icon: "󰑐"
+            fontSize: Theme.fontIconLarge
             tip: "Scan for devices"
             onClicked: root.adapter.discovering = true
         },

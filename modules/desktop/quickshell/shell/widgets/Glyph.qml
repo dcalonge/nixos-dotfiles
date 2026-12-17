@@ -20,6 +20,7 @@ Item {
         id: metrics
         font.family: Theme.font
         font.pixelSize: root.pixelSize
+        renderType: Text.NativeRendering
         text: root.text
     }
 

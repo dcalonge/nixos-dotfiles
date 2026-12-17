@@ -121,7 +121,8 @@ Panel {
         IconButton {
             visible: root.status === "idle" && !Updates.busy
             anchors.verticalCenter: parent.verticalCenter
-            icon: "󰑓"
+            icon: "󰑐"
+            fontSize: Theme.fontIconLarge
             tip: "Check for updates"
             onClicked: Updates.refresh()
         }

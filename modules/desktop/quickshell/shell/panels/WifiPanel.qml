@@ -225,7 +225,8 @@ Panel {
         IconButton {
             visible: Networking.wifiEnabled && !!root.wifiDevice && !root.wifiDevice.scannerEnabled
             anchors.verticalCenter: parent.verticalCenter
-            icon: "󰑓"
+            icon: "󰑐"
+            fontSize: Theme.fontIconLarge
             tip: "Scan for Wi-Fi networks"
             onClicked: {
                 root.wifiDevice.scannerEnabled = true;
