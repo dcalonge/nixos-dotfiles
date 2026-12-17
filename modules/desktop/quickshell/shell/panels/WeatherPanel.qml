@@ -153,7 +153,7 @@ Panel {
 
             Item {
                 width: parent.width
-                height: 28
+                height: Theme.scale(28)
 
                 Item {
                     visible: !root.editingLocation
@@ -231,8 +231,8 @@ Panel {
 
                     Input {
                         id: cityInput
-                        width: parent.width - 52
-                        height: 28
+                        width: parent.width - 2 * Theme.scale(24) - 8
+                        height: Theme.scale(28)
                         framed: true
                         placeholder: "Search city…"
                         onTextChanged: if (root.editingLocation)
@@ -264,7 +264,6 @@ Panel {
 
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 24
                         icon: "󰆤"
                         tip: "Use automatic location"
                         onClicked: {
@@ -275,9 +274,7 @@ Panel {
 
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 24
-                        fontSize: Theme.smallSize
-                        icon: "✕"
+                        icon: "󰅖"
                         tip: "Cancel"
                         onClicked: root.stopEdit()
                     }
