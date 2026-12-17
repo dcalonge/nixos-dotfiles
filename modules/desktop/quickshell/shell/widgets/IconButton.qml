@@ -8,7 +8,7 @@ Item {
     property string tip: ""
     property bool urgent: false
     property bool active: false
-    property int fontSize: Theme.fontTitle
+    property int fontSize: Theme.fontHeading
     property int size: Theme.scale(24)
     readonly property bool hot: area.containsMouse && enabled
     readonly property color fgColor: !enabled ? Theme.alpha(Theme.dim, 0.4)

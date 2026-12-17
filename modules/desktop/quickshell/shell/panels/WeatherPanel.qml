@@ -237,19 +237,19 @@ Panel {
                         placeholder: "Search city…"
                         onTextChanged: if (root.editingLocation)
                             geocodeDebounce.restart()
-                        onAccepted: {
-                            if (root.suggestions.length > 0)
-                                root.pickSuggestion(root.suggestions[root.suggestionIndex]);
-                            else if (text.trim()) {
-                                Weather.setCity(text.trim());
-                                root.stopEdit();
-                            } else {
-                                Weather.useAuto();
-                                root.stopEdit();
-                            }
-                        }
                         Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Escape) {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                event.accepted = true;
+                                if (root.suggestions.length > 0)
+                                    root.pickSuggestion(root.suggestions[root.suggestionIndex]);
+                                else if (text.trim()) {
+                                    Weather.setCity(text.trim());
+                                    root.stopEdit();
+                                } else {
+                                    Weather.useAuto();
+                                    root.stopEdit();
+                                }
+                            } else if (event.key === Qt.Key_Escape) {
                                 root.stopEdit();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Down && root.suggestions.length > 0) {
