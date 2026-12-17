@@ -18,9 +18,9 @@ Item {
     Shape {
         id: ring
 
-        anchors.centerIn: parent
-        width: Theme.scale(12)
-        height: Theme.scale(12)
+        readonly property real diameter: Theme.scale(12)
+
+        anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
@@ -33,8 +33,8 @@ Item {
             PathAngleArc {
                 centerX: ring.width / 2
                 centerY: ring.height / 2
-                radiusX: (ring.width - arcPath.strokeWidth) / 2
-                radiusY: (ring.height - arcPath.strokeWidth) / 2
+                radiusX: (ring.diameter - arcPath.strokeWidth) / 2
+                radiusY: (ring.diameter - arcPath.strokeWidth) / 2
                 startAngle: -90
                 sweepAngle: 270
             }
