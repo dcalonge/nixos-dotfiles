@@ -21,15 +21,6 @@ Item {
 
     implicitWidth: size
     implicitHeight: size
-    scale: area.pressed ? 0.92 : 1
-
-    Behavior on scale {
-        NumberAnimation {
-            duration: Theme.animNormal
-            easing.type: Easing.Bezier
-            easing.bezierCurve: Theme.easeOut
-        }
-    }
 
     Glyph {
         anchors.fill: parent

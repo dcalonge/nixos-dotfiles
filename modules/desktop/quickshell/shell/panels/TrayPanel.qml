@@ -261,15 +261,6 @@ Item {
                         y: Theme.center(parent.height, height, root.dpr)
                         width: 20
                         height: 20
-                        scale: cellArea.pressed ? 0.92 : 1.0
-
-                        Behavior on scale {
-                            NumberAnimation {
-                                duration: Theme.animNormal
-                                easing.type: Easing.Bezier
-                                easing.bezierCurve: Theme.easeOut
-                            }
-                        }
 
                         Image {
                             id: cellImg

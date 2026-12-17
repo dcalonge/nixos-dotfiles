@@ -119,15 +119,6 @@ PanelWindow {
             x: Theme.center(parent.width, width, bar.dpr)
             y: Theme.center(parent.height, height, bar.dpr)
             spacing: Theme.px(6, bar.dpr)
-            scale: button.clickable && area.pressed ? 0.94 : 1.0
-
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Theme.animNormal
-                    easing.type: Easing.Bezier
-                    easing.bezierCurve: Theme.easeOut
-                }
-            }
 
             Loader {
                 active: button.icon !== ""

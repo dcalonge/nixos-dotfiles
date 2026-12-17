@@ -71,15 +71,6 @@ Panel {
                 Column {
                     anchors.centerIn: parent
                     spacing: 6
-                    scale: area.pressed ? 0.95 : 1
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: Theme.animNormal
-                            easing.type: Easing.Bezier
-                            easing.bezierCurve: Theme.easeOut
-                        }
-                    }
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
