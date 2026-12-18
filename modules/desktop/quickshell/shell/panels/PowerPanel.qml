@@ -75,7 +75,7 @@ Panel {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: option.modelData.icon
-                        font.pixelSize: Theme.scale(22)
+                        font.pixelSize: Theme.scaleText(22)
                         color: option.selected ? (option.destructive ? Theme.error : Theme.accent) : Theme.fg
                     }
 

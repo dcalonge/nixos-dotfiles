@@ -173,8 +173,9 @@ for a single laptop go in `flake.modules.nixos.<host>` (user settings under
   Bluetooth (`SUPER+a`), audio with per-app volumes (`SUPER+p`), power
   (`SUPER+l`), updates (`SUPER+u`), wallpaper thumbnails (`SUPER+SHIFT+w`),
   displays (`SUPER+r`), weather (click it in the bar) and system (click the
-  battery: battery state, tuned power profiles, CPU/RAM/disk usage and top
-  processes); clicking their bar icon opens them too. They work from the keyboard with the keys of the tools
+  battery: battery state, tuned power profiles, CPU/RAM/disk usage and a
+  System Monitor with performance graphs, a process manager and system
+  info); clicking their bar icon opens them too. They work from the keyboard with the keys of the tools
   they replace (impala, bluetui, wlr-monitor: j/k or arrows, Space, `o` power,
   `s` scan, …); `?` in a panel lists them. Pickers share one fuzzel-like list
   (`Menu.qml`: type to filter, Enter to pick): launcher (`SUPER+Space`),

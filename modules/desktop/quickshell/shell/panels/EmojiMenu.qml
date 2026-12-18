@@ -157,7 +157,7 @@ Column {
                 Label {
                     anchors.centerIn: parent
                     text: cell.modelData.symbol
-                    font.pixelSize: Theme.scale(22)
+                    font.pixelSize: Theme.scaleText(22)
                     color: cell.selected ? Theme.accent : Theme.fg
                 }
 

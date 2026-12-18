@@ -28,9 +28,6 @@ Panel {
             used: 0,
             total: 1
         })
-    property var processes: []
-    property bool byMemory: false
-    property bool showProcesses: false
     property bool showIdle: false
 
     readonly property var idleSteps: [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120]
@@ -96,7 +93,7 @@ Panel {
 
     heroVisible: false
     width: 410
-    keys: [["←→ / h l", "power profile"], ["a", "keep awake"], ["i", "show / hide idle timeouts"], ["p", "show / hide processes"], ["s", "sort processes by CPU / RAM"], ["o", "session power menu"]]
+    keys: [["←→ / h l", "power profile"], ["a", "keep awake"], ["i", "show / hide idle timeouts"], ["m", "system monitor"], ["o", "session power menu"]]
     Keys.onPressed: event => event.accepted = handleKey(event)
 
     function handleKey(event) {
@@ -107,10 +104,8 @@ Panel {
             Ui.awake = !Ui.awake;
         else if (event.key === Qt.Key_I)
             showIdle = !showIdle;
-        else if (event.key === Qt.Key_P)
-            showProcesses = !showProcesses;
-        else if (event.key === Qt.Key_S)
-            byMemory = !byMemory;
+        else if (event.key === Qt.Key_M)
+            Ui.push("monitor");
         else if (event.key === Qt.Key_O)
             Ui.push("power");
         else
@@ -128,13 +123,8 @@ Panel {
             df.running = true;
             if (root.laptop && !batProc.running)
                 batProc.running = true;
-            if (root.showProcesses && !sampler.running)
-                sampler.running = true;
         }
     }
-
-    onShowProcessesChanged: if (showProcesses && !sampler.running)
-        sampler.running = true
 
     Process {
         id: batProc
@@ -202,25 +192,6 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
                     total: total / 1024,
                     used: (total - avail) / 1024
                 };
-            }
-        }
-    }
-
-    Process {
-        id: sampler
-        command: ["env", "LC_ALL=C", "top", "-b", "-n", "2", "-d", "1", "-E", "m", "-e", "m", "-w", "512"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const sample = text.split(/^top - /m).pop();
-                const lines = sample.split("\n");
-                const header = lines.findIndex(l => /^\s*PID\s/.test(l));
-                if (header < 0)
-                    return;
-                root.processes = lines.slice(header + 1).map(l => l.trim().split(/\s+/)).filter(f => f.length >= 12).map(f => ({
-                            name: f.slice(11).join(" "),
-                            cpu: parseFloat(f[8]) || 0,
-                            mem: parseFloat(f[5]) || 0
-                        }));
             }
         }
     }
@@ -549,69 +520,12 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
 
     Separator {}
 
-    FoldHeader {
-        expanded: root.showProcesses
-        title: "Processes"
-        onToggled: root.showProcesses = !root.showProcesses
-
-        Action {
-            visible: root.showProcesses
-            height: 22
-            text: "CPU"
-            active: !root.byMemory
-            onClicked: root.byMemory = false
-        }
-
-        Action {
-            visible: root.showProcesses
-            height: 22
-            text: "RAM"
-            active: root.byMemory
-            onClicked: root.byMemory = true
-        }
-    }
-
-    Column {
-        visible: root.showProcesses
+    Action {
         width: parent.width
-        spacing: 2
-
-        Repeater {
-            model: !root.showProcesses ? [] : root.processes.slice().sort((a, b) => root.byMemory ? b.mem - a.mem : b.cpu - a.cpu).slice(0, 7)
-
-            Row {
-                required property var modelData
-
-                width: parent.width
-                height: 22
-
-                Label {
-                    width: parent.width - 130
-                    height: parent.height
-                    text: parent.modelData.name
-                    font.pixelSize: Theme.smallSize
-                    elide: Text.ElideRight
-                }
-
-                Label {
-                    width: 56
-                    height: parent.height
-                    horizontalAlignment: Text.AlignRight
-                    text: parent.modelData.cpu.toFixed(1) + "%"
-                    font.pixelSize: Theme.smallSize
-                    color: root.byMemory ? Theme.dim : Theme.fg
-                }
-
-                Label {
-                    width: 74
-                    height: parent.height
-                    horizontalAlignment: Text.AlignRight
-                    text: Math.round(parent.modelData.mem) + " MB"
-                    font.pixelSize: Theme.smallSize
-                    color: root.byMemory ? Theme.fg : Theme.dim
-                }
-            }
-        }
+        height: Theme.scale(32)
+        icon: ""
+        text: "System Monitor"
+        onClicked: Ui.push("monitor")
     }
 
     component IdleStepper: Row {

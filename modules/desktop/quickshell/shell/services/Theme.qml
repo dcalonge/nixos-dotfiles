@@ -24,16 +24,17 @@ Singleton {
     readonly property color separator: alpha(fg, 0.12)
 
     readonly property string font: "JetBrainsMono Nerd Font"
-    readonly property int fontSize: clamp(Preferences.data.textSize || 12, 9, 20)
-    readonly property real fontScale: fontSize / 12
-    readonly property int fontCaption: scale(10)
-    readonly property int smallSize: scale(11)
-    readonly property int fontSubtitle: scale(13)
-    readonly property int fontTitle: scale(14)
-    readonly property int fontHeading: scale(16)
-    readonly property int fontIconLarge: scale(18)
-    readonly property int fontDisplay: scale(24)
-    readonly property int fontDisplayLarge: scale(28)
+    readonly property int baseFontSize: clamp(Preferences.data.textSize || 12, 9, 20)
+    readonly property int fontSize: baseFontSize + 1
+    readonly property real fontScale: baseFontSize / 12
+    readonly property int fontCaption: scaleText(10)
+    readonly property int smallSize: scaleText(11)
+    readonly property int fontSubtitle: scaleText(13)
+    readonly property int fontTitle: scaleText(14)
+    readonly property int fontHeading: scaleText(16)
+    readonly property int fontIconLarge: scaleText(18)
+    readonly property int fontDisplay: scaleText(24)
+    readonly property int fontDisplayLarge: scaleText(28)
 
     readonly property int border: 2
     readonly property int gapsOut: 4
@@ -50,6 +51,10 @@ Singleton {
 
     function scale(n) {
         return Math.max(1, Math.round(n * fontScale));
+    }
+
+    function scaleText(n) {
+        return Math.max(1, Math.round(n * (baseFontSize + 1) / 12));
     }
 
     function clamp(value, min, max) {

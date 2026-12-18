@@ -16,6 +16,9 @@ Item {
     readonly property int trackHeight: 4
     readonly property int knobSize: 14
     readonly property bool hot: area.containsMouse || dragging
+    property bool segmented: stepSize > 0
+    readonly property int segments: segmented ? Math.max(1, Math.round(range / stepSize)) : 0
+    readonly property real segmentGap: segments > 60 ? 1 : 2
 
     onValueChanged: if (!dragging)
         liveValue = value
@@ -44,11 +47,13 @@ Item {
         anchors.right: parent.right
         anchors.leftMargin: root.knobSize / 2
         anchors.rightMargin: root.knobSize / 2
+        readonly property real segGap: root.segments > 0 && width / root.segments < 3 ? 0 : root.segmentGap
         height: root.trackHeight
         radius: height / 2
-        color: Theme.selectedFill
+        color: root.segments > 0 ? "transparent" : Theme.selectedFill
 
         Rectangle {
+            visible: root.segments === 0
             width: parent.width * root.fraction
             height: parent.height
             radius: parent.radius
@@ -60,6 +65,19 @@ Item {
                     duration: Theme.animNormal
                     easing.type: Easing.OutCubic
                 }
+            }
+        }
+
+        Repeater {
+            model: root.segments
+
+            Rectangle {
+                required property int index
+                readonly property real segmentWidth: Math.max(0, (trackRect.width - trackRect.segGap * (root.segments - 1)) / root.segments)
+                x: index * (segmentWidth + trackRect.segGap)
+                width: segmentWidth
+                height: trackRect.height
+                color: index < Math.round(root.fraction * root.segments) ? Theme.fg : Theme.selectedFill
             }
         }
     }

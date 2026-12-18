@@ -117,7 +117,7 @@ Panel {
                 width: Math.max(Theme.scale(60), Math.ceil(inkWidth))
                 height: Theme.scale(60)
                 text: root.now ? Weather.icon(root.now.weather_code, root.now.is_day) : "󰖐"
-                pixelSize: Theme.scale(52)
+                pixelSize: Theme.scaleText(52)
             }
 
             Row {
@@ -127,7 +127,7 @@ Panel {
                 Label {
                     id: bigTemp
                     text: root.now ? String(Math.round(root.now.temperature_2m)) : "—"
-                    font.pixelSize: Theme.scale(48)
+                    font.pixelSize: Theme.scaleText(48)
                     font.bold: true
                 }
 

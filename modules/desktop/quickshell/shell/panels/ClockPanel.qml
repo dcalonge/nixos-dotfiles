@@ -160,7 +160,7 @@ Panel {
                         Label {
                             text: (root.dnd ? "Do Not Disturb" : root.notifItems.length > 0 ? root.notifItems.length + (root.notifItems.length === 1 ? " item" : " items") : "All caught up").toUpperCase()
                             color: Theme.dim
-                            font.pixelSize: Theme.scale(9)
+                            font.pixelSize: Theme.scaleText(9)
                             font.bold: true
                             font.letterSpacing: 1.0
                         }
@@ -362,7 +362,7 @@ Panel {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: card.modelData.appName.toUpperCase()
                                             color: Theme.alpha(Theme.dim, 0.7)
-                                            font.pixelSize: Theme.scale(9)
+                                            font.pixelSize: Theme.scaleText(9)
                                             font.bold: true
                                             font.letterSpacing: 0.8
                                         }

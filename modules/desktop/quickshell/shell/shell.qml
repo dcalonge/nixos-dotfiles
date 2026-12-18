@@ -15,6 +15,7 @@ ShellRoot {
             audio: ["panels/AudioPanel.qml", "right"],
             power: ["panels/PowerPanel.qml", "right"],
             system: ["panels/SystemPanel.qml", "right"],
+            monitor: ["panels/SystemMonitorPanel.qml", "right"],
             displays: ["panels/DisplaysPanel.qml", "right"],
             tray: ["panels/TrayPanel.qml", "right-bare"],
             clock: ["panels/ClockPanel.qml", "top"],
