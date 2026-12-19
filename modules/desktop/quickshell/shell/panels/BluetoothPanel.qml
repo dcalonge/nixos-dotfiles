@@ -71,16 +71,17 @@ Panel {
     function trySwitchAudio() {
         if (!pendingAudioDevice)
             return;
-        const sinks = Pipewire.nodes.values.filter(n => n && n.isSink && !n.isStream);
-        for (let i = 0; i < sinks.length; i++) {
-            const s = sinks[i];
+        const sink = Pipewire.nodes.values.find(s => {
+            if (!s || !s.isSink || s.isStream)
+                return false;
             const n = ((s.name || "") + " " + (s.description || "")).toLowerCase();
-            if (n.includes("bluez") && ((pendingAudioDevice.addr && n.includes(pendingAudioDevice.addr)) || (pendingAudioDevice.name && n.includes(pendingAudioDevice.name)))) {
-                Pipewire.preferredDefaultAudioSink = s;
-                pendingAudioDevice = null;
-                audioSwitchTimer.stop();
-                return;
-            }
+            return n.includes("bluez") && ((pendingAudioDevice.addr && n.includes(pendingAudioDevice.addr)) || (pendingAudioDevice.name && n.includes(pendingAudioDevice.name)));
+        });
+        if (sink) {
+            Pipewire.preferredDefaultAudioSink = sink;
+            pendingAudioDevice = null;
+            audioSwitchTimer.stop();
+            return;
         }
         pendingAudioAttempts++;
         if (pendingAudioAttempts >= 10)
@@ -197,72 +198,27 @@ Panel {
             width: parent.width
             spacing: 10
 
-            Column {
-                visible: root.connectedDevices.length > 0
-                width: parent.width
-                spacing: 4
-
-                Heading {
-                    text: "Connected"
-                }
-
-                Repeater {
-                    model: ScriptModel {
-                        values: root.connectedDevices
-                    }
-
-                    DeviceRow {
-                        width: parent.width
-                    }
-                }
+            DeviceSection {
+                heading: "Connected"
+                devices: root.connectedDevices
             }
 
             Separator {
                 visible: root.connectedDevices.length > 0 && (root.pairedDevices.length > 0 || root.availableDevices.length > 0)
             }
 
-            Column {
-                visible: root.pairedDevices.length > 0
-                width: parent.width
-                spacing: 4
-
-                Heading {
-                    text: "Paired"
-                }
-
-                Repeater {
-                    model: ScriptModel {
-                        values: root.pairedDevices
-                    }
-
-                    DeviceRow {
-                        width: parent.width
-                    }
-                }
+            DeviceSection {
+                heading: "Paired"
+                devices: root.pairedDevices
             }
 
             Separator {
                 visible: root.pairedDevices.length > 0 && root.availableDevices.length > 0
             }
 
-            Column {
-                visible: root.availableDevices.length > 0
-                width: parent.width
-                spacing: 4
-
-                Heading {
-                    text: "Available"
-                }
-
-                Repeater {
-                    model: ScriptModel {
-                        values: root.availableDevices
-                    }
-
-                    DeviceRow {
-                        width: parent.width
-                    }
-                }
+            DeviceSection {
+                heading: "Available"
+                devices: root.availableDevices
             }
 
             Label {
@@ -312,6 +268,29 @@ Panel {
             urgent: true
             tip: "Forget device"
             onClicked: row.d.forget()
+        }
+    }
+
+    component DeviceSection: Column {
+        property string heading: ""
+        property var devices: []
+
+        visible: devices.length > 0
+        width: parent.width
+        spacing: 4
+
+        Heading {
+            text: heading
+        }
+
+        Repeater {
+            model: ScriptModel {
+                values: devices
+            }
+
+            DeviceRow {
+                width: parent.width
+            }
         }
     }
 }

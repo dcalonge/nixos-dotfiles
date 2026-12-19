@@ -104,7 +104,6 @@ Scope {
         readonly property string otpCode: NotificationHistory.extractOtp(notification.summary, notification.body)
         readonly property var extraActions: Array.from(notification.actions ?? []).filter(a => a.identifier !== "default")
         readonly property int deedCount: extraActions.length + (otpCode !== "" ? 1 : 0)
-        property bool copiedCode: false
         readonly property string arrivalTime: Qt.formatTime(new Date(), "HH:mm")
 
         implicitHeight: Theme.pxCeil(innerCol.implicitHeight, dpr) + 2 * borderPx
@@ -127,12 +126,6 @@ Scope {
             paused: running && card.hovered
             onFinished: if (card.progress <= 0 && card.notification)
                 card.notification.expire()
-        }
-
-        Timer {
-            id: copiedTimer
-            interval: 1400
-            onTriggered: card.copiedCode = false
         }
 
         Column {
@@ -268,32 +261,12 @@ Scope {
                 width: parent.width
                 height: 32
 
-                Rectangle {
-                    id: otpBtn
+                CopyFeedback {
                     visible: card.otpCode !== ""
                     width: parent.width / card.deedCount
                     height: parent.height
-                    color: otpArea.containsMouse ? Theme.hoverFill : "transparent"
-
-                    Label {
-                        anchors.centerIn: parent
-                        text: card.copiedCode ? "󰄬  Copied" : "󰆏  Copy " + card.otpCode
-                        font.pixelSize: Theme.smallSize
-                        font.bold: true
-                        color: card.copiedCode ? Theme.accent : Theme.fg
-                    }
-
-                    MouseArea {
-                        id: otpArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            Theme.copyText(card.otpCode);
-                            card.copiedCode = true;
-                            copiedTimer.restart();
-                        }
-                    }
+                    label: "󰆏  Copy " + card.otpCode
+                    value: card.otpCode
                 }
 
                 Repeater {

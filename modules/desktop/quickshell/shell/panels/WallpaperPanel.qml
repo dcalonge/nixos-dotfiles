@@ -144,6 +144,12 @@ Item {
             root.rebuildWalls()
     }
 
+    component EaseAnimation: NumberAnimation {
+        duration: 180
+        easing.type: Easing.Bezier
+        easing.bezierCurve: Theme.easeOut
+    }
+
     component KeyHint: Item {
         id: hint
 
@@ -244,38 +250,22 @@ Item {
 
                     Behavior on x {
                         enabled: slice.inWindow
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.Bezier
-                            easing.bezierCurve: Theme.easeOut
-                        }
+                        EaseAnimation {}
                     }
 
                     Behavior on y {
                         enabled: slice.inWindow
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.Bezier
-                            easing.bezierCurve: Theme.easeOut
-                        }
+                        EaseAnimation {}
                     }
 
                     Behavior on width {
                         enabled: slice.inWindow
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.Bezier
-                            easing.bezierCurve: Theme.easeOut
-                        }
+                        EaseAnimation {}
                     }
 
                     Behavior on height {
                         enabled: slice.inWindow
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.Bezier
-                            easing.bezierCurve: Theme.easeOut
-                        }
+                        EaseAnimation {}
                     }
 
                     Loader {

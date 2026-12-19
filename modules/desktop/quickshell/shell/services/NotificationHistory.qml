@@ -107,12 +107,7 @@ Singleton {
                 const parsed = JSON.parse(text());
                 if (Array.isArray(parsed)) {
                     root.entries = parsed.slice(0, 100);
-                    let maxUid = 0;
-                    for (const e of root.entries) {
-                        if (e.uid > maxUid)
-                            maxUid = e.uid;
-                    }
-                    root.nextUid = maxUid + 1;
+                    root.nextUid = root.entries.reduce((max, e) => e.uid > max ? e.uid : max, 0) + 1;
                 }
             } catch (e) {
                 root.entries = [];

@@ -27,6 +27,10 @@ ShellRoot {
             emoji: ["panels/EmojiMenu.qml", "middle"]
         })
 
+    function popupBackdrop(place) {
+        return place === "overlay" ? Qt.rgba(0, 0, 0, 0.72) : place === "middle" ? Theme.alpha(Theme.bg, 0.55) : "transparent";
+    }
+
     Component.onCompleted: void Wallpaper.path
 
     Variants {
@@ -36,6 +40,7 @@ ShellRoot {
             required property var modelData
 
             screen: modelData
+            backdropColor: root.popupBackdrop(root.popups[Ui.open]?.[1] ?? (Ui.polkitActive ? "middle" : ""))
         }
     }
 
@@ -97,7 +102,7 @@ ShellRoot {
                 right: true
             }
             exclusiveZone: 0
-            color: isOverlay ? Qt.rgba(0, 0, 0, 0.72) : isCentered ? Theme.alpha(Theme.bg, 0.55) : "transparent"
+            color: root.popupBackdrop(popup.place)
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             WlrLayershell.namespace: "qs-popup"

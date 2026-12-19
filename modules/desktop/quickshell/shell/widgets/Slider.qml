@@ -40,6 +40,17 @@ Item {
         return clampAndSnap(from + f * range);
     }
 
+    function updateAt(x) {
+        const v = valueAt(x);
+        liveValue = v;
+        moved(v);
+    }
+
+    function finishDrag() {
+        dragging = false;
+        liveValue = value;
+    }
+
     Rectangle {
         id: trackRect
         anchors.verticalCenter: parent.verticalCenter
@@ -120,29 +131,18 @@ Item {
             if (mouse.button !== Qt.LeftButton)
                 return;
             root.dragging = true;
-            const v = root.valueAt(mouse.x);
-            root.liveValue = v;
-            root.moved(v);
+            root.updateAt(mouse.x);
         }
         onPositionChanged: mouse => {
-            if (!root.dragging)
-                return;
-            const v = root.valueAt(mouse.x);
-            root.liveValue = v;
-            root.moved(v);
+            if (root.dragging)
+                root.updateAt(mouse.x);
         }
         onReleased: mouse => {
-            if (mouse.button !== Qt.LeftButton)
-                return;
-            root.dragging = false;
-            root.liveValue = root.value;
+            if (mouse.button === Qt.LeftButton)
+                root.finishDrag();
         }
-        onCanceled: {
-            if (!root.dragging)
-                return;
-            root.dragging = false;
-            root.liveValue = root.value;
-        }
+        onCanceled: if (root.dragging)
+            root.finishDrag()
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)
                 root.rightClicked();

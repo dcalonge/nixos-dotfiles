@@ -172,25 +172,9 @@ Panel {
                             values: root.sinks
                         }
 
-                        Tile {
-                            id: sinkTile
-
-                            required property var modelData
-                            readonly property bool isDefault: modelData === root.defaultSink
-
-                            width: parent.width
-                            icon: root.deviceGlyph(modelData, true)
-                            text: modelData.description || modelData.name
-                            active: isDefault
-                            selected: root.usingKeys && root.current === modelData
-                            onClicked: root.setDefault(modelData)
-
-                            Label {
-                                visible: sinkTile.isDefault
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "󰄬"
-                                color: Theme.accent
-                            }
+                        DeviceTile {
+                            sink: true
+                            defaultNode: root.defaultSink
                         }
                     }
                 }
@@ -280,25 +264,9 @@ Panel {
                             values: root.sources
                         }
 
-                        Tile {
-                            id: sourceTile
-
-                            required property var modelData
-                            readonly property bool isDefault: modelData === root.defaultSource
-
-                            width: parent.width
-                            icon: root.deviceGlyph(modelData, false)
-                            text: modelData.description || modelData.name
-                            active: isDefault
-                            selected: root.usingKeys && root.current === modelData
-                            onClicked: root.setDefault(modelData)
-
-                            Label {
-                                visible: sourceTile.isDefault
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "󰄬"
-                                color: Theme.accent
-                            }
+                        DeviceTile {
+                            sink: false
+                            defaultNode: root.defaultSource
                         }
                     }
                 }
@@ -406,6 +374,30 @@ Panel {
                     }
                 }
             }
+        }
+    }
+
+    component DeviceTile: Tile {
+        id: deviceTile
+
+        required property var modelData
+        required property bool sink
+        required property var defaultNode
+
+        readonly property bool isDefault: modelData === defaultNode
+
+        width: parent.width
+        icon: root.deviceGlyph(modelData, sink)
+        text: modelData.description || modelData.name
+        active: isDefault
+        selected: root.usingKeys && root.current === modelData
+        onClicked: root.setDefault(modelData)
+
+        Label {
+            visible: deviceTile.isDefault
+            anchors.verticalCenter: parent.verticalCenter
+            text: "󰄬"
+            color: Theme.accent
         }
     }
 }

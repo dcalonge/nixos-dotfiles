@@ -17,6 +17,7 @@ PanelWindow {
     readonly property int barStep: Theme.deviceStep(dpr)
     readonly property var workspaces: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
     readonly property bool screenHasBacklight: Brightness.available && Displays.isBuiltIn(bar.screen?.name)
+    property color backdropColor: "transparent"
 
     Component.onCompleted: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
     onDevicePixelRatioChanged: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
@@ -68,10 +69,7 @@ PanelWindow {
         property color trailingColor: fgColor
         property string tip: ""
         property string panelName: ""
-        property color color: Theme.fg
-        property int fontSize: Theme.fontSize
         property int fontWeight: Font.Normal
-        property int iconSize: Theme.fontTitle
         property bool clickable: true
         property bool active: false
         property bool urgent: false
@@ -82,7 +80,7 @@ PanelWindow {
         property int minWidth: Theme.scale(28)
 
         readonly property bool isOpen: panelName !== "" && Ui.open === panelName
-        readonly property color fgColor: urgent ? Theme.error : isOpen || active ? Theme.accent : color
+        readonly property color fgColor: urgent ? Theme.error : isOpen || active ? Theme.accent : Theme.fg
 
         function openPanel() {
             if (panelName !== "")
@@ -120,18 +118,15 @@ PanelWindow {
             y: Theme.center(parent.height, height, bar.dpr)
             spacing: Theme.px(6, bar.dpr)
 
-            Loader {
-                active: button.icon !== ""
-                visible: active
+            Glyph {
+                visible: button.icon !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: Glyph {
-                    width: Theme.pxCeil(Math.max(Theme.scale(16), inkWidth), bar.dpr)
-                    height: bar.height
-                    text: button.icon
-                    pixelSize: button.iconSize
-                    color: button.fgColor
-                    glyphOpacity: button.itemOpacity
-                }
+                width: Theme.pxCeil(Math.max(Theme.scale(16), inkWidth), bar.dpr)
+                height: bar.height
+                text: button.icon
+                pixelSize: Theme.fontTitle
+                color: button.fgColor
+                glyphOpacity: button.itemOpacity
             }
 
             Label {
@@ -140,7 +135,7 @@ PanelWindow {
                 width: Theme.pxCeil(implicitWidth, bar.dpr)
                 height: bar.height
                 text: button.text
-                font.pixelSize: button.fontSize
+                font.pixelSize: Theme.fontSize
                 font.weight: button.fontWeight
                 color: button.fgColor
                 opacity: button.itemOpacity
@@ -152,30 +147,23 @@ PanelWindow {
                 }
             }
 
-            Loader {
-                active: button.spinning
-                visible: active
+            Spinner {
                 anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: Spinner {
-                    implicitWidth: Theme.pxCeil(Theme.scale(14), bar.dpr)
-                    implicitHeight: bar.height
-                    running: true
-                    color: button.fgColor
-                }
+                implicitWidth: Theme.pxCeil(Theme.scale(14), bar.dpr)
+                implicitHeight: bar.height
+                running: button.spinning
+                color: button.fgColor
             }
 
-            Loader {
-                active: button.trailingIcon !== ""
-                visible: active
+            Glyph {
+                visible: button.trailingIcon !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: Glyph {
-                    width: Theme.pxCeil(Math.max(Theme.scale(16), inkWidth), bar.dpr)
-                    height: bar.height
-                    text: button.trailingIcon
-                    pixelSize: button.iconSize
-                    color: button.trailingColor
-                    glyphOpacity: button.itemOpacity
-                }
+                width: Theme.pxCeil(Math.max(Theme.scale(16), inkWidth), bar.dpr)
+                height: bar.height
+                text: button.trailingIcon
+                pixelSize: Theme.fontTitle
+                color: button.trailingColor
+                glyphOpacity: button.itemOpacity
             }
         }
 
@@ -477,5 +465,11 @@ PanelWindow {
             tip: "System & Power"
             onClicked: openPanel()
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: bar.backdropColor.a > 0
+        color: bar.backdropColor
     }
 }

@@ -49,9 +49,7 @@ Singleton {
     function saveProfile(name) {
         const profile = {
             name,
-            outputs: outputs.reduce((all, o) => Object.assign(all, {
-                    [o.name]: settings(o)
-                }), {})
+            outputs: Object.assign({}, ...outputs.map(o => ({ [o.name]: settings(o) })))
         };
         const exists = profiles.some(p => p.name === name);
         storeProfiles(exists ? profiles.map(p => p.name === name ? profile : p) : profiles.concat([profile]));
@@ -152,19 +150,17 @@ Singleton {
     }
 
     function resolvePosition(name, x, y, snapping) {
+        const rounded = {
+            x: Math.round(x),
+            y: Math.round(y)
+        };
         const target = get(name);
         if (!target)
-            return {
-                x: Math.round(x),
-                y: Math.round(y)
-            };
+            return rounded;
         const s = size(target);
         const others = enabled.filter(o => o.name !== name);
         if (!others.length)
-            return {
-                x: Math.round(x),
-                y: Math.round(y)
-            };
+            return rounded;
 
         const free = (cx, cy) => !others.some(o => {
             const os = size(o);
@@ -307,11 +303,7 @@ Singleton {
                     return;
                 }
                 root.outputs = data.filter(o => o.modes.length).map(o => {
-                    const modes = o.modes.map(m => ({
-                                width: m.width,
-                                height: m.height,
-                                refresh: m.refresh
-                            }));
+                    const modes = o.modes.map(({ width, height, refresh }) => ({ width, height, refresh }));
                     const current = o.modes.findIndex(m => m.current);
                     const preferred = o.modes.findIndex(m => m.preferred);
                     return {

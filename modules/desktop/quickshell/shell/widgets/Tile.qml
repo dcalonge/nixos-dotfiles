@@ -60,7 +60,7 @@ Rectangle {
         id: textColumn
         anchors {
             left: glyph.visible ? glyph.right : parent.left
-            leftMargin: glyph.visible ? 10 : 10
+            leftMargin: 10
             right: side.left
             rightMargin: side.width > 0 ? 8 : 10
             verticalCenter: parent.verticalCenter

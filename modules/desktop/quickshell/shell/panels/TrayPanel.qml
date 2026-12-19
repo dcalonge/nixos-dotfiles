@@ -30,16 +30,10 @@ Item {
     readonly property var entries: {
         const out = [];
         for (const e of rawEntries) {
-            if (!e)
-                continue;
-            if (e.isSeparator) {
-                if (out.length > 0 && !out[out.length - 1].isSeparator)
-                    out.push(e);
-            } else {
+            if (e && (!e.isSeparator || (out.length > 0 && !out[out.length - 1].isSeparator)))
                 out.push(e);
-            }
         }
-        while (out.length > 0 && out[out.length - 1].isSeparator)
+        while (out[out.length - 1]?.isSeparator)
             out.pop();
         return out;
     }
@@ -131,9 +125,8 @@ Item {
             return;
         }
         scroller.contentY = 0;
-        const next = subStack.slice();
-        const top = next.pop();
-        subStack = next;
+        const top = subStack[subStack.length - 1];
+        subStack = subStack.slice(0, -1);
         top.opener.destroy();
         selected = -1;
         settling = true;

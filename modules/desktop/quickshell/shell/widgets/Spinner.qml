@@ -18,7 +18,7 @@ Item {
     Shape {
         id: ring
 
-        readonly property real diameter: Theme.scale(12)
+        readonly property real diameter: Theme.scale(14)
 
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

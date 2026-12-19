@@ -21,13 +21,7 @@ Column {
         if (!q)
             return allItems.slice(0, 600);
         const words = q.split(/\s+/).filter(w => w);
-        const out = [];
-        for (let i = 0; i < allItems.length && out.length < 400; i++) {
-            const item = allItems[i];
-            if (words.every(w => item.search.includes(w)))
-                out.push(item);
-        }
-        return out;
+        return allItems.filter(item => words.every(w => item.search.includes(w))).slice(0, 400);
     }
     readonly property int currentIndex: matches.length ? Math.min(selected, matches.length - 1) : -1
     readonly property var current: currentIndex >= 0 ? matches[currentIndex] : null

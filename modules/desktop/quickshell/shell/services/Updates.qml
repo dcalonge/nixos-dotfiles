@@ -85,10 +85,7 @@ Singleton {
             return;
         const batch = pendingLines;
         pendingLines = [];
-        let next = lines.concat(batch);
-        if (next.length > maxLines)
-            next = next.slice(next.length - maxLines);
-        lines = next;
+        lines = lines.concat(batch).slice(-maxLines);
         linesAppended(batch);
     }
 

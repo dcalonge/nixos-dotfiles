@@ -63,13 +63,6 @@ Scope {
                 id: card
 
                 property real progress: 1.0
-                property bool copied: false
-
-                Timer {
-                    id: copiedTimer
-                    interval: 1400
-                    onTriggered: card.copied = false
-                }
 
                 width: Theme.px(root.failed ? 380 : 240, reloadWindow.dpr)
                 height: implicitHeight
@@ -161,30 +154,11 @@ Scope {
 
                         Separator {}
 
-                        Rectangle {
+                        CopyFeedback {
                             width: parent.width
                             height: 32
-                            color: copyArea.containsMouse ? Theme.hoverFill : "transparent"
-
-                            Label {
-                                anchors.centerIn: parent
-                                text: card.copied ? "󰄬  Copied" : "󰆏  Copy error"
-                                font.pixelSize: Theme.smallSize
-                                font.bold: true
-                                color: card.copied ? Theme.accent : Theme.fg
-                            }
-
-                            MouseArea {
-                                id: copyArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    Theme.copyText(root.errorText);
-                                    card.copied = true;
-                                    copiedTimer.restart();
-                                }
-                            }
+                            label: "󰆏  Copy error"
+                            value: root.errorText
                         }
                     }
 
