@@ -482,7 +482,7 @@ Panel {
 
                 Heading {
                     text: "Text size"
-                    detail: Theme.fontSize + " px · " + Preferences.terminalPt(Preferences.data.textSize) + " pt" + (Preferences.data.textSize !== 12 ? " (right-click resets)" : "")
+                    detail: Theme.fontSize + " px · " + Preferences.terminalPt(Preferences.data.textSize) + " pt" + (Preferences.data.textSize !== 12 ? " · reset" : "")
                 }
 
                 Slider {

@@ -204,7 +204,7 @@ Scope {
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Ui.now.toLocaleTimeString(Qt.locale(), "HH:mm")
-                    font.pixelSize: Theme.scale(72)
+                    font.pixelSize: Theme.scaleText(72)
                     font.bold: true
                     style: Text.Outline
                     styleColor: Theme.alpha(Theme.bg, 0.65)
@@ -250,7 +250,7 @@ Scope {
             TextMetrics {
                 id: dotMetrics
                 font.family: Theme.font
-                font.pixelSize: Theme.scale(20)
+                font.pixelSize: Theme.scaleText(20)
                 font.letterSpacing: 4
                 text: "●".repeat(passwordInput.text.length)
             }
@@ -340,7 +340,7 @@ Scope {
                     selectionColor: Theme.alpha(Theme.accent, 0.4)
                     selectedTextColor: Theme.fg
                     font.family: Theme.font
-                    font.pixelSize: text.length > 0 ? Math.max(10, Math.floor(Theme.scale(20) * inputBox.dotScale)) : Theme.fontHeading
+                    font.pixelSize: text.length > 0 ? Math.max(10, Math.floor(Theme.scaleText(20) * inputBox.dotScale)) : Theme.fontHeading
                     font.letterSpacing: text.length > 0 ? 4 * inputBox.dotScale : 0
                     cursorVisible: activeFocus && !pam.active && text.length > 0
                     text: root.password
@@ -393,7 +393,7 @@ Scope {
                         required property var modelData
 
                         size: Theme.scale(36)
-                        fontSize: Theme.scale(20)
+                        fontSize: Theme.scaleText(20)
                         icon: modelData.icon
                         onClicked: Ui.run(modelData)
                     }

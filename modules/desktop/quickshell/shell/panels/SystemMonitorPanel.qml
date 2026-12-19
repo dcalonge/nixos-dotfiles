@@ -51,127 +51,91 @@ Panel {
     property var processes: []
     property bool processesLoaded: false
     property string processError: ""
-    property int processSerial: 0
+    property var processSnapshot: ({})
+    property real processSampleTime: 0
     property string query: ""
     property string sortKey: "cpu"
     property bool sortDesc: true
-    property int selectedPid: -1
+    property string selectedKey: ""
     property var pendingAction: null
     property string statusKind: ""
     property string statusText: ""
 
-    readonly property real processLimit: 250
     // Leave room for the panel header, tabs, footer and popup margins.
     readonly property real viewportHeight: {
         const height = QsWindow.window?.height || 1080;
         return Math.max(Theme.scale(80), height - Theme.scale(300));
     }
     readonly property color secondary: Theme.alpha(Theme.accent, 0.55)
+    readonly property var byteUnits: ["B", "KiB", "MiB", "GiB", "TiB"]
+    readonly property real tabCellWidth: Math.max(0, (tabRow.width - tabRow.spacing * 2) / 3)
+    readonly property real colGap: Theme.scale(6)
+    readonly property real colPid: Theme.scale(54)
+    readonly property real colCpu: Theme.scale(48)
+    readonly property real colMem: Theme.scale(42)
     readonly property int threadCount: root.perCore.length || Number(root.info.threads) || 0
-    readonly property real corePeak: {
-        let peak = 0;
-        for (let i = 0; i < root.perCore.length; i++) {
-            if (root.perCore[i].percent > peak)
-                peak = root.perCore[i].percent;
-        }
-        return peak;
-    }
+    readonly property real corePeak: root.perCore.reduce((peak, core) => Math.max(peak, core.percent || 0), 0)
     readonly property real networkPeak: Math.max(historyPeak(root.netDownHistory), historyPeak(root.netUpHistory))
-    readonly property var networkScope: root.networkPeak > 0 ? root.networkPeak : -1
-
-    readonly property var selectedProcess: {
-        if (root.selectedPid <= 0)
-            return null;
-        for (let i = 0; i < root.visibleProcesses.length; i++) {
-            if (root.visibleProcesses[i].pid === root.selectedPid)
-                return root.visibleProcesses[i];
-        }
-        return null;
-    }
+    readonly property var selectedProcess: root.selectedKey === "" ? null : (root.visibleProcesses.find(p => p.key === root.selectedKey) || null)
 
     readonly property var matchedProcesses: {
-        const text = root.query.trim().toLowerCase();
-        const words = text === "" ? [] : text.split(/\s+/).filter(w => w);
+        const words = root.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
         return root.processes.filter(p => words.every(w => p.search.includes(w)));
     }
 
     readonly property var visibleProcesses: {
-        const list = root.matchedProcesses.slice();
         const key = root.sortKey;
         const dir = root.sortDesc ? -1 : 1;
-        list.sort((a, b) => {
-            let d = 0;
-            if (key === "name")
-                d = a.name.localeCompare(b.name);
-            else if (key === "pid")
-                d = a.pid - b.pid;
-            else if (key === "mem")
-                d = a.mem - b.mem;
-            else
-                d = a.cpu - b.cpu;
-            if (d === 0)
-                return a.pid - b.pid;
-            return d * dir;
+        return root.matchedProcesses.slice().sort((a, b) => {
+            const d = key === "name" ? a.name.localeCompare(b.name)
+                : key === "pid" ? a.pid - b.pid
+                : key === "mem" ? a.mem - b.mem
+                : a.cpu - b.cpu;
+            return d === 0 ? a.pid - b.pid : d * dir;
         });
-        return list.slice(0, root.processLimit);
     }
 
     function historyPeak(list) {
-        let peak = 0;
-        for (let i = 0; i < (list ? list.length : 0); i++) {
-            const value = Number(list[i].value);
-            if (isFinite(value) && value > peak)
-                peak = value;
-        }
-        return peak;
+        return (list || []).reduce((peak, item) => {
+            const value = Number(item.value);
+            return isFinite(value) && value > peak ? value : peak;
+        }, 0);
     }
 
     function appendHistory(list, value) {
         if (!isFinite(value) || value < 0)
             return list;
         const now = Date.now();
-        const cutoff = now - 120000;
-        const next = [];
-        for (let i = 0; i < list.length; i++) {
-            if (list[i].time >= cutoff)
-                next.push(list[i]);
+        const next = (list || []).filter(item => item.time >= now - 120000);
+        next.push({ time: now, value: value });
+        return next.slice(-120);
+    }
+
+    function scaleBytes(value) {
+        let amount = Number(value);
+        let unit = 0;
+        while (isFinite(amount) && amount >= 1024 && unit < byteUnits.length - 1) {
+            amount /= 1024;
+            unit++;
         }
-        next.push({
-            time: now,
-            value: value
-        });
-        if (next.length > 120)
-            next.splice(0, next.length - 120);
-        return next;
+        return [amount, unit];
     }
 
     function formatBytes(value) {
-        let amount = Number(value);
+        const [amount, unit] = scaleBytes(value);
         if (!isFinite(amount) || amount < 0)
             return "—";
-        const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-        let index = 0;
-        while (amount >= 1024 && index < units.length - 1) {
-            amount /= 1024;
-            index++;
-        }
-        const digits = index >= 3 ? 1 : (amount >= 100 ? 0 : 1);
-        return amount.toFixed(digits) + " " + units[index];
+        const digits = unit >= 3 ? 1 : (amount >= 100 ? 0 : 1);
+        return amount.toFixed(digits) + " " + byteUnits[unit];
     }
 
     function formatPair(used, total) {
         const totalBytes = Number(total);
         if (!isFinite(totalBytes) || totalBytes <= 0)
             return "—";
-        const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-        let index = 0;
-        let scale = 1;
-        while (totalBytes / scale >= 1024 && index < units.length - 1) {
-            scale *= 1024;
-            index++;
-        }
-        const digits = index >= 3 ? 1 : 0;
-        return (Number(used) / scale).toFixed(digits) + " / " + (totalBytes / scale).toFixed(digits) + " " + units[index];
+        const [scaled, unit] = scaleBytes(totalBytes);
+        const digits = unit >= 3 ? 1 : 0;
+        return (Number(used) / (totalBytes / scaled)).toFixed(digits) + " / " + scaled.toFixed(digits) + " " + byteUnits[unit];
     }
 
     function formatRate(value) {
@@ -186,12 +150,9 @@ Panel {
             return Math.round(total) + "s";
         const minutes = Math.floor(total / 60);
         const hours = Math.floor(minutes / 60);
-        const days = Math.floor(hours / 24);
-        if (days > 0)
-            return days + "d " + (hours % 24) + "h";
-        if (hours > 0)
-            return hours + "h " + (minutes % 60) + "m";
-        return minutes + "m";
+        if (hours >= 24)
+            return Math.floor(hours / 24) + "d " + (hours % 24) + "h";
+        return hours > 0 ? hours + "h " + (minutes % 60) + "m" : minutes + "m";
     }
 
     function loadText() {
@@ -206,27 +167,17 @@ Panel {
     function levelColor(value, warn, crit) {
         if (!isFinite(value) || value < 0)
             return Theme.accent;
-        if (value >= crit)
-            return Theme.error;
-        if (value >= warn)
-            return Theme.warning;
-        return Theme.accent;
+        return value >= crit ? Theme.error : value >= warn ? Theme.warning : Theme.accent;
     }
 
     function tempStatus() {
         if (!(root.temperature >= 0))
             return "Unavailable";
-        if (root.temperature >= 95)
-            return "Hot";
-        if (root.temperature >= 85)
-            return "Warm";
-        return "Normal";
+        return root.temperature >= 95 ? "Hot" : root.temperature >= 85 ? "Warm" : "Normal";
     }
 
     function tempMeter() {
-        if (!(root.temperature >= 0))
-            return -1;
-        return Theme.clamp((root.temperature - 30) / 70, 0, 1);
+        return root.temperature >= 0 ? Theme.clamp((root.temperature - 30) / 70, 0, 1) : -1;
     }
 
     function shortDiskName(name) {
@@ -266,24 +217,32 @@ Panel {
     }
 
     function topologyText() {
-        const parts = [];
         const cores = Number(root.info.cores);
         const threads = root.threadCount;
-        if (isFinite(cores) && cores > 0)
-            parts.push(cores + (cores === 1 ? " core" : " cores"));
-        if (threads > 0)
-            parts.push(threads + (threads === 1 ? " thread" : " threads"));
-        return parts.length ? parts.join(" · ") : "—";
+        return [
+            cores > 0 ? cores + (cores === 1 ? " core" : " cores") : "",
+            threads > 0 ? threads + (threads === 1 ? " thread" : " threads") : ""
+        ].filter(Boolean).join(" · ") || "—";
     }
 
     function boardText() {
-        return [root.info.board_vendor, root.info.board_name].filter(s => s).join(" ")
-            || [root.info.sys_vendor, root.info.product_name].filter(s => s).join(" ")
+        return [root.info.board_vendor, root.info.board_name].filter(Boolean).join(" ")
+            || [root.info.sys_vendor, root.info.product_name].filter(Boolean).join(" ")
             || "—";
     }
 
     function firmwareText() {
-        return [root.info.bios_version, root.info.bios_date].filter(s => s).join(" · ") || "—";
+        return [root.info.bios_version, root.info.bios_date].filter(Boolean).join(" · ") || "—";
+    }
+
+    function parseTabs(text) {
+        const pairs = [];
+        for (const line of String(text || "").split("\n")) {
+            const tab = line.indexOf("\t");
+            if (tab > 0)
+                pairs.push([line.slice(0, tab), line.slice(tab + 1).trim()]);
+        }
+        return pairs;
     }
 
     function setStatus(kind, text) {
@@ -297,6 +256,10 @@ Panel {
         if (root.tab === index)
             return;
         root.pendingAction = null;
+        if (index !== 1) {
+            root.processSnapshot = ({});
+            root.processSampleTime = 0;
+        }
         root.tab = index;
         root.forceActiveFocus();
         if (index === 0)
@@ -311,25 +274,18 @@ Panel {
         const previous = root.cpuSnapshot || {};
         const snapshot = {};
         const usages = {};
-        const lines = String(raw || "").split("\n");
-        for (let i = 0; i < lines.length; i++) {
-            const fields = lines[i].trim().split(/\s+/);
+        for (const line of String(raw || "").split("\n")) {
+            const fields = line.trim().split(/\s+/);
             if (!/^cpu\d*$/.test(fields[0] || ""))
                 continue;
-            const values = [];
-            for (let field = 1; field <= 8; field++)
-                values.push(Number(fields[field]) || 0);
+            const values = fields.slice(1, 9).map(value => Number(value) || 0);
             const total = values.reduce((a, b) => a + b, 0);
             const idle = values[3] + values[4];
-            snapshot[fields[0]] = {
-                total: total,
-                idle: idle
-            };
+            snapshot[fields[0]] = { total: total, idle: idle };
             const before = previous[fields[0]];
             if (before && total > before.total && idle >= before.idle) {
                 const totalDelta = total - before.total;
-                const idleDelta = idle - before.idle;
-                usages[fields[0]] = Theme.clamp((totalDelta - idleDelta) * 100 / totalDelta, 0, 100);
+                usages[fields[0]] = Theme.clamp((totalDelta - idle + before.idle) * 100 / totalDelta, 0, 100);
             }
         }
         root.cpuSnapshot = snapshot;
@@ -338,12 +294,8 @@ Panel {
             root.cpuHistory = root.appendHistory(root.cpuHistory, root.cpuPercent);
         }
         const cores = Object.keys(usages).filter(key => key !== "cpu").sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
-        if (cores.length > 0) {
-            root.perCore = cores.map(key => ({
-                        name: key,
-                        percent: usages[key]
-                    }));
-        }
+        if (cores.length > 0)
+            root.perCore = cores.map(key => ({ name: key, percent: usages[key] }));
     }
 
     function handleMemory(raw) {
@@ -353,25 +305,20 @@ Panel {
         while ((match = regex.exec(String(raw || ""))) !== null)
             map[match[1]] = Number(match[2]) * 1024;
         const total = map.MemTotal || 0;
-        const available = map.MemAvailable || 0;
         const swapTotal = map.SwapTotal || 0;
-        const swapFree = map.SwapFree || 0;
         root.memoryTotal = total;
-        root.memoryUsed = total > 0 ? Math.max(0, total - available) : 0;
+        root.memoryUsed = total > 0 ? Math.max(0, total - (map.MemAvailable || 0)) : 0;
         root.memoryPercent = total > 0 ? Theme.clamp(root.memoryUsed * 100 / total, 0, 100) : -1;
         root.swapTotal = swapTotal;
-        root.swapUsed = Math.max(0, swapTotal - swapFree);
+        root.swapUsed = Math.max(0, swapTotal - (map.SwapFree || 0));
         root.memoryHistory = root.appendHistory(root.memoryHistory, root.memoryPercent);
     }
 
     function handleLoad(raw) {
         const fields = String(raw || "").trim().split(/\s+/);
-        const one = Number(fields[0]);
-        const five = Number(fields[1]);
-        const fifteen = Number(fields[2]);
-        root.loadOne = isFinite(one) ? one : -1;
-        root.loadFive = isFinite(five) ? five : -1;
-        root.loadFifteen = isFinite(fifteen) ? fifteen : -1;
+        root.loadOne = isFinite(Number(fields[0])) ? Number(fields[0]) : -1;
+        root.loadFive = isFinite(Number(fields[1])) ? Number(fields[1]) : -1;
+        root.loadFifteen = isFinite(Number(fields[2])) ? Number(fields[2]) : -1;
     }
 
     function handleUptime(raw) {
@@ -384,10 +331,7 @@ Panel {
         let name = "";
         for (let i = 1; i < lines.length; i++) {
             const fields = lines[i].trim().split(/\s+/);
-            if (fields.length < 4 || fields[1] !== "00000000")
-                continue;
-            const flags = parseInt(fields[3], 16);
-            if (isFinite(flags) && (flags & 2) !== 0) {
+            if (fields.length >= 4 && fields[1] === "00000000" && (parseInt(fields[3], 16) & 2)) {
                 name = fields[0];
                 break;
             }
@@ -409,18 +353,13 @@ Panel {
         if (!iface)
             return;
         let current = null;
-        const lines = String(raw || "").split("\n");
-        for (let i = 0; i < lines.length; i++) {
-            const separator = lines[i].indexOf(":");
-            if (separator < 0 || lines[i].slice(0, separator).trim() !== iface)
+        for (const line of String(raw || "").split("\n")) {
+            const separator = line.indexOf(":");
+            if (separator <= 0 || line.slice(0, separator).trim() !== iface)
                 continue;
-            const fields = lines[i].slice(separator + 1).trim().split(/\s+/);
-            if (fields.length < 9)
-                break;
-            current = {
-                rx: Number(fields[0]) || 0,
-                tx: Number(fields[8]) || 0
-            };
+            const fields = line.slice(separator + 1).trim().split(/\s+/);
+            if (fields.length >= 9)
+                current = { rx: Number(fields[0]) || 0, tx: Number(fields[8]) || 0 };
             break;
         }
         const now = Date.now();
@@ -430,10 +369,11 @@ Panel {
             root.netUp = -1;
             return;
         }
-        if (root.netSnapshot && root.netSnapshot.iface === iface) {
-            const elapsed = (now - root.netSnapshot.time) / 1000;
-            const rxDelta = current.rx - root.netSnapshot.rx;
-            const txDelta = current.tx - root.netSnapshot.tx;
+        const before = root.netSnapshot;
+        if (before && before.iface === iface) {
+            const elapsed = (now - before.time) / 1000;
+            const rxDelta = current.rx - before.rx;
+            const txDelta = current.tx - before.tx;
             if (elapsed > 0 && elapsed < 30 && rxDelta >= 0 && txDelta >= 0) {
                 root.netDown = rxDelta / elapsed;
                 root.netUp = txDelta / elapsed;
@@ -441,12 +381,7 @@ Panel {
                 root.netUpHistory = root.appendHistory(root.netUpHistory, root.netUp);
             }
         }
-        root.netSnapshot = {
-            iface: iface,
-            rx: current.rx,
-            tx: current.tx,
-            time: now
-        };
+        root.netSnapshot = { iface: iface, rx: current.rx, tx: current.tx, time: now };
     }
 
     function handleDisk(raw) {
@@ -457,67 +392,41 @@ Panel {
             return;
         }
         const wanted = {};
-        for (let i = 0; i < root.diskDevices.length; i++)
-            wanted[root.diskDevices[i]] = true;
+        for (const device of root.diskDevices)
+            wanted[device] = true;
         let readSectors = 0;
         let writeSectors = 0;
         let matched = 0;
-        const lines = String(raw || "").split("\n");
-        for (let i = 0; i < lines.length; i++) {
-            const fields = lines[i].trim().split(/\s+/);
+        for (const line of String(raw || "").split("\n")) {
+            const fields = line.trim().split(/\s+/);
             if (fields.length < 10 || !wanted[fields[2]])
                 continue;
             matched++;
             readSectors += Number(fields[5]) || 0;
             writeSectors += Number(fields[9]) || 0;
         }
-        if (matched === 0) {
+        if (!matched) {
             root.diskRead = -1;
             root.diskWrite = -1;
             root.diskSnapshot = null;
             return;
         }
         const now = Date.now();
-        const current = {
-            read: readSectors * 512,
-            write: writeSectors * 512
-        };
-        if (root.diskSnapshot) {
-            const elapsed = (now - root.diskSnapshot.time) / 1000;
-            const readDelta = current.read - root.diskSnapshot.read;
-            const writeDelta = current.write - root.diskSnapshot.write;
-            if (elapsed > 0 && elapsed < 30 && readDelta >= 0 && writeDelta >= 0) {
-                root.diskRead = readDelta / elapsed;
-                root.diskWrite = writeDelta / elapsed;
+        const read = readSectors * 512;
+        const write = writeSectors * 512;
+        const before = root.diskSnapshot;
+        if (before) {
+            const elapsed = (now - before.time) / 1000;
+            if (elapsed > 0 && elapsed < 30 && read >= before.read && write >= before.write) {
+                root.diskRead = (read - before.read) / elapsed;
+                root.diskWrite = (write - before.write) / elapsed;
             }
         }
-        root.diskSnapshot = {
-            read: current.read,
-            write: current.write,
-            time: now
-        };
+        root.diskSnapshot = { read: read, write: write, time: now };
     }
 
     function applyFilesystems(raw) {
-        const allow = {
-            ext2: true,
-            ext3: true,
-            ext4: true,
-            btrfs: true,
-            xfs: true,
-            f2fs: true,
-            zfs: true,
-            jfs: true,
-            reiserfs: true,
-            nilfs2: true,
-            bcachefs: true,
-            vfat: true,
-            exfat: true,
-            ntfs: true,
-            ntfs3: true,
-            hfsplus: true,
-            ufs: true
-        };
+        const allowed = /^(ext[234]|btrfs|xfs|f2fs|zfs|jfs|reiserfs|nilfs2|bcachefs|vfat|exfat|ntfs3?|hfsplus|ufs)$/;
         const byDevice = {};
         const order = [];
         const lines = String(raw || "").trim().split("\n");
@@ -526,9 +435,8 @@ Panel {
             if (fields.length < 7)
                 continue;
             const device = fields[0];
-            const type = fields[1];
             const mount = fields.slice(6).join(" ");
-            if (mount !== "/" && !allow[type])
+            if (mount !== "/" && !allowed.test(fields[1]))
                 continue;
             const total = (Number(fields[2]) || 0) * 1024;
             const used = (Number(fields[3]) || 0) * 1024;
@@ -550,66 +458,73 @@ Panel {
         root.extraFilesystems = filesystems.filter(f => f.mount !== "/");
     }
 
-    function parseProcesses(raw) {
+    function applyProcesses(raw) {
+        const previous = root.processSnapshot || {};
+        const elapsed = root.processSampleTime > 0 ? (Date.now() - root.processSampleTime) / 1000 : 0;
+        const snapshot = {};
         const rows = [];
-        const lines = String(raw || "").split("\n");
-        for (let i = 0; i < lines.length; i++) {
-            const match = lines[i].match(/^\s*(\d+)\s+([0-9.]+)\s+([0-9.]+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/);
+        for (const line of String(raw || "").split("\n")) {
+            const match = line.match(/^(\d+)\t([0-9.]+)\t(\S+)\t(\d+)\t(\d+)\t(.*)$/);
             if (!match)
                 continue;
             const pid = Number(match[1]);
             if (!(pid > 0))
                 continue;
-            const args = match[7].trim();
-            const first = args.split(/\s+/)[0] || "";
-            let name = first;
-            if (name.startsWith("/"))
-                name = name.slice(name.lastIndexOf("/") + 1);
-            if (name === "")
-                name = "(unknown)";
+            const args = match[6].trim();
+            const name = (args.split(/\s+/)[0] || "").replace(/^.*\//, "") || "(unknown)";
+            const ticks = Number(match[4]) || 0;
+            const start = match[5];
+            const key = pid + ":" + start;
+            const before = previous[key];
+            let cpu = before ? before.cpu : 0;
+            if (before && elapsed >= 0.2) {
+                const delta = ticks - before.ticks;
+                // Linux /proc/<pid>/stat counts CPU ticks at 100 Hz: ticks / seconds = % of one core.
+                if (delta >= 0)
+                    cpu = delta / elapsed;
+            }
+            snapshot[key] = { ticks: ticks, cpu: cpu };
             rows.push({
-                pid: pid,
-                cpu: Number(match[2]) || 0,
-                mem: Number(match[3]) || 0,
-                rss: (Number(match[4]) || 0) * 1024,
-                etimes: Number(match[5]) || 0,
-                user: match[6],
-                name: name,
-                args: args,
-                search: (name + " " + args + " " + pid + " " + match[6]).toLowerCase()
+                key: key, pid: pid, cpu: cpu, mem: Number(match[2]) || 0, user: match[3],
+                start: start, name: name, args: args,
+                search: (name + " " + args + " " + pid + " " + match[3]).toLowerCase()
             });
         }
-        return rows;
-    }
-
-    function applyProcesses(raw) {
-        const parsed = root.parseProcesses(raw);
-        root.processes = parsed;
+        root.processSnapshot = snapshot;
+        root.processSampleTime = Date.now();
+        root.processes = rows;
         root.processesLoaded = true;
         root.processError = "";
-        if (root.selectedPid > 0 && !parsed.some(p => p.pid === root.selectedPid))
-            root.selectedPid = -1;
-        if (root.pendingAction && !parsed.some(p => p.pid === root.pendingAction.pid))
+        if (root.selectedKey !== "" && !rows.some(p => p.key === root.selectedKey))
+            root.selectedKey = "";
+        if (root.pendingAction && !rows.some(p => p.pid === root.pendingAction.pid && p.start === root.pendingAction.start))
             root.pendingAction = null;
     }
 
     function refreshProcesses() {
         if (processProc.running)
             return;
-        root.processSerial++;
-        processProc.serial = root.processSerial;
-        processProc.command = ["env", "LC_ALL=C", "ps", "-eo", "pid=,pcpu=,pmem=,rss=,etimes=,user=,args="];
+        processProc.command = ["env", "LC_ALL=C", "bash", "-c", `
+set -o pipefail
+ps -eo pid=,pmem=,user=,args= | awk '
+BEGIN { OFS = "\\t" }
+{
+  stat = "/proc/" $1 "/stat"
+  if ((getline s < stat) <= 0) { close(stat); next }
+  close(stat)
+  sub(/^.*\\) /, "", s)
+  split(s, f, " ")
+  cmd = $4
+  for (i = 5; i <= NF; i++) cmd = cmd " " $i
+  print $1, $2, $3, f[12] + f[13], f[20], cmd
+}
+'
+`];
         processProc.running = true;
     }
 
     function sampleMetrics() {
-        statFile.reload();
-        memoryFile.reload();
-        loadFile.reload();
-        uptimeFile.reload();
-        routeFile.reload();
-        networkFile.reload();
-        diskFile.reload();
+        [statFile, memoryFile, loadFile, uptimeFile, routeFile, networkFile, diskFile].forEach(file => file.reload());
         if (root.tempPath !== "")
             tempFile.reload();
         const now = Date.now();
@@ -638,22 +553,11 @@ Panel {
         root.sortDesc = key !== "name";
     }
 
-    function cycleSort(toggleDirection) {
-        if (toggleDirection) {
-            root.sortDesc = !root.sortDesc;
-            return;
-        }
-        const keys = ["cpu", "mem", "pid", "name"];
-        const index = (keys.indexOf(root.sortKey) + 1) % keys.length;
-        root.sortKey = keys[index];
-        root.sortDesc = keys[index] !== "name";
-    }
-
     function selectProcess(proc) {
         if (!proc)
             return;
         root.pendingAction = null;
-        root.selectedPid = proc.pid;
+        root.selectedKey = proc.key;
         root.forceActiveFocus();
     }
 
@@ -661,9 +565,9 @@ Panel {
         const list = root.visibleProcesses;
         if (!list.length)
             return;
-        const current = list.findIndex(p => p.pid === root.selectedPid);
+        const current = list.findIndex(p => p.key === root.selectedKey);
         const next = current < 0 ? (step > 0 ? 0 : list.length - 1) : Theme.clamp(current + step, 0, list.length - 1);
-        root.selectedPid = list[next].pid;
+        root.selectedKey = list[next].key;
         root.pendingAction = null;
         processList.positionViewAtIndex(next, ListView.Contain);
     }
@@ -677,6 +581,7 @@ Panel {
         root.pendingAction = {
             kind: kind,
             pid: proc.pid,
+            start: proc.start,
             name: proc.name,
             args: proc.args || ""
         };
@@ -695,7 +600,19 @@ Panel {
             kind: kind
         };
         signalProc.errText = "";
-        signalProc.command = ["kill", "-s", kind, String(action.pid)];
+        signalProc.command = ["bash", "-c", `
+pid=$1
+expected=$2
+kind=$3
+line=$(<"/proc/$pid/stat") || { printf 'Process is no longer running\\n' >&2; exit 1; }
+rest=\${line##*) }
+read -ra fields <<< "$rest"
+if [ "\${fields[19]:-}" != "$expected" ]; then
+  printf 'Process ID was reused by another process\\n' >&2
+  exit 1
+fi
+kill -s "$kind" "$pid"
+`, "signal", String(action.pid), String(action.start), kind];
         signalProc.running = true;
         root.setStatus("info", (kind === "KILL" ? "Killing " : "Terminating ") + action.name + " (" + action.pid + ")…");
     }
@@ -703,15 +620,13 @@ Panel {
     function processSummary() {
         if (!root.processesLoaded)
             return "Loading processes…";
-        const shown = root.visibleProcesses.length;
         const matched = root.matchedProcesses.length;
         const total = root.processes.length;
-        const searching = root.query.trim() !== "";
-        if (shown === total)
-            return shown + (shown === 1 ? " process" : " processes");
-        if (shown < matched && searching)
-            return shown + " of " + matched + " matches (" + total + " total)";
-        return shown + " of " + total + " processes";
+        if (root.query.trim() === "")
+            return total + (total === 1 ? " process" : " processes");
+        if (matched === 0)
+            return "No matches";
+        return matched + (matched === 1 ? " match" : " matches") + " (" + total + " total)";
     }
 
     function openBtop() {
@@ -734,7 +649,12 @@ Panel {
             return true;
         }
         if (event.key === Qt.Key_S) {
-            root.cycleSort((event.modifiers & Qt.ShiftModifier) !== 0);
+            if (event.modifiers & Qt.ShiftModifier) {
+                root.sortDesc = !root.sortDesc;
+            } else {
+                const keys = ["cpu", "mem", "pid", "name"];
+                root.sortBy(keys[(keys.indexOf(root.sortKey) + 1) % keys.length]);
+            }
             return true;
         }
         if (event.key === Qt.Key_Delete) {
@@ -756,24 +676,12 @@ Panel {
                 root.confirmSignal();
             return true;
         }
-        if (event.key === Qt.Key_Tab) {
-            root.setTab((root.tab + 1) % 3);
+        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            root.setTab((root.tab + (event.key === Qt.Key_Tab ? 1 : 2)) % 3);
             return true;
         }
-        if (event.key === Qt.Key_Backtab) {
-            root.setTab((root.tab + 2) % 3);
-            return true;
-        }
-        if (event.key === Qt.Key_1) {
-            root.setTab(0);
-            return true;
-        }
-        if (event.key === Qt.Key_2) {
-            root.setTab(1);
-            return true;
-        }
-        if (event.key === Qt.Key_3) {
-            root.setTab(2);
+        if (event.key >= Qt.Key_1 && event.key <= Qt.Key_3) {
+            root.setTab(event.key - Qt.Key_1);
             return true;
         }
         if (event.key === Qt.Key_R) {
@@ -864,75 +772,25 @@ Panel {
         }
     }
 
-    FileView {
-        id: statFile
-        path: "/proc/stat"
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.handleCpu(text())
-    }
+    MonitorFile { id: statFile; path: "/proc/stat"; handler: root.handleCpu }
+    MonitorFile { id: memoryFile; path: "/proc/meminfo"; handler: root.handleMemory }
+    MonitorFile { id: loadFile; path: "/proc/loadavg"; handler: root.handleLoad }
+    MonitorFile { id: uptimeFile; path: "/proc/uptime"; handler: root.handleUptime }
+    MonitorFile { id: routeFile; path: "/proc/net/route"; handler: root.handleRoute }
+    MonitorFile { id: networkFile; path: "/proc/net/dev"; handler: root.handleNetwork }
+    MonitorFile { id: diskFile; path: "/proc/diskstats"; handler: root.handleDisk }
 
-    FileView {
-        id: memoryFile
-        path: "/proc/meminfo"
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.handleMemory(text())
-    }
-
-    FileView {
-        id: loadFile
-        path: "/proc/loadavg"
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.handleLoad(text())
-    }
-
-    FileView {
-        id: uptimeFile
-        path: "/proc/uptime"
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.handleUptime(text())
-    }
-
-    FileView {
-        id: routeFile
-        path: "/proc/net/route"
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.handleRoute(text())
-    }
-
-    FileView {
-        id: networkFile
-        path: "/proc/net/dev"
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.handleNetwork(text())
-    }
-
-    FileView {
-        id: diskFile
-        path: "/proc/diskstats"
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.handleDisk(text())
-    }
-
-    FileView {
+    MonitorFile {
         id: tempFile
         path: root.tempPath
-        watchChanges: false
-        printErrors: false
-        onLoaded: {
-            const value = Number(String(text()).trim()) / 1000;
+        handler: raw => {
+            const value = Number(String(raw).trim()) / 1000;
             root.temperature = isFinite(value) && value > 0 ? value : -1;
         }
         onLoadFailed: root.temperature = -1
     }
 
-    Process {
+    MonitorProcess {
         id: discoverProc
         command: ["bash", "-c", `
 t=""
@@ -959,90 +817,70 @@ for d in /sys/block/*; do
   [ -e "$d/device" ] && printf 'disk\\t%s\\n' "$n"
 done
 `]
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: {
-                let temp = "";
-                const devices = [];
-                const lines = text.split("\n");
-                for (let i = 0; i < lines.length; i++) {
-                    const separator = lines[i].indexOf("\t");
-                    if (separator <= 0)
-                        continue;
-                    const key = lines[i].slice(0, separator);
-                    const value = lines[i].slice(separator + 1).trim();
-                    if (key === "temp" && temp === "")
-                        temp = value;
-                    else if (key === "disk" && value !== "" && !devices.includes(value))
-                        devices.push(value);
-                }
-                const oldKey = root.diskDevices.join(",");
-                const oldTemp = root.tempPath;
-                root.tempPath = temp;
-                root.diskDevices = devices;
-                if (oldKey !== devices.join(",")) {
-                    root.diskSnapshot = null;
-                    root.diskRead = -1;
-                    root.diskWrite = -1;
-                }
-                if (temp === "" || temp !== oldTemp)
-                    root.temperature = -1;
-                if (temp !== "")
-                    Qt.callLater(() => {
-                        if (root.tempPath)
-                            tempFile.reload();
-                    });
-                root.sampleMetrics();
+        handler: text => {
+            let temp = "";
+            const devices = [];
+            for (const [key, value] of root.parseTabs(text)) {
+                if (key === "temp" && temp === "")
+                    temp = value;
+                else if (key === "disk" && value !== "" && !devices.includes(value))
+                    devices.push(value);
             }
+            const oldKey = root.diskDevices.join(",");
+            const oldTemp = root.tempPath;
+            root.tempPath = temp;
+            root.diskDevices = devices;
+            if (oldKey !== devices.join(",")) {
+                root.diskSnapshot = null;
+                root.diskRead = -1;
+                root.diskWrite = -1;
+            }
+            if (temp === "" || temp !== oldTemp)
+                root.temperature = -1;
+            if (temp !== "")
+                Qt.callLater(() => {
+                    if (root.tempPath)
+                        tempFile.reload();
+                });
+            root.sampleMetrics();
         }
     }
 
-    Process {
+    MonitorProcess {
         id: dfProc
         command: ["df", "-P", "-k", "-l", "-T"]
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: root.applyFilesystems(text)
-        }
+        handler: root.applyFilesystems
     }
 
-    Process {
+    MonitorProcess {
         id: infoProc
         command: ["bash", "-c", `
 [ -r /etc/os-release ] && . /etc/os-release 2>/dev/null
 printf 'os\\t%s\\n' "\${PRETTY_NAME:-\${NAME:-Unknown}}"
 printf 'kernel\\t%s\\n' "$(uname -srm)"
 printf 'host\\t%s\\n' "$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null)"
-printf 'cpu\\t%s\\n' "$(awk -F: '/^model name/{gsub(/^ +/,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null)"
-printf 'cores\\t%s\\n' "$(awk -F: '/^cpu cores/{gsub(/ /,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null)"
+awk -F: '/^model name/{sub(/^ +/,"",$2); print "cpu\\t" $2; exit}' /proc/cpuinfo
+awk -F: '/^cpu cores/{gsub(/ /,"",$2); print "cores\\t" $2; exit}' /proc/cpuinfo
 printf 'threads\\t%s\\n' "$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)"
 for k in sys_vendor product_name board_vendor board_name bios_vendor bios_version bios_date; do
   printf '%s\\t%s\\n' "$k" "$(cat /sys/class/dmi/id/$k 2>/dev/null)"
 done
-seen=""
-for card in /sys/class/drm/card[0-9]*; do
-  [ -e "$card/device" ] || continue
-  n=$(basename "$card")
-  case "$n" in card[0-9]|card[0-9][0-9]) ;; *) continue;; esac
-  dev=$(readlink -f "$card/device" 2>/dev/null)
-  [ -n "$dev" ] || continue
-  case " $seen " in *" $dev "*) continue;; esac
-  seen="$seen $dev"
+declare -A seen
+for card in /sys/class/drm/card[0-9] /sys/class/drm/card[0-9][0-9]; do
+  dev=$(readlink -f "$card/device" 2>/dev/null) || continue
+  [ -n "$dev" ] && [ -z "\${seen[$dev]:-}" ] || continue
+  seen[$dev]=1
   props=$(udevadm info --query=property --path="$dev" 2>/dev/null)
-  model=$(printf '%s\\n' "$props" | awk -F= '$1=="ID_MODEL_FROM_DATABASE"{sub(/^[^=]*=/,""); print; exit}')
-  vendor=$(printf '%s\\n' "$props" | awk -F= '$1=="ID_VENDOR_FROM_DATABASE"{sub(/^[^=]*=/,""); print; exit}')
-  id=$(printf '%s\\n' "$props" | awk -F= '$1=="PCI_ID"{sub(/^[^=]*=/,""); print; exit}')
-  driver=$(printf '%s\\n' "$props" | awk -F= '$1=="DRIVER"{sub(/^[^=]*=/,""); print; exit}')
-  if [ -z "$driver" ] && [ -e "$card/device/driver" ]; then
-    link=$(readlink -f "$card/device/driver" 2>/dev/null)
-    [ -n "$link" ] && driver=$(basename "$link")
-  fi
+  field() { printf '%s\\n' "$props" | sed -n "s/^$1=//p" | head -n1; }
+  model=$(field ID_MODEL_FROM_DATABASE)
+  vendor=$(field ID_VENDOR_FROM_DATABASE)
+  id=$(field PCI_ID)
+  driver=$(field DRIVER)
+  [ -z "$driver" ] && [ -e "$card/device/driver" ] && driver=$(basename "$(readlink -f "$card/device/driver")")
   desc=$model
   if [ -z "$desc" ]; then
     desc=$vendor
-    if [ -n "$desc" ] && [ -n "$id" ]; then
-      desc="$desc [$id]"
-    fi
+    [ -n "$desc" ] && [ -n "$id" ] && desc="$desc [$id]"
   fi
   if [ -z "$desc" ]; then
     desc="PCI GPU"
@@ -1052,51 +890,28 @@ for card in /sys/class/drm/card[0-9]*; do
   printf 'gpu\\t%s\\n' "$desc"
 done
 `]
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: {
-                const map = {};
-                const gpus = [];
-                const lines = text.split("\n");
-                for (let i = 0; i < lines.length; i++) {
-                    const separator = lines[i].indexOf("\t");
-                    if (separator <= 0)
-                        continue;
-                    const key = lines[i].slice(0, separator);
-                    const value = lines[i].slice(separator + 1).trim();
-                    if (value === "")
-                        continue;
-                    if (key === "gpu")
-                        gpus.push(value);
-                    else
-                        map[key] = value;
-                }
-                root.info = map;
-                root.gpus = gpus;
+        handler: text => {
+            const map = {};
+            const gpus = [];
+            for (const [key, value] of root.parseTabs(text)) {
+                if (value === "")
+                    continue;
+                if (key === "gpu")
+                    gpus.push(value);
+                else
+                    map[key] = value;
             }
+            root.info = map;
+            root.gpus = gpus;
         }
     }
 
-    Process {
+    MonitorProcess {
         id: processProc
-        property int serial: 0
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: {
-                if (processProc.serial !== root.processSerial)
-                    return;
-                root.applyProcesses(text);
-            }
-        }
-        onExited: code => {
-            if (serial !== root.processSerial)
-                return;
-            if (code !== 0) {
-                root.processesLoaded = true;
-                root.processError = "Could not list processes (ps exited " + code + ")";
-            } else {
-                root.processError = "";
-            }
+        handler: root.applyProcesses
+        exitHandler: code => {
+            root.processesLoaded = true;
+            root.processError = code !== 0 ? "Could not list processes (ps exited " + code + ")" : "";
         }
     }
 
@@ -1134,16 +949,20 @@ done
         spacing: Theme.scale(6)
 
         Repeater {
-            model: [["Performance", "󰓅"], ["Processes", "󰒋"], ["Info", "󰋼"]]
+            model: [
+                { text: "Performance", icon: "󰓅" },
+                { text: "Processes", icon: "󰒋" },
+                { text: "Info", icon: "󰋼" }
+            ]
 
             Action {
                 required property var modelData
                 required property int index
 
-                width: (tabRow.width - tabRow.spacing * 2) / 3
+                width: root.tabCellWidth
                 height: Theme.scale(30)
-                icon: modelData[1]
-                text: modelData[0]
+                icon: modelData.icon
+                text: modelData.text
                 active: root.tab === index
                 fontSize: Theme.smallSize
                 onClicked: root.setTab(index)
@@ -1163,9 +982,10 @@ done
                 id: tileRow
                 width: parent.width
                 spacing: Theme.scale(8)
+                readonly property real cellWidth: (width - spacing * 2) / 3
 
                 StatTile {
-                    width: (tileRow.width - tileRow.spacing * 2) / 3
+                    width: tileRow.cellWidth
                     title: "CPU"
                     value: root.percentText(root.cpuPercent)
                     detail: root.threadCount > 0 ? root.threadCount + (root.threadCount === 1 ? " thread" : " threads") : "—"
@@ -1175,7 +995,7 @@ done
                 }
 
                 StatTile {
-                    width: (tileRow.width - tileRow.spacing * 2) / 3
+                    width: tileRow.cellWidth
                     title: "Memory"
                     value: root.percentText(root.memoryPercent)
                     detail: root.formatPair(root.memoryUsed, root.memoryTotal)
@@ -1185,7 +1005,7 @@ done
                 }
 
                 StatTile {
-                    width: (tileRow.width - tileRow.spacing * 2) / 3
+                    width: tileRow.cellWidth
                     title: "Temp"
                     value: root.temperature >= 0 ? Math.round(root.temperature) + "°C" : "—"
                     detail: root.tempStatus()
@@ -1244,14 +1064,31 @@ done
                         anchors.right: parent.right
                         spacing: Theme.scale(8)
 
-                        LegendDot {
-                            dotColor: Theme.accent
-                            label: "CPU"
-                        }
+                        Repeater {
+                            model: [
+                                { label: "CPU", color: Theme.accent },
+                                { label: "RAM", color: root.secondary }
+                            ]
 
-                        LegendDot {
-                            dotColor: root.secondary
-                            label: "RAM"
+                            Row {
+                                required property var modelData
+                                spacing: Theme.scale(4)
+
+                                Rectangle {
+                                    width: Theme.scale(6)
+                                    height: width
+                                    radius: width / 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: parent.modelData.color
+                                }
+
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: parent.modelData.label
+                                    color: Theme.dim
+                                    font.pixelSize: Theme.fontCaption
+                                }
+                            }
                         }
                     }
                 }
@@ -1360,7 +1197,7 @@ done
                         fillColor: Theme.alpha(Theme.accent, 0.14)
                         mirrorFillColor: Theme.alpha(root.secondary, 0.18)
                         gridColor: Theme.separator
-                        fixedMaximum: root.networkScope
+                        fixedMaximum: root.networkPeak > 0 ? root.networkPeak : -1
                     }
                 }
 
@@ -1408,27 +1245,22 @@ done
                     text: "Capacity"
                 }
 
-                CapacityRow {
-                    visible: root.rootFilesystem !== null
-                    label: "Root filesystem"
-                    value: root.rootFilesystem ? root.formatPair(root.rootFilesystem.used, root.rootFilesystem.total) : "—"
-                    percent: root.rootFilesystem ? root.rootFilesystem.percent : 0
-                }
-
-                CapacityRow {
-                    visible: root.swapTotal > 0
-                    label: "Swap"
-                    value: root.formatPair(root.swapUsed, root.swapTotal)
-                    percent: root.swapTotal > 0 ? root.swapUsed * 100 / root.swapTotal : 0
-                }
-
                 Repeater {
-                    model: root.extraFilesystems
+                    model: {
+                        const rows = [];
+                        const rootFs = root.rootFilesystem;
+                        if (rootFs)
+                            rows.push({ label: "Root filesystem", used: rootFs.used, total: rootFs.total, percent: rootFs.percent });
+                        if (root.swapTotal > 0)
+                            rows.push({ label: "Swap", used: root.swapUsed, total: root.swapTotal, percent: root.swapUsed * 100 / root.swapTotal });
+                        for (const fs of root.extraFilesystems)
+                            rows.push({ label: root.mountLabel(fs.mount), used: fs.used, total: fs.total, percent: fs.percent });
+                        return rows;
+                    }
 
                     CapacityRow {
                         required property var modelData
-
-                        label: root.mountLabel(modelData.mount)
+                        label: modelData.label
                         value: root.formatPair(modelData.used, modelData.total)
                         percent: modelData.percent
                     }
@@ -1471,11 +1303,10 @@ done
                     onTextChanged: {
                         root.query = text;
                         root.pendingAction = null;
-                        root.selectedPid = -1;
+                        root.selectedKey = "";
                     }
                     Keys.onEscapePressed: {
-                        if (text !== "")
-                            text = "";
+                        text = "";
                         root.forceActiveFocus();
                     }
                     Keys.onUpPressed: event => {
@@ -1516,42 +1347,21 @@ done
                 width: parent.width
                 height: Theme.scale(22)
 
-                readonly property real pad: Theme.scale(6)
-                readonly property real gap: Theme.scale(6)
-                readonly property real pidW: Theme.scale(54)
-                readonly property real cpuW: Theme.scale(48)
-                readonly property real memW: Theme.scale(42)
-
                 Row {
-                    x: processHeader.pad
-                    width: parent.width - processHeader.pad * 2
+                    x: root.colGap
+                    width: parent.width - root.colGap * 2
                     height: parent.height
-                    spacing: processHeader.gap
+                    spacing: root.colGap
 
                     SortColumn {
-                        width: parent.width - processHeader.pidW - processHeader.cpuW - processHeader.memW - parent.spacing * 3
+                        width: parent.width - root.colPid - root.colCpu - root.colMem - parent.spacing * 3
                         title: "PROCESS"
                         sortKey: "name"
                         leftAligned: true
                     }
-
-                    SortColumn {
-                        width: processHeader.pidW
-                        title: "PID"
-                        sortKey: "pid"
-                    }
-
-                    SortColumn {
-                        width: processHeader.cpuW
-                        title: "CPU%"
-                        sortKey: "cpu"
-                    }
-
-                    SortColumn {
-                        width: processHeader.memW
-                        title: "MEM%"
-                        sortKey: "mem"
-                    }
+                    SortColumn { width: root.colPid; title: "PID"; sortKey: "pid" }
+                    SortColumn { width: root.colCpu; title: "CPU%"; sortKey: "cpu" }
+                    SortColumn { width: root.colMem; title: "MEM%"; sortKey: "mem" }
                 }
 
                 Separator {
@@ -1578,13 +1388,8 @@ done
                         required property var modelData
                         required property int index
 
-                        readonly property bool selected: root.selectedPid === modelData.pid
-                        readonly property real pad: Theme.scale(6)
-                        readonly property real pidW: Theme.scale(54)
-                        readonly property real cpuW: Theme.scale(48)
-                        readonly property real memW: Theme.scale(42)
-                        readonly property real gap: Theme.scale(6)
-                        readonly property real nameW: width - pad * 2 - pidW - cpuW - memW - gap * 3
+                        readonly property bool selected: modelData.key === root.selectedKey
+                        readonly property real nameW: width - root.colGap * 2 - root.colPid - root.colCpu - root.colMem - root.colGap * 3
 
                         width: processList.width
                         height: Theme.scale(26)
@@ -1604,45 +1409,29 @@ done
                         }
 
                         Row {
-                            x: procRow.pad
-                            width: procRow.width - procRow.pad * 2
+                            x: root.colGap
+                            width: procRow.width - root.colGap * 2
                             height: procRow.height
-                            spacing: procRow.gap
+                            spacing: root.colGap
 
-                            Label {
-                                width: procRow.nameW
-                                height: parent.height
-                                text: procRow.modelData.name
-                                color: Theme.fg
-                                font.pixelSize: Theme.smallSize
-                                elide: Text.ElideRight
-                            }
+                            Repeater {
+                                model: [
+                                    { text: procRow.modelData.name, width: procRow.nameW, align: Text.AlignLeft, color: Theme.fg, elide: Text.ElideRight },
+                                    { text: procRow.modelData.pid, width: root.colPid, align: Text.AlignRight, color: Theme.dim, elide: Text.ElideNone },
+                                    { text: procRow.modelData.cpu.toFixed(1), width: root.colCpu, align: Text.AlignRight, color: Theme.accent, elide: Text.ElideNone },
+                                    { text: procRow.modelData.mem.toFixed(1), width: root.colMem, align: Text.AlignRight, color: Theme.fg, elide: Text.ElideNone }
+                                ]
 
-                            Label {
-                                width: procRow.pidW
-                                height: parent.height
-                                horizontalAlignment: Text.AlignRight
-                                text: procRow.modelData.pid
-                                color: Theme.dim
-                                font.pixelSize: Theme.smallSize
-                            }
-
-                            Label {
-                                width: procRow.cpuW
-                                height: parent.height
-                                horizontalAlignment: Text.AlignRight
-                                text: procRow.modelData.cpu.toFixed(1)
-                                color: Theme.accent
-                                font.pixelSize: Theme.smallSize
-                            }
-
-                            Label {
-                                width: procRow.memW
-                                height: parent.height
-                                horizontalAlignment: Text.AlignRight
-                                text: procRow.modelData.mem.toFixed(1)
-                                color: Theme.fg
-                                font.pixelSize: Theme.smallSize
+                                Label {
+                                    required property var modelData
+                                    width: modelData.width
+                                    height: procRow.height
+                                    horizontalAlignment: modelData.align
+                                    text: modelData.text
+                                    color: modelData.color
+                                    font.pixelSize: Theme.smallSize
+                                    elide: modelData.elide
+                                }
                             }
                         }
                     }
@@ -1743,7 +1532,7 @@ done
                         width: parent.width
                         text: root.pendingAction && root.pendingAction.kind === "KILL" ? "Force kill process?" : "End process?"
                         color: Theme.error
-                        font.pixelSize: Theme.smallSize
+                        font.pixelSize: Theme.fontSubtitle
                         font.bold: true
                     }
 
@@ -1753,7 +1542,7 @@ done
                             ? (root.pendingAction.name + " · PID " + root.pendingAction.pid)
                             : ""
                         color: Theme.fg
-                        font.pixelSize: Theme.smallSize
+                        font.pixelSize: Theme.fontTitle
                         font.bold: true
                         elide: Text.ElideRight
                     }
@@ -1762,7 +1551,7 @@ done
                         width: parent.width
                         text: root.pendingAction ? root.pendingAction.args || "" : ""
                         color: Theme.dim
-                        font.pixelSize: Theme.fontCaption
+                        font.pixelSize: Theme.smallSize
                         elide: Text.ElideRight
                     }
 
@@ -1770,32 +1559,32 @@ done
                         width: parent.width
                         text: "Unsaved work in this process will be lost."
                         color: Theme.dim
-                        font.pixelSize: Theme.fontCaption
+                        font.pixelSize: Theme.smallSize
                         wrapMode: Text.Wrap
                     }
 
-                    Row {
-                        anchors.right: parent.right
+                    Column {
+                        width: parent.width
                         spacing: Theme.scale(6)
 
                         Action {
-                            height: Theme.scale(26)
-                            fontSize: Theme.smallSize
+                            width: parent.width
+                            fontSize: Theme.fontSubtitle
                             text: "Cancel"
                             onClicked: root.pendingAction = null
                         }
 
                         Action {
-                            height: Theme.scale(26)
-                            fontSize: Theme.smallSize
+                            width: parent.width
+                            fontSize: Theme.fontSubtitle
                             urgent: true
                             text: "Force kill"
                             onClicked: root.confirmSignal("KILL")
                         }
 
                         Action {
-                            height: Theme.scale(26)
-                            fontSize: Theme.smallSize
+                            width: parent.width
+                            fontSize: Theme.fontSubtitle
                             urgent: true
                             text: "End Process"
                             onClicked: root.confirmSignal("TERM")
@@ -1819,27 +1608,20 @@ done
                 detail: root.info.host ? root.info.host.toUpperCase() : ""
             }
 
-            InfoPair {
-                label: "Hostname"
-                value: root.info.host || "—"
-                copyable: true
-            }
+            Repeater {
+                model: [
+                    { label: "Hostname", value: root.info.host || "—", copy: true },
+                    { label: "OS", value: root.info.os || "—", copy: true },
+                    { label: "Kernel", value: root.info.kernel || "—", copy: true },
+                    { label: "Uptime", value: root.formatElapsed(root.uptimeSeconds), copy: false }
+                ]
 
-            InfoPair {
-                label: "OS"
-                value: root.info.os || "—"
-                copyable: true
-            }
-
-            InfoPair {
-                label: "Kernel"
-                value: root.info.kernel || "—"
-                copyable: true
-            }
-
-            InfoPair {
-                label: "Uptime"
-                value: root.formatElapsed(root.uptimeSeconds)
+                InfoPair {
+                    required property var modelData
+                    label: modelData.label
+                    value: modelData.value
+                    copyable: modelData.copy
+                }
             }
 
             Separator {}
@@ -1848,69 +1630,64 @@ done
                 text: "Hardware"
             }
 
-            InfoPair {
-                label: "CPU"
-                value: root.info.cpu || "—"
-                copyable: true
-            }
-
-            InfoPair {
-                label: "Topology"
-                value: root.topologyText()
-                copyable: true
-            }
-
             Repeater {
-                model: root.gpus
+                model: {
+                    const rows = [
+                        { label: "CPU", value: root.info.cpu || "—", copy: true },
+                        { label: "Topology", value: root.topologyText(), copy: true }
+                    ];
+                    if (root.gpus.length)
+                        root.gpus.forEach((gpu, index) => rows.push({ label: root.gpus.length > 1 ? "GPU " + (index + 1) : "GPU", value: gpu, copy: true }));
+                    else
+                        rows.push({ label: "GPU", value: "—", copy: false });
+                    rows.push(
+                        { label: "Memory", value: root.memoryTotal > 0 ? root.formatBytes(root.memoryTotal) : "—", copy: false },
+                        { label: "Swap", value: root.swapTotal > 0 ? root.formatBytes(root.swapTotal) : "None", copy: false },
+                        { label: "Board", value: root.boardText(), copy: true },
+                        { label: "Firmware", value: root.firmwareText(), copy: true }
+                    );
+                    return rows;
+                }
 
                 InfoPair {
                     required property var modelData
-                    required property int index
-
-                    label: root.gpus.length > 1 ? "GPU " + (index + 1) : "GPU"
-                    value: modelData
-                    copyable: true
+                    label: modelData.label
+                    value: modelData.value
+                    copyable: modelData.copy
                 }
-            }
-
-            InfoPair {
-                visible: root.gpus.length === 0
-                label: "GPU"
-                value: "—"
-            }
-
-            InfoPair {
-                label: "Memory"
-                value: root.memoryTotal > 0 ? root.formatBytes(root.memoryTotal) : "—"
-            }
-
-            InfoPair {
-                label: "Swap"
-                value: root.swapTotal > 0 ? root.formatBytes(root.swapTotal) : "None"
-            }
-
-            InfoPair {
-                label: "Board"
-                value: root.boardText()
-                copyable: true
-            }
-
-            InfoPair {
-                label: "Firmware"
-                value: root.firmwareText()
-                copyable: true
             }
         }
     }
 
+    component MonitorProcess: Process {
+        id: proc
+        property var handler
+        property var exitHandler
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: if (proc.handler)
+                proc.handler(text)
+        }
+        onExited: (code, status) => {
+            if (proc.exitHandler)
+                proc.exitHandler(code, status);
+        }
+    }
+
+    component MonitorFile: FileView {
+        property var handler
+        watchChanges: false
+        printErrors: false
+        onLoaded: if (handler)
+            handler(text())
+    }
+
     component SortColumn: Item {
         id: cell
-
         property string title: ""
         property string sortKey: "name"
         property bool leftAligned: false
         readonly property bool activeSort: root.sortKey === sortKey
-
         height: parent ? parent.height : Theme.scale(22)
 
         Label {
@@ -1922,7 +1699,6 @@ done
             font.bold: true
             font.letterSpacing: 1.0
         }
-
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
@@ -1933,13 +1709,10 @@ done
 
     component TextAction: Item {
         id: action
-
         property string text: ""
         property color tone: Theme.fg
         readonly property bool hot: area.containsMouse && action.enabled
-
         signal clicked
-
         implicitWidth: actionLabel.implicitWidth + Theme.scale(10)
         implicitHeight: Theme.scale(22)
 
@@ -1947,7 +1720,6 @@ done
             anchors.fill: parent
             color: action.hot ? Theme.alpha(action.tone, 0.14) : "transparent"
         }
-
         Label {
             id: actionLabel
             anchors.centerIn: parent
@@ -1956,7 +1728,6 @@ done
             font.pixelSize: Theme.smallSize
             font.bold: true
         }
-
         MouseArea {
             id: area
             anchors.fill: parent
@@ -1969,14 +1740,12 @@ done
 
     component StatTile: Item {
         id: tile
-
         property string title: ""
         property string value: ""
         property string detail: ""
         property real meter: -1
         property color meterColor: Theme.accent
         property bool alarming: false
-
         height: Theme.scale(82)
 
         Column {
@@ -1987,7 +1756,6 @@ done
                 margins: Theme.scale(9)
             }
             spacing: Theme.scale(2)
-
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -1997,7 +1765,6 @@ done
                 font.bold: true
                 font.letterSpacing: 1.0
             }
-
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -2006,7 +1773,6 @@ done
                 font.pixelSize: Theme.fontTitle
                 font.bold: true
             }
-
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -2016,7 +1782,6 @@ done
                 elide: Text.ElideRight
             }
         }
-
         MeterBar {
             anchors {
                 left: parent.left
@@ -2035,10 +1800,8 @@ done
 
     component MeterBar: Rectangle {
         id: meter
-
         property real value: 0
         property color fillColor: Theme.accent
-
         height: Theme.scale(4)
         radius: height / 2
         color: Theme.separator
@@ -2048,7 +1811,6 @@ done
             height: parent.height
             radius: parent.radius
             color: meter.fillColor
-
             Behavior on width {
                 NumberAnimation {
                     duration: 180
@@ -2058,37 +1820,11 @@ done
         }
     }
 
-    component LegendDot: Row {
-        id: legend
-
-        property color dotColor: Theme.accent
-        property string label: ""
-
-        spacing: Theme.scale(4)
-
-        Rectangle {
-            width: Theme.scale(6)
-            height: width
-            radius: width / 2
-            color: legend.dotColor
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        Label {
-            text: legend.label
-            color: Theme.dim
-            font.pixelSize: Theme.fontCaption
-            anchors.verticalCenter: parent.verticalCenter
-        }
-    }
-
     component RateTag: Row {
         id: rate
-
         property string glyph: ""
         property string value: "—"
         property color tagColor: Theme.accent
-
         spacing: Theme.scale(4)
 
         Label {
@@ -2098,7 +1834,6 @@ done
             font.bold: true
             anchors.verticalCenter: parent.verticalCenter
         }
-
         Label {
             text: rate.value
             color: Theme.fg
@@ -2109,18 +1844,15 @@ done
 
     component CapacityRow: Column {
         id: capacity
-
         property string label: ""
         property string value: ""
         property real percent: 0
-
         width: parent ? parent.width : 100
         spacing: Theme.scale(4)
 
         Item {
             width: parent.width
             height: Math.max(capacityLabel.implicitHeight, capacityValue.implicitHeight)
-
             Label {
                 id: capacityLabel
                 anchors.left: parent.left
@@ -2129,7 +1861,6 @@ done
                 color: Theme.fg
                 font.pixelSize: Theme.smallSize
             }
-
             Label {
                 id: capacityValue
                 anchors.right: parent.right
@@ -2139,7 +1870,6 @@ done
                 font.pixelSize: Theme.smallSize
             }
         }
-
         MeterBar {
             width: parent.width
             height: Theme.scale(4)
