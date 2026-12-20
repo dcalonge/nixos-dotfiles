@@ -14,10 +14,8 @@ PanelWindow {
     id: bar
 
     readonly property real dpr: devicePixelRatio || 1
-    readonly property int barStep: Theme.deviceStep(dpr)
     readonly property var workspaces: Array.from(WindowManager.screenProjection(bar.screen).windowsets).filter(w => w.shouldDisplay).sort(bar.workspaceOrder)
     readonly property bool screenHasBacklight: Brightness.available && Displays.isBuiltIn(bar.screen?.name)
-    property color backdropColor: "transparent"
 
     Component.onCompleted: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
     onDevicePixelRatioChanged: Ui.setScreenScale(bar.screen?.name, bar.devicePixelRatio)
@@ -51,7 +49,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: barStep <= 5 ? Theme.surfaceExtent(Theme.barHeight, dpr) : Theme.barHeight
+    implicitHeight: Theme.barExtent(dpr)
     color: Theme.bg
     WlrLayershell.namespace: "qs-bar"
 
@@ -465,11 +463,5 @@ PanelWindow {
             tip: "System & Power"
             onClicked: openPanel()
         }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        visible: bar.backdropColor.a > 0
-        color: bar.backdropColor
     }
 }

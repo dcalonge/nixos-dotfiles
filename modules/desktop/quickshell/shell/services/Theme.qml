@@ -93,6 +93,10 @@ Singleton {
         return Math.max(step, Math.ceil(value / step - 0.001) * step);
     }
 
+    function barExtent(dpr) {
+        return deviceStep(dpr) <= 5 ? surfaceExtent(barHeight, dpr) : barHeight;
+    }
+
     function surfacePos(value, dpr) {
         const step = deviceStep(dpr);
         return Math.round(value / step) * step;
