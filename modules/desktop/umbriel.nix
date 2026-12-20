@@ -185,6 +185,7 @@
             "XF86AudioNext" = locked (spawn "${qs} keys media next");
             "XF86AudioPrev" = locked (spawn "${qs} keys media previous");
             "Caps_Lock" = spawn "${qs} keys capsLock";
+            "Num_Lock" = spawn "${qs} keys numLock";
 
             "Mod+MouseMiddle" = "window-toggle-floating";
           }
