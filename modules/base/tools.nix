@@ -11,6 +11,13 @@
     programs.yazi = {
       enable = true;
       enableFishIntegration = true;
+      keymap.mgr.prepend_keymap = [
+        {
+          on = "?";
+          run = "help";
+          desc = "Open help";
+        }
+      ];
     };
 
     programs.btop = {

@@ -42,10 +42,16 @@
         btop = {
           input = "btop.theme";
           output = "${cfgHome}/btop/themes/matugen.theme";
+          hook = "pkill -SIGUSR2 -x btop || true";
         };
         yazi = {
           input = "yazi.toml";
           output = "${cfgHome}/yazi/theme.toml";
+          hook = "ya emit-to 0 app:theme || true";
+        };
+        lazygit = {
+          input = "lazygit.yml";
+          output = "${cfgHome}/lazygit/config.yml";
         };
         zathura = {
           input = "zathurarc";
