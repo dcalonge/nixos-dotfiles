@@ -65,97 +65,96 @@ ShellRoot {
         }
     }
 
-    LazyLoader {
-        active: (root.popups[Ui.open] ?? null) !== null
-        onActiveChanged: if (!active)
-            Ui.collectGarbage()
+    PanelWindow {
+        id: popup
 
-        PanelWindow {
-            id: popup
+        visible: popup.current !== null
 
-            readonly property real dpr: devicePixelRatio || 1
-            readonly property real topInset: Theme.barExtent(dpr)
-            readonly property real borderPx: Theme.px(Theme.border, dpr)
-            readonly property real gapPx: Theme.px(Theme.gapsOut, dpr)
-            readonly property var current: root.popups[Ui.open] ?? null
-            property var activePopup: null
-            property real activeAnchorX: -1
-            readonly property string place: activePopup?.[1] ?? ""
-            readonly property bool isOverlay: place === "overlay"
-            readonly property bool isCentered: place === "middle"
-            readonly property bool isRight: place === "right" || place === "right-bare"
-            readonly property bool hasFrame: !isOverlay && place !== "right-bare"
+        readonly property real dpr: devicePixelRatio || 1
+        readonly property real topInset: Theme.barExtent(dpr)
+        readonly property real borderPx: Theme.px(Theme.border, dpr)
+        readonly property real gapPx: Theme.px(Theme.gapsOut, dpr)
+        readonly property var current: root.popups[Ui.open] ?? null
+        property var activePopup: null
+        property real activeAnchorX: -1
+        readonly property string place: activePopup?.[1] ?? ""
+        readonly property bool isOverlay: place === "overlay"
+        readonly property bool isCentered: place === "middle"
+        readonly property bool isRight: place === "right" || place === "right-bare"
+        readonly property bool hasFrame: !isOverlay && place !== "right-bare"
 
-            Component.onCompleted: if (current) {
-                activePopup = current;
-                activeAnchorX = Ui.anchorX;
-            }
-            onCurrentChanged: if (current) {
-                activePopup = current;
-                activeAnchorX = Ui.anchorX;
-            }
+        Component.onCompleted: if (current) {
+            activePopup = current;
+            activeAnchorX = Ui.anchorX;
+        }
+        onCurrentChanged: if (current) {
+            activePopup = current;
+            activeAnchorX = Ui.anchorX;
+        } else {
+            activePopup = null;
+            Ui.collectGarbage();
+        }
 
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        exclusionMode: ExclusionMode.Ignore
+        color: root.popupBackdrop(popup.place)
+        mask: Region {
+            y: popup.topInset
+            width: popup.width
+            height: popup.height - popup.topInset
+        }
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "qs-popup"
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: Ui.close()
+        }
+
+        Item {
+            x: popup.isOverlay ? 0
+                : !popup.isCentered && popup.activeAnchorX >= 0 ? Theme.px(Theme.clamp(popup.activeAnchorX - width / 2, popup.gapPx, parent.width - width - popup.gapPx), popup.dpr)
+                : popup.isRight ? Theme.px(parent.width - width - popup.gapPx, popup.dpr)
+                : Theme.center(parent.width, width, popup.dpr)
+            y: popup.isOverlay ? popup.topInset : Theme.px(popup.topInset + (popup.isCentered ? Math.max(popup.gapPx, (parent.height - popup.topInset - height) / 2) : popup.gapPx), popup.dpr)
+            width: popup.isOverlay ? parent.width : Theme.pxCeil(Math.min(parent.width - 2 * popup.gapPx, content.width + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
+            height: popup.isOverlay ? parent.height - popup.topInset : Theme.pxCeil(Math.min(parent.height - popup.topInset - 2 * popup.gapPx, content.height + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
+
+            Rectangle {
+                visible: popup.hasFrame
+                anchors.fill: parent
+                color: Theme.bg
+                border.color: Theme.accent
+                border.width: Theme.border
             }
-            exclusionMode: ExclusionMode.Ignore
-            color: root.popupBackdrop(popup.place)
-            mask: Region {
-                y: popup.topInset
-                width: popup.width
-                height: popup.height - popup.topInset
-            }
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            WlrLayershell.namespace: "qs-popup"
 
             MouseArea {
+                visible: popup.hasFrame
                 anchors.fill: parent
-                onClicked: Ui.close()
             }
 
-            Item {
-                x: popup.isOverlay ? 0
-                    : !popup.isCentered && popup.activeAnchorX >= 0 ? Theme.px(Theme.clamp(popup.activeAnchorX - width / 2, popup.gapPx, parent.width - width - popup.gapPx), popup.dpr)
-                    : popup.isRight ? Theme.px(parent.width - width - popup.gapPx, popup.dpr)
-                    : Theme.center(parent.width, width, popup.dpr)
-                y: popup.isOverlay ? popup.topInset : Theme.px(popup.topInset + (popup.isCentered ? Math.max(popup.gapPx, (parent.height - popup.topInset - height) / 2) : popup.gapPx), popup.dpr)
-                width: popup.isOverlay ? parent.width : Theme.pxCeil(Math.min(parent.width - 2 * popup.gapPx, content.width + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
-                height: popup.isOverlay ? parent.height - popup.topInset : Theme.pxCeil(Math.min(parent.height - popup.topInset - 2 * popup.gapPx, content.height + (popup.hasFrame ? 2 * popup.borderPx : 0)), popup.dpr)
-
-                Rectangle {
-                    visible: popup.hasFrame
-                    anchors.fill: parent
-                    color: Theme.bg
-                    border.color: Theme.accent
-                    border.width: Theme.border
-                }
-
-                MouseArea {
-                    visible: popup.hasFrame
-                    anchors.fill: parent
-                }
-
-                Loader {
-                    id: content
-                    x: popup.hasFrame ? popup.borderPx : 0
-                    y: popup.hasFrame ? popup.borderPx : 0
-                    width: popup.isOverlay ? parent.width : undefined
-                    height: popup.isOverlay ? parent.height : undefined
-                    focus: true
-                    source: popup.activePopup?.[0] ?? ""
-                    Keys.onPressed: event => {
-                        if (event.text === "?" && item?.keys?.length)
-                            item.toggleHelp();
-                        else if (event.key === Qt.Key_Escape)
-                            Ui.close();
-                        else
-                            return;
-                        event.accepted = true;
-                    }
+            Loader {
+                id: content
+                x: popup.hasFrame ? popup.borderPx : 0
+                y: popup.hasFrame ? popup.borderPx : 0
+                width: popup.isOverlay ? popup.width : undefined
+                height: popup.isOverlay ? popup.height - popup.topInset : undefined
+                focus: true
+                source: popup.activePopup?.[0] ?? ""
+                Keys.onPressed: event => {
+                    if (event.text === "?" && item?.keys?.length)
+                        item.toggleHelp();
+                    else if (event.key === Qt.Key_Escape)
+                        Ui.close();
+                    else
+                        return;
+                    event.accepted = true;
                 }
             }
         }

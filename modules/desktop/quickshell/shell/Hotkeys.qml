@@ -37,103 +37,102 @@ Scope {
     Timer {
         id: hide
         interval: 1200
-        onTriggered: root.opened = false
+        onTriggered: {
+            root.opened = false;
+            Ui.collectGarbage();
+        }
     }
 
-    LazyLoader {
-        active: root.opened
-        onActiveChanged: if (!active)
-            Ui.collectGarbage()
+    PanelWindow {
+        id: osdWindow
 
-        PanelWindow {
-            id: osdWindow
+        visible: root.opened
 
-            readonly property real dpr: devicePixelRatio || 1
-            readonly property real borderPx: Theme.px(Theme.border, dpr)
+        readonly property real dpr: devicePixelRatio || 1
+        readonly property real borderPx: Theme.px(Theme.border, dpr)
 
-            anchors {
-                bottom: true
-                left: true
-                right: true
-            }
-            margins.bottom: Theme.surfacePos(52, dpr)
-            exclusiveZone: 0
-            implicitHeight: Theme.surfaceExtent(Theme.scale(44), dpr)
-            color: "transparent"
-            mask: Region {}
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            WlrLayershell.namespace: "qs-osd"
+        anchors {
+            bottom: true
+            left: true
+            right: true
+        }
+        margins.bottom: Theme.surfacePos(52, dpr)
+        exclusiveZone: 0
+        implicitHeight: Theme.surfaceExtent(Theme.scale(44), dpr)
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "qs-osd"
 
-            Rectangle {
-                id: card
+        Rectangle {
+            id: card
 
-                width: Theme.pxCeil(Math.min(parent.width, Theme.scale(256), Math.max(Theme.scale(104), 2 * osdWindow.borderPx + Theme.scale(28) + osdRow.implicitWidth)), osdWindow.dpr)
-                height: Theme.px(Theme.scale(44), osdWindow.dpr)
+            width: Theme.pxCeil(Math.min(parent.width, Theme.scale(256), Math.max(Theme.scale(104), 2 * osdWindow.borderPx + Theme.scale(28) + osdRow.implicitWidth)), osdWindow.dpr)
+            height: Theme.px(Theme.scale(44), osdWindow.dpr)
+            x: Theme.center(parent.width, width, osdWindow.dpr)
+            y: Theme.px(parent.height - height, osdWindow.dpr)
+            color: Theme.alpha(Theme.bg, 0.97)
+            border.color: Theme.accent
+            border.width: Theme.border
+
+            Row {
+                id: osdRow
                 x: Theme.center(parent.width, width, osdWindow.dpr)
-                y: Theme.px(parent.height - height, osdWindow.dpr)
-                color: Theme.alpha(Theme.bg, 0.97)
-                border.color: Theme.accent
-                border.width: Theme.border
+                y: Theme.center(parent.height, height, osdWindow.dpr)
+                spacing: Theme.px(10, osdWindow.dpr)
 
-                Row {
-                    id: osdRow
-                    x: Theme.center(parent.width, width, osdWindow.dpr)
-                    y: Theme.center(parent.height, height, osdWindow.dpr)
-                    spacing: Theme.px(10, osdWindow.dpr)
+                Glyph {
+                    width: Theme.scale(22)
+                    height: Theme.scale(22)
+                    text: root.osdIcon
+                    pixelSize: Theme.fontIconLarge
+                    color: Theme.fg
+                }
 
-                    Glyph {
-                        width: Theme.scale(22)
-                        height: Theme.scale(22)
-                        text: root.osdIcon
-                        pixelSize: Theme.fontIconLarge
-                        color: Theme.fg
-                    }
+                Rectangle {
+                    visible: root.hasProgress
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 124
+                    height: 5
+                    radius: 2.5
+                    color: Theme.alpha(Theme.fg, 0.25)
 
                     Rectangle {
-                        visible: root.hasProgress
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 124
-                        height: 5
-                        radius: 2.5
-                        color: Theme.alpha(Theme.fg, 0.25)
+                        width: parent.width * Theme.clamp(root.osdValue / 100, 0, 1)
+                        height: parent.height
+                        radius: parent.radius
+                        color: root.osdValue > 100 ? Theme.warning : Theme.accent
 
-                        Rectangle {
-                            width: parent.width * Theme.clamp(root.osdValue / 100, 0, 1)
-                            height: parent.height
-                            radius: parent.radius
-                            color: root.osdValue > 100 ? Theme.warning : Theme.accent
-
-                            Behavior on width {
-                                NumberAnimation {
-                                    duration: Theme.animNormal
-                                    easing.type: Easing.OutCubic
-                                }
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: Theme.animNormal
+                                easing.type: Easing.OutCubic
                             }
                         }
                     }
+                }
 
-                    Label {
-                        visible: root.hasProgress
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.max(Theme.scale(38), implicitWidth)
-                        height: Theme.scale(22)
-                        horizontalAlignment: Text.AlignRight
-                        text: Math.round(root.osdValue) + "%"
-                        font.pixelSize: Theme.fontSubtitle
-                        font.bold: true
-                    }
+                Label {
+                    visible: root.hasProgress
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(Theme.scale(38), implicitWidth)
+                    height: Theme.scale(22)
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(root.osdValue) + "%"
+                    font.pixelSize: Theme.fontSubtitle
+                    font.bold: true
+                }
 
-                    Label {
-                        visible: !root.hasProgress && root.osdText !== ""
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: Theme.scale(22)
-                        width: Math.min(implicitWidth, Theme.scale(192))
-                        elide: Text.ElideRight
-                        text: root.osdText
-                        font.pixelSize: Theme.fontSubtitle
-                        font.bold: true
-                    }
+                Label {
+                    visible: !root.hasProgress && root.osdText !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Theme.scale(22)
+                    width: Math.min(implicitWidth, Theme.scale(192))
+                    elide: Text.ElideRight
+                    text: root.osdText
+                    font.pixelSize: Theme.fontSubtitle
+                    font.bold: true
                 }
             }
         }

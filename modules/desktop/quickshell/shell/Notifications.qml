@@ -45,46 +45,44 @@ Scope {
         }
     }
 
-    LazyLoader {
-        active: server.trackedNotifications.values.length > 0
-        onActiveChanged: if (!active)
+    PanelWindow {
+        id: notifWindow
+
+        visible: server.trackedNotifications.values.length > 0
+        onVisibleChanged: if (!visible)
             Ui.collectGarbage()
 
-        PanelWindow {
-            id: notifWindow
+        readonly property real dpr: devicePixelRatio || 1
 
-            readonly property real dpr: devicePixelRatio || 1
+        anchors {
+            top: true
+            right: true
+        }
+        margins {
+            top: Theme.surfacePos(Theme.gapsOut, dpr)
+            right: Theme.surfacePos(Theme.gapsOut, dpr)
+        }
+        exclusiveZone: 0
+        implicitWidth: Theme.surfaceExtent(380, dpr)
+        implicitHeight: Theme.surfaceExtent(column.implicitHeight, dpr)
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "qs-notifications"
 
-            anchors {
-                top: true
-                right: true
-            }
-            margins {
-                top: Theme.surfacePos(Theme.gapsOut, dpr)
-                right: Theme.surfacePos(Theme.gapsOut, dpr)
-            }
-            exclusiveZone: 0
-            implicitWidth: Theme.surfaceExtent(380, dpr)
-            implicitHeight: Theme.surfaceExtent(column.implicitHeight, dpr)
-            color: "transparent"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "qs-notifications"
+        Column {
+            id: column
+            x: Theme.px(parent.width - width, notifWindow.dpr)
+            width: Theme.px(380, notifWindow.dpr)
+            spacing: Theme.px(8, notifWindow.dpr)
 
-            Column {
-                id: column
-                x: Theme.px(parent.width - width, notifWindow.dpr)
-                width: Theme.px(380, notifWindow.dpr)
-                spacing: Theme.px(8, notifWindow.dpr)
+            Repeater {
+                model: server.trackedNotifications
 
-                Repeater {
-                    model: server.trackedNotifications
+                ToastCard {
+                    required property var modelData
 
-                    ToastCard {
-                        required property var modelData
-
-                        width: parent.width
-                        notification: modelData
-                    }
+                    width: parent.width
+                    notification: modelData
                 }
             }
         }
