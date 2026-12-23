@@ -667,6 +667,8 @@ printf 'iface\\t%s\\ngw\\t%s\\nip\\t%s\\nmac\\t%s\\nrx\\t%s\\ntx\\t%s\\nspeed\\t
                         Label {
                             visible: !entry.n.known && root.needsCredentials(entry.n) && !netTile.hovered
                             anchors.verticalCenter: parent.verticalCenter
+                            width: 24
+                            horizontalAlignment: Text.AlignHCenter
                             text: "󰌾"
                             color: Theme.dim
                             font.pixelSize: Theme.smallSize
