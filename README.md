@@ -120,7 +120,7 @@ sudo passwd daniel    # if the user didn't exist before
 | Task                                     | Command                                                                                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Apply config changes                     | `nh os switch` (`nos`)                                                                                       |
-| Update from GitHub and switch            | `nosu` (discards local edits), or `SUPER+u` (rebuilds only if GitHub has new commits, then updates Flatpaks) |
+| Update from GitHub and switch            | `nosu` (fast-forwards only), or `SUPER+u` (rebuilds only if GitHub has new commits, then updates Flatpaks)  |
 | Search packages                          | `nh search <name>` (`nhs`)                                                                                   |
 | Try a package without installing it      | `nix shell nixpkgs#<name>` (`ns`)                                                                            |
 | Run a package once without installing it | `nix run nixpkgs#<name>` (`nr`)                                                                              |

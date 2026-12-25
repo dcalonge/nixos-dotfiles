@@ -119,9 +119,34 @@ Panel {
             return;
         eapProc.command = [
             "bash", "-c",
-            'nmcli connection delete id "$1" 2>/dev/null || true; nmcli connection add type wifi ifname "$2" con-name "$1" ssid "$1" wifi-sec.key-mgmt wpa-eap 802-1x.eap peap 802-1x.phase2-auth mschapv2 802-1x.identity "$3" 802-1x.password "$4" && nmcli connection up id "$1"',
-            "bash", ssid, wifiDevice.name, identity, password
+            `
+set -o pipefail
+ssid=$1
+ifname=$2
+IFS= read -r identity || exit 1
+IFS= read -r password || exit 1
+tmp="__qs_eap_$$_$RANDOM"
+{
+  printf 'set connection.interface-name\\n%s\\n' "$ifname"
+  printf 'set 802-11-wireless.ssid\\n%s\\n' "$ssid"
+  printf 'set 802-11-wireless-security.key-mgmt\\n%s\\n' 'wpa-eap'
+  printf 'set 802-1x.eap\\n%s\\n' 'peap'
+  printf 'set 802-1x.phase2-auth\\n%s\\n' 'mschapv2'
+  printf 'set 802-1x.identity\\n%s\\n' "$identity"
+  printf 'set 802-1x.password\\n%s\\n' "$password"
+  printf 'set connection.autoconnect\\n%s\\n' 'no'
+  printf '%s\\n' 'verify' 'save persistent' 'quit'
+} | nmcli connection edit type wifi con-name "$tmp" || exit 1
+nmcli connection up id "$tmp" || {
+  nmcli connection delete id "$tmp" >/dev/null 2>&1
+  exit 1
+}
+nmcli connection delete id "$ssid" >/dev/null 2>&1 || true
+nmcli connection modify id "$tmp" connection.id "$ssid" connection.autoconnect yes
+`,
+            "bash", ssid, wifiDevice.name
         ];
+        eapProc.credentials = identity + "\n" + password + "\n";
         eapProc.running = true;
     }
 
@@ -341,6 +366,13 @@ printf 'iface\\t%s\\ngw\\t%s\\nip\\t%s\\nmac\\t%s\\nrx\\t%s\\ntx\\t%s\\nspeed\\t
 
     Process {
         id: eapProc
+
+        property string credentials: ""
+        stdinEnabled: true
+        onStarted: {
+            write(credentials);
+            credentials = "";
+        }
         onExited: {
             root.expanded = null;
             root.refreshAll();

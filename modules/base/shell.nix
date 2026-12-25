@@ -32,7 +32,7 @@ in
           fs = "flatpak search";
 
           nos = "nh os switch";
-          nosu = "git -C ${flakeDir} fetch --quiet; git -C ${flakeDir} reset --hard '@{upstream}' && nh os switch";
+          nosu = "git -C ${flakeDir} fetch --quiet; git -C ${flakeDir} merge --ff-only --quiet '@{upstream}' && nh os switch";
           nhs = "nh search";
           ns = {
             expansion = "nix shell nixpkgs#%";

@@ -434,17 +434,18 @@ PanelWindow {
         }
 
         BarButton {
-            readonly property real charge: Ui.battery.percentage
-            readonly property bool charging: Ui.battery.state === UPowerDeviceState.Charging
+            readonly property var battery: Ui.battery
+            readonly property real charge: battery?.percentage ?? 0
+            readonly property bool charging: battery?.state === UPowerDeviceState.Charging
             readonly property bool critical: charge <= 0.1 && !charging
-            readonly property bool plugged: Ui.battery.state !== UPowerDeviceState.Discharging && !charging
+            readonly property bool plugged: !!battery && battery.state !== UPowerDeviceState.Discharging && !charging
             readonly property bool showPct: Preferences.data.showBatteryPercent && !plugged
 
-            visible: Ui.battery.isLaptopBattery
+            visible: battery?.isLaptopBattery ?? false
             panelName: "system"
             horizontalPadding: showPct ? 8 : 5
             urgent: critical
-            tip: (charging ? "Charging: " : "Battery: ") + Math.round(charge * 100) + "% (right-click toggles %)"
+            tip: battery ? (charging ? "Charging: " : "Battery: ") + Math.round(charge * 100) + "% (right-click toggles %)" : ""
             text: showPct ? Math.round(charge * 100) + "%" : ""
             trailingIcon: Theme.batteryIcon(charge, charging, plugged)
             onClicked: mouse => {
@@ -456,7 +457,7 @@ PanelWindow {
         }
 
         BarButton {
-            visible: !Ui.battery.isLaptopBattery
+            visible: !(Ui.battery?.isLaptopBattery ?? false)
             panelName: "system"
             horizontalPadding: 5
             icon: "󰍛"

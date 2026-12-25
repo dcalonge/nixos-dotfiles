@@ -145,8 +145,9 @@ be `git add`ed (flakes only see tracked files).
 polkit agent and lock), cliphist, udiskie. `doas` replaces `sudo` in the built
 system (first switch on an existing install still uses `sudo`). `nos`=`nh os
 switch`, `nhs`, `ns`, `nr` are fish abbreviations in `shell.nix`. `nosu` is
-`git fetch` + `git reset --hard @{upstream}` + `nh os switch`: it throws away
-**all** local work in the checkout, not just `flake.lock` edits.
+`git fetch` + `git merge --ff-only @{upstream}` + `nh os switch`: it advances
+only when local `HEAD` is an ancestor of upstream and refuses divergent or
+conflicting local work instead of discarding it.
 
 ## Conventions and gotchas
 

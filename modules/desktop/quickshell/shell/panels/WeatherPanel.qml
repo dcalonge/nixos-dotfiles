@@ -12,7 +12,8 @@ Panel {
     readonly property var w: Weather.forecast
     readonly property var now: Weather.now
     readonly property int hour: w ? Weather.hourIndex(w.hourly.time) : 0
-    readonly property real aqi: Weather.air ? Weather.air.hourly.european_aqi[Weather.hourIndex(Weather.air.hourly.time)] ?? 0 : 0
+    readonly property var aqiList: Weather.air?.hourly?.european_aqi ?? null
+    readonly property real aqi: aqiList ? Number(aqiList[Weather.hourIndex(Weather.air?.hourly?.time)] ?? 0) : 0
 
     readonly property real weekMin: w ? Math.min(...w.daily.temperature_2m_min) : 0
     readonly property real weekMax: w ? Math.max(...w.daily.temperature_2m_max) : 1
@@ -20,6 +21,10 @@ Panel {
     property bool editingLocation: false
     property var suggestions: []
     property int suggestionIndex: 0
+    property int geocodeSeq: 0
+    property var geocodeState: ({ alive: true })
+
+    Component.onDestruction: root.geocodeState.alive = false
 
     readonly property var alerts: !w ? [] : w.daily.time.map((day, i) => {
         const d = w.daily;
@@ -33,6 +38,7 @@ Panel {
 
     function startEdit() {
         editingLocation = true;
+        geocodeSeq++;
         suggestions = [];
         suggestionIndex = 0;
         cityInput.text = "";
@@ -41,6 +47,7 @@ Panel {
 
     function stopEdit() {
         editingLocation = false;
+        geocodeSeq++;
         suggestions = [];
         geocodeDebounce.stop();
         root.forceActiveFocus();
@@ -75,30 +82,26 @@ Panel {
         interval: 280
         onTriggered: {
             const q = cityInput.text.trim();
+            const seq = root.geocodeSeq;
+            const state = root.geocodeState;
             if (q.length < 2) {
                 root.suggestions = [];
                 return;
             }
-            geocodeProc.command = ["curl", "-sf", "--max-time", "5", "https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=" + encodeURIComponent(q)];
-            geocodeProc.running = true;
-        }
-    }
-
-    Process {
-        id: geocodeProc
-        stdout: StdioCollector {
-            onStreamFinished: {
+            Ui.exec(["curl", "-sf", "--max-time", "5", "https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=" + encodeURIComponent(q)], text => {
+                if (!state.alive || seq !== root.geocodeSeq || !root.editingLocation)
+                    return;
                 try {
                     const data = JSON.parse(text);
                     root.suggestions = (data.results ?? []).map(r => ({
-                                name: r.name,
-                                region: [r.admin1, r.country].filter(s => s).join(", ")
-                            }));
+                        name: r.name,
+                        region: [r.admin1, r.country].filter(s => s).join(", ")
+                    }));
                     root.suggestionIndex = 0;
                 } catch (e) {
                     root.suggestions = [];
                 }
-            }
+            });
         }
     }
 
@@ -236,8 +239,10 @@ Panel {
                         height: Theme.scale(28)
                         framed: true
                         placeholder: "Search city…"
-                        onTextChanged: if (root.editingLocation)
-                            geocodeDebounce.restart()
+                        onTextChanged: if (root.editingLocation) {
+                            root.geocodeSeq++;
+                            geocodeDebounce.restart();
+                        }
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                 event.accepted = true;
@@ -377,7 +382,7 @@ Panel {
         Label {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: root.now ? `UV ${Number(root.w.hourly.uv_index[root.hour].toFixed(1))} · AQI ${Math.round(root.aqi)} · 󰖜 ${root.w.daily.sunrise[0].slice(11, 16)} · 󰖛 ${root.w.daily.sunset[0].slice(11, 16)}` : ""
+            text: root.now ? `UV ${Number(root.w.hourly.uv_index[root.hour] ?? 0).toFixed(1)} · AQI ${Math.round(root.aqi)} · 󰖜 ${root.w.daily.sunrise[0].slice(11, 16)} · 󰖛 ${root.w.daily.sunset[0].slice(11, 16)}` : ""
             color: Theme.dim
             font.pixelSize: Theme.fontCaption
         }

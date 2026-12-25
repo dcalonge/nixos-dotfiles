@@ -17,12 +17,16 @@ Scope {
     property bool sleeping
     property var afterLock: []
     property string password
-    readonly property bool onBattery: UPower.displayDevice.state === UPowerDeviceState.Discharging
+    readonly property bool onBattery: UPower.displayDevice?.state === UPowerDeviceState.Discharging
     readonly property var prefs: Preferences.data
     readonly property int lockAfter: onBattery ? prefs.batteryLock : prefs.acLock
     readonly property int suspendAfter: onBattery ? prefs.batterySuspend : prefs.acSuspend
     property string error
     property int failedAttempts: 0
+
+    function clearPassword() {
+        password = "";
+    }
 
     function lock(then) {
         if (session.secure) {
@@ -32,7 +36,7 @@ Scope {
         }
         if (then.length)
             afterLock = then;
-        password = "";
+        clearPassword();
         error = "";
         failedAttempts = 0;
         locked = true;
@@ -78,7 +82,7 @@ Scope {
                 root.error = "Wrong password";
                 root.failedAttempts += 1;
             }
-            root.password = "";
+            root.clearPassword();
         }
     }
 
@@ -359,7 +363,7 @@ Scope {
                             return;
                         }
                         if (event.key === Qt.Key_Escape || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U)) {
-                            root.password = "";
+                            root.clearPassword();
                             event.accepted = true;
                         }
                     }

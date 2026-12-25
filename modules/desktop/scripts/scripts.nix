@@ -5,6 +5,7 @@ let
   overlay =
     final: _prev:
     let
+      nhExe = final.lib.getExe' final.nh "nh";
       script =
         name: runtimeInputs:
         final.writeShellApplication {
@@ -19,7 +20,7 @@ let
           final.coreutils
         ];
         text = ''
-          exec python3 -u ${./updater.py} --root "$@"
+          exec python3 -u ${./updater.py} --root ${nhExe} "$@"
         '';
         bashOptions = [ ];
       };
@@ -41,7 +42,7 @@ let
             python3
           ];
           text = ''
-            exec python3 -u ${./updater.py} "${flakeDir}" ${updater-root}/bin/updater-root "$@"
+            exec python3 -u ${./updater.py} "${flakeDir}" ${updater-root}/bin/updater-root ${nhExe} "$@"
           '';
           bashOptions = [ ];
         };

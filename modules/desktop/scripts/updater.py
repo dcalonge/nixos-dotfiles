@@ -106,7 +106,128 @@ def recv_request(conn: socket.socket) -> tuple[dict, list[int]]:
     return json.loads(b"".join(chunks).decode("utf-8")), list(fds)
 
 
-def run_root_broker(sock_path: str) -> int:
+def parent_pid(pid: int) -> int | None:
+    try:
+        with open(f"/proc/{pid}/status", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("PPid:"):
+                    return int(line.split()[1])
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def is_descendant(pid: int, ancestor: int) -> bool:
+    seen = set()
+    while pid > 1 and pid not in seen:
+        if pid == ancestor:
+            return True
+        seen.add(pid)
+        pid = parent_pid(pid) or 0
+    return False
+
+
+def parse_privileged_request(
+    req: object, allowed_nh: str
+) -> tuple[list[str], dict[str, str]] | None:
+    if not isinstance(req, dict):
+        return None
+    argv = req.get("argv")
+    if (
+        not isinstance(argv, list)
+        or not argv
+        or not all(isinstance(a, str) for a in argv)
+    ):
+        return None
+    if argv[0] != "env":
+        return None
+
+    envs: dict[str, str] = {}
+    i = 1
+    while i < len(argv) and argv[i] != allowed_nh:
+        key, sep, value = argv[i].partition("=")
+        if not sep or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            return None
+        envs[key] = value
+        i += 1
+    if len(argv) != i + 3 or argv[i] != allowed_nh:
+        return None
+    if argv[i + 1] != "__privileged":
+        return None
+
+    try:
+        request = json.loads(argv[i + 2])
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(request, dict):
+        return None
+    if not isinstance(request.get("log_level"), str):
+        return None
+    if set(request) != {"log_level", "op"}:
+        return None
+    op = request.get("op")
+    if not isinstance(op, dict) or set(op) != {"NixosActivate"}:
+        return None
+    activation = op["NixosActivate"]
+    if not isinstance(activation, dict):
+        return None
+    if set(activation) != {
+        "action",
+        "switch_to_configuration",
+        "system",
+        "continue_on_activation_failure",
+        "install_bootloader",
+        "systemd_run",
+        "nix_args",
+    }:
+        return None
+    if activation.get("action") != "Switch":
+        return None
+    system = activation.get("system")
+    switch = activation.get("switch_to_configuration")
+    if not isinstance(system, str) or not isinstance(switch, str):
+        return None
+    expected_switch = os.path.join(system, "bin", "switch-to-configuration")
+    if (
+        not system.startswith("/nix/store/")
+        or os.path.realpath(system) != system
+        or "/../" in system
+        or switch != expected_switch
+        or not os.path.isdir(system)
+        or not os.path.isfile(switch)
+        or os.path.realpath(switch) != switch
+        or not all(
+            os.path.exists(os.path.join(system, p))
+            for p in ("bin/switch-to-configuration", "nixos-version", "init", "sw/bin")
+        )
+    ):
+        return None
+    if not isinstance(activation.get("nix_args"), list):
+        return None
+    if activation["nix_args"]:
+        return None
+    for key in (
+        "continue_on_activation_failure",
+        "install_bootloader",
+        "systemd_run",
+    ):
+        if not isinstance(activation.get(key), bool):
+            return None
+
+    child_argv = [
+        allowed_nh,
+        "__privileged",
+        json.dumps(request, separators=(",", ":")),
+    ]
+    safe_env = {
+        key: value
+        for key, value in envs.items()
+        if key in ("NIXOS_INSTALL_BOOTLOADER", "NIXOS_NO_CHECK")
+    }
+    return child_argv, safe_env
+
+
+def run_root_broker(sock_path: str, updater_pid: int, allowed_nh: str) -> int:
     signal.signal(signal.SIGPIPE, signal.SIG_IGN)
 
     if os.geteuid() != 0:
@@ -119,6 +240,26 @@ def run_root_broker(sock_path: str) -> int:
         return 1
     pkexec_uid = int(pkexec_uid_raw)
 
+    if updater_pid <= 1:
+        sys.stderr.write("invalid updater process\n")
+        return 1
+    try:
+        proc_uid = os.stat(f"/proc/{updater_pid}").st_uid
+    except OSError:
+        proc_uid = None
+    if proc_uid != pkexec_uid:
+        sys.stderr.write("invalid updater process\n")
+        return 1
+
+    if (
+        not allowed_nh.startswith("/nix/store/")
+        or os.path.realpath(allowed_nh) != allowed_nh
+        or not os.path.isfile(allowed_nh)
+        or not os.access(allowed_nh, os.X_OK)
+    ):
+        sys.stderr.write("invalid nh executable\n")
+        return 1
+
     parent_dir = os.path.dirname(os.path.abspath(sock_path))
     st = os.lstat(parent_dir)
     if (
@@ -128,11 +269,6 @@ def run_root_broker(sock_path: str) -> int:
     ):
         sys.stderr.write("invalid socket directory permissions\n")
         return 1
-
-    path = os.environ.get("PATH", "")
-    extra = "/run/current-system/sw/bin:/run/wrappers/bin"
-    if "/run/current-system/sw/bin" not in path:
-        os.environ["PATH"] = f"{path}:{extra}" if path else extra
 
     if os.path.lexists(sock_path):
         sys.stderr.write("socket path already exists\n")
@@ -155,7 +291,7 @@ def run_root_broker(sock_path: str) -> int:
                 break
             if srv in rlist:
                 conn, _ = srv.accept()
-                handle_elevation(conn, pkexec_uid)
+                handle_elevation(conn, pkexec_uid, updater_pid, allowed_nh)
     finally:
         srv.close()
         try:
@@ -165,30 +301,56 @@ def run_root_broker(sock_path: str) -> int:
     return 0
 
 
-def handle_elevation(conn: socket.socket, expected_uid: int) -> None:
+def handle_elevation(
+    conn: socket.socket,
+    expected_uid: int,
+    expected_pid: int,
+    allowed_nh: str,
+) -> None:
     fds: list[int] = []
     try:
         creds = conn.getsockopt(
             socket.SOL_SOCKET, socket.SO_PEERCRED, UCRED_STRUCT.size
         )
-        _, peer_uid, _ = UCRED_STRUCT.unpack(creds)
-        if peer_uid != expected_uid:
+        peer_pid, peer_uid, _ = UCRED_STRUCT.unpack(creds)
+        if peer_uid != expected_uid or not is_descendant(peer_pid, expected_pid):
+            conn.sendall(
+                json.dumps(
+                    {"returncode": 1, "error": "unauthorized elevation request"}
+                ).encode("utf-8")
+            )
             return
 
         req, fds = recv_request(conn)
-        argv = req.get("argv")
-        cwd = req.get("cwd") or "/"
-        if (
-            len(fds) != 3
-            or not isinstance(argv, list)
-            or not argv
-            or not all(isinstance(a, str) for a in argv)
-        ):
+        if not isinstance(req, dict) or len(fds) != 3:
+            conn.sendall(
+                json.dumps(
+                    {"returncode": 1, "error": "unsupported elevation request"}
+                ).encode("utf-8")
+            )
             return
 
+        parsed = parse_privileged_request(req, allowed_nh)
+        if parsed is None:
+            conn.sendall(
+                json.dumps(
+                    {"returncode": 1, "error": "unsupported elevation request"}
+                ).encode("utf-8")
+            )
+            return
+        child_argv, child_env_overrides = parsed
+        env = {
+            "PATH": "/run/current-system/sw/bin:/run/wrappers/bin",
+            "HOME": "/root",
+            "USER": "root",
+            "LOGNAME": "root",
+        }
+        env.update(child_env_overrides)
+
         rc = subprocess.Popen(
-            argv,
-            cwd=cwd,
+            child_argv,
+            cwd="/",
+            env=env,
             stdin=fds[0],
             stdout=fds[1],
             stderr=fds[2],
@@ -217,7 +379,7 @@ def handle_elevation(conn: socket.socket, expected_uid: int) -> None:
 def run_elevate_client(sock_path: str, argv: list[str]) -> int:
     if not argv:
         return 1
-    body = json.dumps({"cwd": os.getcwd(), "argv": argv}).encode("utf-8")
+    body = json.dumps({"argv": argv}).encode("utf-8")
     fds = array.array("i", [0, 1, 2])
 
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
@@ -237,9 +399,32 @@ def run_elevate_client(sock_path: str, argv: list[str]) -> int:
         return int(resp.get("returncode", 1))
 
 
-def run_update(flake_dir: str, updater_root: str) -> int:
+def run_update(flake_dir: str, updater_root: str, nh_exe: str) -> int:
     signal.signal(signal.SIGPIPE, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+
+    nh_path = os.path.realpath(nh_exe)
+    if (
+        not nh_path.startswith("/nix/store/")
+        or not os.path.isfile(nh_path)
+        or not os.access(nh_path, os.X_OK)
+    ):
+        emit("error: invalid nh executable")
+        return 1
+
+    dirty = subprocess.run(
+        ["git", "-C", flake_dir, "status", "--porcelain", "--untracked-files=no"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if dirty.returncode != 0:
+        emit(f"error: {dirty.stderr.strip() or 'git status failed'}")
+        return 1
+    if dirty.stdout.strip():
+        emit("error: repository has uncommitted changes; commit or stash them first")
+        return 1
 
     pkexec = (
         "/run/wrappers/bin/pkexec"
@@ -251,7 +436,12 @@ def run_update(flake_dir: str, updater_root: str) -> int:
         sock_path = os.path.join(tmpdir, "root.sock")
         shim_path = os.path.join(tmpdir, "elevate")
         root_proc = subprocess.Popen(
-            [pkexec, updater_root, sock_path],
+            [
+                pkexec,
+                updater_root,
+                sock_path,
+                str(os.getpid()),
+            ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -298,11 +488,20 @@ def run_update(flake_dir: str, updater_root: str) -> int:
 
             for step, args in (
                 ("git fetch", ["fetch", "--quiet"]),
-                ("git reset", ["reset", "--hard", "--quiet", "@{upstream}"]),
+                (
+                    "git merge --ff-only",
+                    ["merge", "--ff-only", "--quiet", "@{upstream}"],
+                ),
             ):
                 rc = stream_command(["git", "-C", flake_dir, *args], env=git_env)
                 if rc != 0:
-                    emit(f"error: {step} failed")
+                    if step == "git merge --ff-only":
+                        emit(
+                            "error: cannot fast-forward to upstream "
+                            "(local branch diverged or files would be overwritten)"
+                        )
+                    else:
+                        emit(f"error: {step} failed")
                     return rc
 
             after = git_head(flake_dir)
@@ -315,7 +514,14 @@ def run_update(flake_dir: str, updater_root: str) -> int:
                 nh_env["NO_COLOR"] = "1"
                 nh_env["TERM"] = "dumb"
                 rc = stream_command(
-                    ["nh", "--elevation-strategy", shim_path, "os", "switch", flake_dir],
+                    [
+                        nh_path,
+                        "--elevation-strategy",
+                        shim_path,
+                        "os",
+                        "switch",
+                        flake_dir,
+                    ],
                     env=nh_env,
                 )
                 if rc != 0:
@@ -364,13 +570,26 @@ def run_update(flake_dir: str, updater_root: str) -> int:
 
 def main() -> int:
     args = sys.argv[1:]
-    if len(args) >= 2 and args[0] == "--root":
-        return run_root_broker(args[1])
+    if len(args) == 4 and args[0] == "--root":
+        nh_path = os.path.realpath(args[1])
+        if (
+            not nh_path.startswith("/nix/store/")
+            or not os.path.isfile(nh_path)
+            or not os.access(nh_path, os.X_OK)
+        ):
+            sys.stderr.write("invalid nh executable\n")
+            return 1
+        try:
+            updater_pid = int(args[3])
+        except ValueError:
+            sys.stderr.write("invalid updater pid\n")
+            return 1
+        return run_root_broker(args[2], updater_pid, nh_path)
     if len(args) >= 3 and args[0] == "--elevate" and args[2] == "--":
         return run_elevate_client(args[1], args[3:])
-    if len(args) >= 2:
-        return run_update(args[0], args[1])
-    sys.stderr.write("usage: updater <flake_dir> <updater_root>\n")
+    if len(args) == 3:
+        return run_update(args[0], args[1], args[2])
+    sys.stderr.write("usage: updater <flake_dir> <updater_root> <nh>\n")
     return 2
 
 

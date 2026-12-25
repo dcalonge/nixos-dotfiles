@@ -11,11 +11,11 @@ Panel {
     id: root
 
     readonly property var battery: UPower.displayDevice
-    readonly property bool laptop: battery.isLaptopBattery
-    readonly property bool charging: battery.state === UPowerDeviceState.Charging
-    readonly property bool discharging: battery.state === UPowerDeviceState.Discharging
-    readonly property bool fullyCharged: battery.state === UPowerDeviceState.FullyCharged
-    readonly property real charge: Theme.clamp(battery.percentage, 0, 1)
+    readonly property bool laptop: battery?.isLaptopBattery ?? false
+    readonly property bool charging: battery?.state === UPowerDeviceState.Charging
+    readonly property bool discharging: battery?.state === UPowerDeviceState.Discharging
+    readonly property bool fullyCharged: battery?.state === UPowerDeviceState.FullyCharged
+    readonly property real charge: Theme.clamp(battery?.percentage ?? 0, 0, 1)
 
     property var batSys: ({})
     property real cpu: 0
@@ -352,12 +352,12 @@ printf 'ef\\t%s\\ned\\t%s\\ncyc\\t%s\\nthr\\t%s\\n' "$ef" "$ed" "$cyc" "$thr"`
         InfoPair {
             Layout.fillWidth: true
             label: root.discharging ? "Time left" : "Time to full"
-            value: root.fullyCharged ? "Full" : root.duration(root.discharging ? root.battery.timeToEmpty : root.battery.timeToFull)
+            value: !root.battery ? "—" : root.fullyCharged ? "Full" : root.duration(root.discharging ? root.battery.timeToEmpty : root.battery.timeToFull)
         }
         InfoPair {
             Layout.fillWidth: true
             label: root.discharging ? "Draw" : "Rate"
-            value: root.fullyCharged ? "—" : Math.abs(root.battery.changeRate).toFixed(1) + " W"
+            value: !root.battery || root.fullyCharged ? "—" : Math.abs(root.battery.changeRate).toFixed(1) + " W"
         }
         InfoPair {
             visible: !!root.batSys.size

@@ -14,6 +14,7 @@ Singleton {
     property string error: ""
     property real fetchedAt: 0
     property int pending: 0
+    property int seq: 0
     readonly property bool busy: pending > 0
     readonly property bool online: Ui.hasActiveNetwork
 
@@ -63,8 +64,12 @@ Singleton {
     }
 
     function hourIndex(times) {
+        const list = times ?? [];
+        if (!list.length || !now?.time)
+            return 0;
         const hour = now.time.slice(0, 13);
-        return Math.max(0, (times ?? []).findIndex(t => t >= hour));
+        const index = list.findIndex(t => t >= hour);
+        return index < 0 ? list.length - 1 : index;
     }
 
     function get(url, done) {
@@ -83,30 +88,52 @@ Singleton {
         return [name, country].filter(s => s).join(", ");
     }
 
-    function load(lat, lon, label) {
+    function load(lat, lon, label, id) {
+        if (id === undefined)
+            id = ++seq;
+        else if (id !== seq)
+            return;
+        air = null;
+        let airData = null;
+        let forecastReady = false;
         const at = `latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=7`;
         get(`https://api.open-meteo.com/v1/forecast?${at}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset`, json => {
+            if (id !== seq)
+                return;
             if (!json) {
-                root.error = "Could not fetch weather for " + label;
+                air = null;
+                error = "Could not fetch weather for " + label;
                 return;
             }
-            root.forecast = json;
-            root.city = label;
-            root.error = "";
-            root.fetchedAt = Date.now();
+            forecast = json;
+            city = label;
+            error = "";
+            fetchedAt = Date.now();
+            forecastReady = true;
+            if (airData)
+                air = airData;
         });
         get(`https://air-quality-api.open-meteo.com/v1/air-quality?${at}&hourly=european_aqi`, json => {
-            if (json)
-                root.air = json;
+            if (id !== seq)
+                return;
+            airData = json ?? null;
+            if (forecastReady)
+                air = airData;
         });
     }
 
     function locate() {
+        const id = ++seq;
+        air = null;
         get("https://ipwho.is/", json => {
-            if (json?.latitude === undefined)
-                root.error = "Location unavailable";
-            else
-                load(json.latitude, json.longitude, place(json.city, json.country));
+            if (id !== seq)
+                return;
+            if (json?.latitude === undefined) {
+                error = "Location unavailable";
+                air = null;
+            } else {
+                load(json.latitude, json.longitude, place(json.city, json.country), id);
+            }
         });
     }
 
@@ -124,10 +151,15 @@ Singleton {
     }
 
     function setCity(name) {
+        const id = ++seq;
+        air = null;
         get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(name), json => {
+            if (id !== seq)
+                return;
             const found = json?.results?.[0];
             if (!found) {
-                root.error = "Location not found: " + name;
+                error = "Location not found: " + name;
+                air = null;
                 return;
             }
             const label = place(found.name, found.country);
@@ -136,7 +168,7 @@ Singleton {
                 lon: found.longitude,
                 label
             }));
-            load(found.latitude, found.longitude, label);
+            load(found.latitude, found.longitude, label, id);
         });
     }
 

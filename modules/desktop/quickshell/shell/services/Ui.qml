@@ -51,7 +51,7 @@ Singleton {
         {
             icon: "󰍃",
             text: "Log out",
-            command: ["loginctl", "terminate-user", ""]
+            command: ["loginctl", "terminate-user", Quickshell.env("USER") || Quickshell.env("LOGNAME")]
         },
         {
             icon: "󰒲",
